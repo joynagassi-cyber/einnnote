@@ -7,22 +7,15 @@ import {
   useState,
   type Ref,
 } from "react";
-import Quill from "quill";
-import "quill/dist/quill.snow.css";
+import { EditorJsFacade } from "@/lib/editor/editorjs/facade";
+import { registerActiveEditor } from "@/lib/editor/editorjs/bridge";
+import "@/lib/editor/editorjs/editorjs.css";
 import { Hash } from "@phosphor-icons/react";
 import { useToast } from "@/stores/useToast";
 import type { Block } from "@/types";
 import type { EditorHost } from "@/lib/editor/host";
 import { EMPTY_SNAPSHOT, type EditorSnapshot } from "@/lib/editor/snapshot";
-import { FORMAT, blocksToDelta, deltaToBlocks } from "@/lib/editor/quill/delta";
-import {
-  createQuillHost,
-  ensureBlockIds,
-  QUILL_FORMATS,
-  registerEinnoteFormats,
-  resetHistory,
-} from "@/lib/editor/quill/adapt";
-import { registerEditingEngine } from "@/lib/editor/quill/bridge";
+const FORMAT = { blockId: "blockId" } as const;
 import { Palette } from "@/components/commands/Palette";
 import { EditorToolbar } from "@/components/editor/EditorToolbar";
 import { FindReplace } from "@/components/editor/FindReplace";
@@ -41,7 +34,7 @@ import {
 /* ------------------------------------------------------------------ */
 
 /* Trois attributs nous appartiennent : l’identité du bloc, le marquage « à
-   relire », et le filet de séparation. Le reste vient de Quill — on ne
+   relire », et le filet de séparation. Le reste vient de editor — on ne
    réinvente ni le gras ni les listes, sinon Entrée, annulation et
    copier-coller cesseraient d’être ceux de la bibliothèque. */
 /* ------------------------------------------------------------------ */
@@ -57,12 +50,12 @@ interface LineInfo {
 }
 
 /** Les lignes du document, avec leur décalage et leur identité. */
-function readLines(quill: Quill): LineInfo[] {
+function readLines(editor: EditorJsFacade): LineInfo[] {
   const lines: LineInfo[] = [];
   let index = 0;
   let current: LineInfo = { start: 0, text: "", blockId: null };
 
-  for (const op of quill.getContents().ops) {
+  for (const op of editor.getContents().ops) {
     if (typeof op.insert !== "string") continue;
     const parts = op.insert.split("\n");
     parts.forEach((part, at) => {
@@ -86,17 +79,17 @@ function readLines(quill: Quill): LineInfo[] {
  * Markdown le retrouve tel quel. L’attribut n’est qu’un habillage, réappliqué
  * après chaque frappe, et effacé sans bruit quand les crochets disparaissent.
  */
-function paintNoteLinks(quill: Quill, exists: (title: string) => boolean, only?: LineInfo) {
-  const targets = only ? [only] : readLines(quill);
+function paintNoteLinks(editor: EditorJsFacade, exists: (title: string) => boolean, only?: LineInfo) {
+  const targets = only ? [only] : readLines(editor);
   for (const line of targets) {
     if (line.text.length === 0) continue;
-    quill.formatText(line.start, line.text.length, { notelink: false }, "silent");
+    editor.formatText(line.start, line.text.length, { notelink: false }, "silent");
     NOTELINK_PATTERN.lastIndex = 0;
     let match: RegExpExecArray | null;
     while ((match = NOTELINK_PATTERN.exec(line.text)) !== null) {
       const title = match[1].trim();
       if (!title) continue;
-      quill.formatText(
+      editor.formatText(
         line.start + match.index,
         match[0].length,
         exists(title) ? { notelink: "link" } : { notelink: "link--broken" },
@@ -116,13 +109,13 @@ function paintNoteLinks(quill: Quill, exists: (title: string) => boolean, only?:
  * Ce n’est pas une fonction de saisie : elle ne crée jamais d’étiquette, elle
  * ne décore que ce qui est déjà écrit.
  */
-function paintTags(quill: Quill, only?: LineInfo) {
-  const targets = only ? [only] : readLines(quill);
+function paintTags(editor: EditorJsFacade, only?: LineInfo) {
+  const targets = only ? [only] : readLines(editor);
   for (const line of targets) {
     if (line.text.length === 0) continue;
-    quill.formatText(line.start, line.text.length, { tag: false }, "silent");
+    editor.formatText(line.start, line.text.length, { tag: false }, "silent");
     for (const found of findTags(line.text)) {
-      quill.formatText(
+      editor.formatText(
         line.start + found.start,
         found.end - found.start,
         { tag: "item" },
@@ -191,7 +184,7 @@ export function NoteEditor({
   const [tagCursor, setTagCursor] = useState(0);
 
   const holder = useRef<HTMLDivElement>(null);
-  const quillRef = useRef<Quill | null>(null);
+  const editorRef = useRef<EditorJsFacade | null>(null);
   const [host, setHost] = useState<EditorHost | null>(null);
 
   const saveTimer = useRef<number | null>(null);
@@ -201,6 +194,9 @@ export function NoteEditor({
   const tagMenuRef = useRef<{ start: number; query: string } | null>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const paletteCaretRef = useRef<number | null>(null);
+  const paletteLinkRef = useRef<HTMLElement | null>(null);
+  const linkInsertAtRef = useRef<number | null>(null);
   const markersRef = useRef(markers);
   markersRef.current = markers;
   const onBadgeClickRef = useRef(onBadgeClick);
@@ -221,39 +217,28 @@ export function NoteEditor({
   /* ---------------------------- MONTAGE -------------------------------- */
 
   useEffect(() => {
-    registerEinnoteFormats();
     const element = holder.current;
     if (!element) return;
 
     element.innerHTML = "";
-    const quill = new Quill(element, {
-      theme: "snow",
-      /* `table: true` : le module des tableaux est enregistré (voir
-         `registerEinnoteFormats`) mais Quill ne le monte que si on le nomme. */
-      modules: { toolbar: false, table: true, history: { delay: 600, maxStack: 200 } },
-      formats: QUILL_FORMATS,
-      placeholder: "Écrivez… tapez / pour un titre, une liste, une citation",
-    });
-    quill.root.setAttribute("spellcheck", "true");
-    quill.root.setAttribute("aria-label", "Contenu de la note");
-    quill.setContents(blocksToDelta(blocks), "silent");
-    paintTags(quill);
-    resetHistory(quill);
-
-    const editor = createQuillHost(quill, (next) => onChangeRef.current(next));
-    quillRef.current = quill;
-    registerEditingEngine(quill);
-    setHost(editor);
+    const editor = new EditorJsFacade(element, blocks, reading);
+    editor.root.setAttribute("spellcheck", "true");
+    editor.root.setAttribute("aria-label", "Contenu de la note");
+    editor.root.tabIndex = -1;
+    paintTags(editor);
+    editorRef.current = editor;
+    registerActiveEditor(editor);
+    setHost(editor.host);
 
     return () => {
       /* Le moteur est encore vivant ici : c’est le seul moment où l’on peut
          relire le document sans le perdre. On met la relecture de côté, et
          l’effet de sauvegarde la rejouera juste après. */
-      pendingBlocks.current = deltaToBlocks(quill.getContents());
-      quill.off("text-change");
-      quill.off("selection-change");
-      registerEditingEngine(null);
-      quillRef.current = null;
+      pendingBlocks.current = editor.host.blocks();
+      editor.destroy();
+      editorRef.current = null;
+      registerActiveEditor(null);
+      setHost(null);
       element.innerHTML = "";
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -262,8 +247,8 @@ export function NoteEditor({
   /* --------------------------- LA FRAPPE ------------------------------- */
 
   useEffect(() => {
-    const quill = quillRef.current;
-    if (!quill || !host) return;
+    const editor = editorRef.current;
+    if (!editor || !host) return;
 
     const exists = (title: string) => titleIndexRef.current.has(normalizeTitle(title));
 
@@ -285,16 +270,15 @@ export function NoteEditor({
     };
 
     const onText = () => {
-      ensureBlockIds(quill);
-      const lines = readLines(quill);
-      const range = quill.getSelection();
+      const lines = readLines(editor);
+      const range = editor.getSelection();
       const at = range ? range.index : 0;
       const line =
         lines.find((candidate) => at >= candidate.start && at <= candidate.start + candidate.text.length) ??
         lines[lines.length - 1];
       if (line) {
-        paintNoteLinks(quill, exists, line);
-        paintTags(quill, line);
+        paintNoteLinks(editor, exists, line);
+        paintTags(editor, line);
       }
 
       /* `#` : on regarde le texte **avant le curseur**. Dès que le caractère
@@ -308,16 +292,13 @@ export function NoteEditor({
       /* « / » seul sur une ligne vide : on retire le caractère et on ouvre la
          palette sur les gestes d’insertion. Un seul catalogue pour toutes les
          surfaces — palette, pupitre, fiche.
-         Le curseur n’est pas toujours lisible à cet instant (le moteur vient
-         d’écrire) : on retient donc la ligne dont le texte est **exactement**
-         « / », et seulement si le curseur connu s’y trouve. */
-      const slashLine = lines.find(
-        (candidate) =>
-          candidate.text === "/" &&
-          (!range || (range.index >= candidate.start && range.index <= candidate.start + 1)),
-      );
+         Le curseur peut être momentanément obsolète pendant l’écriture : on
+         ne considère que la dernière ligne, et seulement si elle ne contient
+         que le déclencheur (éventuellement entouré d’espaces). */
+      const lastLine = lines.at(-1);
+      const slashLine = lastLine && lastLine.text.trim() === "/" ? lastLine : undefined;
       if (slashLine) {
-        quill.deleteText(slashLine.start, 1, "api");
+        editor.deleteText(slashLine.start, slashLine.text.length, "api");
         setPaletteMode("insert");
         setPaletteOpen(true);
       }
@@ -335,8 +316,8 @@ export function NoteEditor({
       setTick((value) => value + 1);
       /* Cliquer ailleurs ferme le menu : garder une liste ouverte loin du
          curseur ferait choisir une étiquette au mauvais endroit. */
-      const range = quill.getSelection();
-      const lines = readLines(quill);
+      const range = editor.getSelection();
+      const lines = readLines(editor);
       const line = range
         ? lines.find(
             (candidate) =>
@@ -352,19 +333,20 @@ export function NoteEditor({
       );
     };
 
-    quill.on("text-change", onText);
-    quill.on("selection-change", onSelection);
-    paintNoteLinks(quill, exists);
+    editor.on("text-change", onText);
+    editor.on("selection-change", onSelection);
+    paintTags(editor);
+    paintNoteLinks(editor, exists);
 
     return () => {
-      quill.off("text-change", onText);
-      quill.off("selection-change", onSelection);
+      editor.off("text-change", onText);
+      editor.off("selection-change", onSelection);
     };
   }, [host]);
 
   /* Enregistrement de sécurité : quitter la page ne perd pas la frappe.
      On rejoue **les derniers blocs connus**, jamais une relecture du moteur :
-     au démontage, Quill est déjà détruit, et le relire rendrait un document
+     au démontage, editor est déjà détruit, et le relire rendrait un document
      vide — donc une note vidée. */
   useEffect(() => {
     return () => {
@@ -376,19 +358,31 @@ export function NoteEditor({
   }, []);
 
   useEffect(() => {
-    quillRef.current?.enable(!reading);
+    editorRef.current?.enable(!reading);
   }, [reading]);
 
   /* --------------------------- LA SOURIS ------------------------------- */
 
   useEffect(() => {
-    const quill = quillRef.current;
-    if (!quill || !host) return;
-    const root = quill.root;
+    const editor = editorRef.current;
+    if (!editor || !host) return;
+    const root = editor.root;
+
+    const onLinkMouseDown = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const link = target.closest("[data-note-link], .note-link, .note-link--broken");
+      if (link && root.contains(link)) event.stopPropagation();
+    };
+    root.addEventListener("mousedown", onLinkMouseDown, true);
 
     const onClick = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
       if (!target) return;
+      if (target === root || target.classList.contains("codex-editor")) {
+        editor.engine.focusAt("start");
+        return;
+      }
 
       /* Un renvoi : on l’ouvre. Un renvoi mort : on le dit. */
       const link = target.closest("[class*='note-link']") as HTMLElement | null;
@@ -417,17 +411,30 @@ export function NoteEditor({
     };
 
     root.addEventListener("click", onClick);
-    return () => root.removeEventListener("click", onClick);
+    return () => {
+      root.removeEventListener("mousedown", onLinkMouseDown, true);
+      root.removeEventListener("click", onClick);
+    };
   }, [host, toast]);
 
   /* --------------------------- LE CLAVIER ------------------------------ */
 
   useEffect(() => {
-    const quill = quillRef.current;
-    if (!quill) return;
-    const root = quill.root;
+    const editor = editorRef.current;
+    if (!editor) return;
+    const root = editor.root;
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key === "/" &&
+        !event.metaKey && !event.ctrlKey && !event.altKey &&
+        host?.blockText().trim() === ""
+      ) {
+        event.preventDefault();
+        setPaletteMode("insert");
+        setPaletteOpen(true);
+        return;
+      }
       /* Ctrl/Cmd+F ouvre la recherche de la note, jamais celle du
          navigateur : la note est un document, pas une page. */
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
@@ -443,9 +450,9 @@ export function NoteEditor({
           ?.readText()
           .then((text) => {
             if (!text) return;
-            const range = quill.getSelection() ?? { index: 0, length: 0 };
-            quill.deleteText(range.index, range.length, "api");
-            quill.insertText(range.index, text.replace(/\r/g, ""), {}, "api");
+            const range = editor.getSelection() ?? { index: 0, length: 0 };
+            editor.deleteText(range.index, range.length, "api");
+            editor.insertText(range.index, text.replace(/\r/g, ""), {}, "api");
           })
           .catch(() => toast("Collage sans format impossible sur ce navigateur"));
       }
@@ -453,7 +460,7 @@ export function NoteEditor({
 
     root.addEventListener("keydown", onKeyDown);
     return () => root.removeEventListener("keydown", onKeyDown);
-  }, [toast]);
+  }, [toast, host]);
 
   /* --------------------------- L’ÉTAT ---------------------------------- */
 
@@ -500,7 +507,10 @@ export function NoteEditor({
   const insertLink = useCallback(
     (note: NoteRef) => {
       if (!host) return;
-      host.insertText(`[[${note.title}]] `);
+      const at = linkInsertAtRef.current;
+      if (at !== null) host.insertText(at, `[[${note.title}]] `);
+      else host.insertText(`[[${note.title}]] `);
+      linkInsertAtRef.current = null;
       setLinkOpen(false);
     },
     [host],
@@ -527,31 +537,31 @@ export function NoteEditor({
      d’une espace, et le curseur reste après — on continue sa phrase. */
   const chooseTag = useCallback(
     (tag: TagCount) => {
-      const quill = quillRef.current;
+      const editor = editorRef.current;
       const menu = tagMenuRef.current;
-      if (!quill || !menu) return;
-      const range = quill.getSelection();
+      if (!editor || !menu) return;
+      const range = editor.getSelection();
       /* On remplace **l’étiquette entière**, pas seulement ce qui précède le
          curseur : si on choisit avec le curseur au milieu de `#sourc`, la fin
          du mot ne doit pas rester collée derrière le nom choisi. */
-      const tail = /^#[\p{L}\p{N}_/-]*/u.exec(quill.getText(menu.start, 64));
+      const tail = /^#[\p{L}\p{N}_/-]*/u.exec(editor.getText(menu.start, 64));
       const wordEnd = menu.start + (tail ? tail[0].length : 1);
       const end = Math.max(wordEnd, range ? range.index : menu.start);
-      quill.deleteText(menu.start, end - menu.start, "api");
-      quill.insertText(menu.start, `#${tag.name} `, {}, "api");
-      quill.setSelection(menu.start + tag.name.length + 2, 0, "api");
+      editor.deleteText(menu.start, end - menu.start, "api");
+      editor.insertText(menu.start, `#${tag.name} `, {}, "api");
+      editor.setSelection(menu.start + tag.name.length + 2, 0, "api");
       closeTagMenu();
     },
     [closeTagMenu],
   );
 
-  /* Le clavier du menu. En phase de **capture** : sans cela, Quill aurait déjà
+  /* Le clavier du menu. En phase de **capture** : sans cela, editor aurait déjà
      avalé Entrée (un saut de ligne au milieu du mot) avant qu’on ait pu
      choisir. Les flèches ne quittent jamais la note, et Échap referme. */
   useEffect(() => {
-    const quill = quillRef.current;
-    if (!quill || !tagMenu || tagSuggestions.length === 0) return;
-    const root = quill.root;
+    const editor = editorRef.current;
+    if (!editor || !tagMenu || tagSuggestions.length === 0) return;
+    const root = editor.root;
     const last = tagSuggestions.length - 1;
 
     const onKey = (event: KeyboardEvent) => {
@@ -593,17 +603,30 @@ export function NoteEditor({
         },
         fiche: () => onFiche?.(),
         reading: () => onToggleReading?.(),
-        link: () => setLinkOpen(true),
+        link: () => {
+          linkInsertAtRef.current = host.selectionOffsets().from;
+          setLinkOpen(true);
+        },
         openLinkAtCursor: () => {
-          const source = quillRef.current;
+          const source = editorRef.current;
           if (!source) return;
-          const offsets = host.selectionOffsets();
+          const cursor = paletteCaretRef.current;
+          const offsets = cursor === null ? host.selectionOffsets() : { from: cursor, to: cursor };
           const lines = readLines(source);
           const line = lines.find(
             (candidate) =>
               offsets.from >= candidate.start &&
               offsets.from <= candidate.start + candidate.text.length,
           );
+          const selectedLink = paletteLinkRef.current;
+          paletteLinkRef.current = null;
+          if (selectedLink) {
+            const title = selectedLink.textContent?.match(NOTELINK_PATTERN)?.[1]?.trim();
+            const found = title ? resolveLink(title, notesRef.current) : null;
+            if (found) onOpenNoteRef.current?.(found);
+            else if (title) toast(`Aucune note ne porte « ${title} »`);
+            return;
+          }
           if (!line) return;
           const local = offsets.from - line.start;
           NOTELINK_PATTERN.lastIndex = 0;
@@ -627,9 +650,16 @@ export function NoteEditor({
   );
 
   const openPalette = useCallback((mode: "run" | "add" | "insert" = "run") => {
+    paletteCaretRef.current = editorRef.current?.getSelection()?.index ?? host?.selectionOffsets().from ?? null;
+    const selection = window.getSelection();
+    paletteLinkRef.current = selection?.anchorNode && editorRef.current?.root.contains(selection.anchorNode)
+      ? (selection.anchorNode.nodeType === Node.ELEMENT_NODE
+          ? (selection.anchorNode as HTMLElement)
+          : selection.anchorNode.parentElement)?.closest("[data-note-link]") ?? null
+      : null;
     setPaletteMode(mode);
     setPaletteOpen(true);
-  }, []);
+  }, [host]);
 
   /* `Ctrl/⌘ K` depuis n’importe où dans la note. */
   useEffect(() => {
@@ -637,12 +667,19 @@ export function NoteEditor({
       if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k") return;
       if (reading) return;
       event.preventDefault();
+      paletteCaretRef.current = editorRef.current?.getSelection()?.index ?? host?.selectionOffsets().from ?? null;
+      const selection = window.getSelection();
+      paletteLinkRef.current = selection?.anchorNode && editorRef.current?.root.contains(selection.anchorNode)
+        ? (selection.anchorNode.nodeType === Node.ELEMENT_NODE
+            ? (selection.anchorNode as HTMLElement)
+            : selection.anchorNode.parentElement)?.closest("[data-note-link]") ?? null
+        : null;
       setPaletteMode("run");
       setPaletteOpen(true);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [reading]);
+  }, [reading, host]);
 
   const askFromSelection = () => {
     if (!host) return;
@@ -656,15 +693,15 @@ export function NoteEditor({
   };
 
   /* Les renvois morts, dits une fois pour les lecteurs d’écran.
-     On ne touche pas au DOM de Quill : chaque écriture y relance son
+     On ne touche pas au DOM de editor : chaque écriture y relance son
      observateur, qui relance la mise en forme, qui relance l’écriture. Le
      résumé vit donc à côté, en `role="status"`, et il ne bouge que lorsque la
      liste change. */
   const deadLinks = useMemo(() => {
-    const quill = quillRef.current;
-    if (!quill) return [] as string[];
+    const editor = editorRef.current;
+    if (!editor) return [] as string[];
     const titles = new Set<string>();
-    for (const line of readLines(quill)) {
+    for (const line of readLines(editor)) {
       NOTELINK_PATTERN.lastIndex = 0;
       let match: RegExpExecArray | null;
       while ((match = NOTELINK_PATTERN.exec(line.text)) !== null) {
@@ -679,9 +716,9 @@ export function NoteEditor({
   /* Où poser le menu : sous le `#` qu’on est en train de taper. La position
      vient du moteur, pas du DOM — elle reste juste après un repli de fenêtre. */
   const tagMenuBox = useMemo(() => {
-    const quill = quillRef.current;
-    if (!tagMenu || !quill) return null;
-    const bounds = quill.getBounds(tagMenu.start);
+    const editor = editorRef.current;
+    if (!tagMenu || !editor) return null;
+    const bounds = editor.getBounds(tagMenu.start);
     return { top: bounds.top + (bounds.height || 22) + 6, left: bounds.left };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tagMenu, tick]);
@@ -692,15 +729,15 @@ export function NoteEditor({
      droite. Les positions viennent de l’éditeur, pas du DOM : elles restent
      justes après un pli de fenêtre ou un changement de largeur. */
   const badges = useMemo(() => {
-    const quill = quillRef.current;
-    if (!quill || !host) return [] as {
+    const editor = editorRef.current;
+    if (!editor || !host) return [] as {
       blockId: string;
       numbers: number[];
       count: number;
       top: number;
     }[];
     if (markersRef.current.size === 0) return [];
-    return readLines(quill)
+    return readLines(editor)
       .filter((line) => line.blockId && markersRef.current.has(line.blockId))
       .map((line) => {
         const numbers = markersRef.current.get(line.blockId as string) ?? [];
@@ -708,7 +745,7 @@ export function NoteEditor({
           blockId: line.blockId as string,
           numbers,
           count: numbers.length,
-          top: quill.getBounds(line.start).top,
+          top: editor.getBounds(line.start).top,
         };
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -2891,266 +2891,22 @@
   z-index: 80;
 }
 
-/* ================================================================
-   Le document tel que Quill le rend
-   ----------------------------------------------------------------
-   Quill n’écrit pas nos anciens attributs : il produit du HTML
-   **natif** — `<ul>`, `<ol>`, `<blockquote>`, `<h1>` — et marque ses
-   retraits et alignements par des classes (`ql-indent-2`,
-   `ql-align-center`). On habille donc ces nœuds-là plutôt que de
-   combattre la bibliothèque : c’est ce qui garde Entrée, Tabulation,
-   l’annulation et le copier-coller du navigateur.
+/* Editor.js — base document surface; tool-specific rules live beside its adapter. */
+.note-prose .codex-editor { font-family: var(--font-note); font-size: var(--note-size); line-height: var(--note-leading); color: inherit; }
+.note-prose .codex-editor__redactor { padding: 0 0 2rem !important; }
+.note-prose .ce-block { margin: 0 0 6px; }
+.note-prose .ce-block__content { max-width: none; margin: 0; }
+.note-prose .ce-paragraph, .note-prose .ce-header { padding: 0; color: inherit; line-height: inherit; }
+.note-prose .ce-toolbar, .note-prose .ce-inline-toolbar, .note-prose .ce-popover { z-index: 70; }
+.note-prose .ce-toolbar__content { max-width: none; }
+.note-prose .ce-block [data-align="center"] { text-align: center; }
+.note-prose .ce-block [data-align="right"] { text-align: right; }
+.note-prose [data-marked="true"] { background: color-mix(in srgb, var(--accent-soft) 55%, transparent); }
+.note-prose .note-link-link { color: var(--accent-ink); text-decoration: underline dotted; cursor: pointer; }
+.note-prose .note-link-link--broken { color: var(--muted); text-decoration: underline wavy var(--danger); }
+.note-prose .einnote-tag { border-radius: 4px; background: var(--accent-soft); color: var(--accent-ink); }
+.note-prose .ce-delimiter:before { color: var(--line); }
 
-   Trois attributs seulement restent les nôtres, parce qu’ils portent
-   du **sens produit** : `data-block-id` (l’identité d’un bloc),
-   `data-marked` (« à relire ») et `data-rule` (le filet).
-   ================================================================ */
-
-/* Le conteneur : Quill y ajoute ses classes, on garde notre typographie */
-.note-prose.ql-container {
-  font-family: var(--font-note);
-  font-size: var(--note-size);
-  line-height: var(--note-leading);
-  height: auto;
-}
-
-/* **Aucun cadre.** `quill.snow.css` pose `border: 1px solid #ccc` sur son
-   conteneur et `padding: 12px 15px` sur la zone de texte — les restes de sa
-   barre d’outils, que nous n’utilisons pas. Une note n’est pas un champ de
-   formulaire : ni bordure, ni fond, ni défilement propre. La règle est écrite
-   ici avec trois classes pour battre celle du paquet, quel que soit l’ordre
-   des feuilles dans le fichier construit. */
-.note-prose.ql-container,
-.note-prose.ql-container.ql-snow {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-
-.note-prose .ql-editor {
-  padding: 0;
-  height: auto;
-  min-height: 3em;
-  overflow: visible;
-  font-family: inherit;
-  font-size: inherit;
-  line-height: inherit;
-  color: inherit;
-  outline: none;
-  overflow-wrap: break-word;
-  white-space: pre-wrap;
-}
-
-/* La barre d’outils et les info-bulles de Quill ne sont jamais affichées :
-   la barre d’édition les remplace. */
-.note-prose .ql-toolbar,
-.note-prose .ql-tooltip,
-.ql-editor .ql-ui {
-  display: none;
-}
-
-/* Le texte de remplacement d’une note vide */
-.note-prose .ql-editor.ql-blank::before {
-  left: 0;
-  right: 0;
-  padding: 0;
-  color: var(--muted);
-  font-style: normal;
-  pointer-events: none;
-}
-
-.note-prose .ql-editor > * {
-  position: relative;
-  margin: 0 0 6px;
-}
-
-/* Filet : un bloc à part entière, donc ancrable à une question */
-.note-prose [data-rule] {
-  height: 0;
-  margin: 16px 0;
-  border: 0;
-  border-top: 1px solid var(--line);
-  overflow: hidden;
-  color: transparent;
-}
-
-/* Alignement du bloc — une classe Quill, jamais un nœud */
-.note-prose .ql-editor .ql-align-center {
-  text-align: center;
-}
-.note-prose .ql-editor .ql-align-right {
-  text-align: right;
-}
-
-/* ---- Listes : Quill marque chaque <li> par `data-list` ---- */
-.note-prose .ql-editor ul,
-.note-prose .ql-editor ol {
-  margin: 0 0 6px;
-  padding: 0;
-  list-style: none;
-}
-
-.note-prose .ql-editor li {
-  position: relative;
-  margin: 0 0 4px;
-  padding-left: 18px;
-}
-
-.note-prose .ql-editor li[data-list="bullet"]::before {
-  content: "•";
-  position: absolute;
-  left: 2px;
-  top: 0;
-  color: var(--muted);
-}
-
-.note-prose .ql-editor ol {
-  counter-reset: engram-item;
-}
-
-.note-prose .ql-editor li[data-list="ordered"] {
-  counter-increment: engram-item;
-  padding-left: 22px;
-}
-
-.note-prose .ql-editor li[data-list="ordered"]::before {
-  content: counter(engram-item) ".";
-  position: absolute;
-  left: 0;
-  top: 0;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---- Cases à cocher : une case, pas une puce ---- */
-.note-prose .ql-editor li[data-list="checked"],
-.note-prose .ql-editor li[data-list="unchecked"] {
-  padding-left: 26px;
-}
-
-.note-prose .ql-editor li[data-list="checked"]::before,
-.note-prose .ql-editor li[data-list="unchecked"]::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.28em;
-  width: 16px;
-  height: 16px;
-  border: 1.5px solid var(--muted);
-  border-radius: 4px;
-  background: transparent;
-  cursor: pointer;
-}
-
-.note-prose .ql-editor li[data-list="checked"]::before {
-  border-color: var(--accent);
-  background: var(--accent);
-}
-
-.note-prose .ql-editor li[data-list="checked"]::after {
-  content: "";
-  position: absolute;
-  left: 5px;
-  top: calc(0.28em + 3px);
-  width: 6px;
-  height: 9px;
-  border: solid var(--on-accent);
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-  pointer-events: none;
-}
-
-.note-prose .ql-editor li[data-list="checked"] {
-  text-decoration: line-through;
-  text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent);
-}
-
-/* ---- Retrait : `ql-indent-1..5`, la limite que le produit autorise ---- */
-.note-prose .ql-editor .ql-indent-1 {
-  padding-left: calc(18px + 20px * 1);
-}
-.note-prose .ql-editor .ql-indent-2 {
-  padding-left: calc(18px + 20px * 2);
-}
-.note-prose .ql-editor .ql-indent-3 {
-  padding-left: calc(18px + 20px * 3);
-}
-.note-prose .ql-editor .ql-indent-4 {
-  padding-left: calc(18px + 20px * 4);
-}
-.note-prose .ql-editor .ql-indent-5 {
-  padding-left: calc(18px + 20px * 5);
-}
-
-/* La citation ne porte plus une barre d’accent sur un côté — le tic de
-   carte générée. Elle porte un guillemet suspendu et un retrait : c’est la
-   convention typographique, et elle tient dans les 23 thèmes sans dépendre
-   d’une couleur d’accent. */
-.note-prose .ql-editor blockquote {
-  position: relative;
-  margin: 0 0 6px;
-  padding-left: 24px;
-  border: 0;
-  color: color-mix(in srgb, var(--ink) 74%, var(--bg));
-  font-family: var(--font-note);
-  font-style: italic;
-}
-
-.note-prose .ql-editor blockquote::before {
-  content: "«";
-  position: absolute;
-  left: 2px;
-  top: -0.22em;
-  font-family: var(--font-note);
-  font-style: normal;
-  font-size: 1.5em;
-  line-height: 1;
-  color: color-mix(in srgb, var(--ink) 34%, transparent);
-  pointer-events: none;
-}
-
-/* ---- Renvois de notes : `[[Titre]]` reste du texte, pas un nœud ----
-   La décoration ne remplace jamais le texte : l’export Markdown garde la
-   syntaxe, et la note se relit sans l’application. */
-.note-prose .note-link {
-  padding: 0 2px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--accent-soft) 70%, transparent);
-  color: var(--accent-ink);
-  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--accent) 55%, transparent);
-  cursor: pointer;
-}
-
-.note-prose .note-link:hover {
-  background: var(--accent-soft);
-}
-
-/* Renvoi mort : pointillé, donc visible sans dépendre de la couleur seule. */
-.note-prose .note-link--broken {
-  padding: 0 2px;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--muted);
-  box-shadow: none;
-  cursor: help;
-  text-decoration: underline dashed color-mix(in srgb, var(--danger) 65%, transparent);
-  text-underline-offset: 3px;
-}
-
-/* ---- Étiquettes : `#nom` reste du texte, habillé d’une pastille ----
-   Le nom est stocké tel quel dans la note ; la pastille n’est qu’un
-   habillage reposé à chaque frappe. L’export Markdown garde `#nom`. */
-.note-prose .tag-item {
-  padding: 0 3px;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
-  color: var(--accent-ink);
-  font-weight: 600;
-  box-decoration-break: clone;
-}
-
-/* Le menu de `#` : une liste, pas une fenêtre. Il se pose sous le curseur,
-   ne dépasse jamais le bord de la note, et se parcourt au clavier. */
 .tag-menu {
   position: absolute;
   z-index: 30;
@@ -3314,36 +3070,10 @@
   }
 }
 
-/* ---------- 4. Les tableaux et la couleur, dans la page ----------
-   Un tableau appartient au texte : mêmes marges, mêmes filets que le reste,
-   et il se lit sans zoom. La première rangée n’est **pas** traitée en en-tête :
-   Quill ne distingue pas un titre de colonne d’une cellule, et une mise en
-   forme qui affirme ce que la donnée ne dit pas est un mensonge. */
-.note-prose .ql-editor table {
-  width: 100%;
-  margin: 12px 0 16px;
-  border-collapse: collapse;
-  table-layout: fixed;
-}
-
-.note-prose .ql-editor td {
-  min-width: 48px;
-  padding: 7px 10px;
-  border: 1px solid var(--line);
-  vertical-align: top;
-  outline: none;
-}
-
-.note-prose .ql-editor tr:nth-child(even) td {
-  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
-}
-
-/* La sélection dans une cellule reste celle du thème. Rien de plus : un
-   tableau n’a pas besoin d’un second système de décoration. */
-.note-prose .ql-editor td::selection,
-.note-prose .ql-editor td *::selection {
-  background: var(--accent-soft);
-}
+/* Table Editor.js: same rules as the note sheet. */
+.note-prose .tc-table { width: 100%; margin: 12px 0 16px; border-collapse: collapse; table-layout: fixed; }
+.note-prose .tc-cell { min-width: 48px; padding: 7px 10px; border: 1px solid var(--line); vertical-align: top; outline: none; color: inherit; }
+.note-prose .tc-row:nth-child(even) .tc-cell { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
 
 /* La couleur du texte se pose en `style` sur un fragment : rien à styler ici.
    On garde seulement la trace, dans les menus, de la couleur choisie. */

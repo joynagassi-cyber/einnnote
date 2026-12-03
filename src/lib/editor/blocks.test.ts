@@ -9,7 +9,7 @@ import type { Block } from "@/types";
 
 /**
  * Ce fichier ne teste plus le pont vers l’éditeur : ce pont est dans
- * `quill/delta.test.ts`, avec le seul moteur qui le comprend. Ici on tient les
+ * `editorjs/data.test.ts`, avec le seul moteur qui le comprend. Ici on tient les
  * fonctions qui survivent à tous les changements d’éditeur — nettoyage et
  * export — parce qu’elles décident de ce qui entre et de ce qui sort du produit.
  */

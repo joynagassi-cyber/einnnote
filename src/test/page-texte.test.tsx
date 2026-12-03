@@ -24,7 +24,9 @@ import { caretAtEndOfNote, indexOfInNote, selectInNote } from "@/test/typing";
  * manquait : la couleur du texte et les tableaux, dans l’éditeur.
  */
 
-const css = readFileSync(join(process.cwd(), "src", "index.css"), "utf8");
+const css = ["index.css", "lib/editor/editorjs/editorjs.css"]
+  .map((file) => readFileSync(join(process.cwd(), "src", file), "utf8"))
+  .join("\n");
 
 /**
  * Le corps des règles qui déclarent `selector`, concaténé.
@@ -79,11 +81,11 @@ beforeEach(() => {
 
 describe("La page de texte", () => {
   it("n’enferme plus le texte dans un cadre", () => {
-    /* `quill.snow.css` pose une bordure de 1 px sur son conteneur : c’est le
+    /* `Editor.js` pose une bordure de 1 px sur son conteneur : c’est le
        cadre de la capture. Il est annulé, et la zone de texte ne défile plus
        dans une boîte à elle. */
-    expect(rule(".note-prose.ql-container.ql-snow")).toMatch(/border:\s*0/);
-    expect(rule(".note-prose .ql-editor")).toMatch(/overflow:\s*visible/);
+    expect(rule(".note-prose .codex-editor")).toMatch(/border:\s*0/);
+    expect(rule(".note-prose .codex-editor__redactor")).toMatch(/overflow:\s*visible/);
   });
 
   it("aligne la barre d’outils sur la colonne du texte", () => {
@@ -111,8 +113,8 @@ describe("La page de texte", () => {
   });
 
   it("dessine un tableau avec les filets de la page", () => {
-    expect(rule(".note-prose .ql-editor td")).toMatch(/border:\s*1px solid var\(--line\)/);
-    expect(rule(".note-prose .ql-editor table")).toMatch(/width:\s*100%/);
+    expect(rule(".note-prose .tc-cell")).toMatch(/border:\s*1px solid var\(--line\)/);
+    expect(rule(".note-prose .tc-table")).toMatch(/width:\s*100%/);
   });
 });
 
@@ -135,7 +137,7 @@ describe("La couleur du texte", () => {
 
     /* La couleur est du **texte**, pas une décoration : elle est dans le HTML
        du bloc, donc elle survit au rechargement de la note. */
-    const html = document.querySelector(".ql-editor")?.innerHTML ?? "";
+    const html = document.querySelector(".codex-editor__redactor")?.innerHTML ?? "";
     expect(html).toMatch(/color:\s*rgb\(179,\s*38,\s*30\)|color:\s*#b3261e/i);
   });
 
@@ -178,10 +180,10 @@ describe("Les tableaux", () => {
     );
 
     await waitFor(() => {
-      expect(document.querySelector(".ql-editor table")).not.toBeNull();
+      expect(document.querySelector(".codex-editor__redactor .tc-table")).not.toBeNull();
     });
-    expect(document.querySelectorAll(".ql-editor tr")).toHaveLength(2);
-    expect(document.querySelectorAll(".ql-editor td")).toHaveLength(4);
+    expect(document.querySelectorAll(".codex-editor__redactor .tc-row")).toHaveLength(2);
+    expect(document.querySelectorAll(".codex-editor__redactor .tc-cell")).toHaveLength(4);
 
     /* Quatre cellules, deux rangées : la note garde de quoi redessiner le
        tableau au rechargement, et les identifiants de bloc restent uniques. */
@@ -204,7 +206,7 @@ describe("Les tableaux", () => {
         name: "Insérer un tableau 2 lignes et 2 colonnes",
       }),
     );
-    await waitFor(() => expect(document.querySelector(".ql-editor table")).not.toBeNull());
+    await waitFor(() => expect(document.querySelector(".codex-editor__redactor .tc-table")).not.toBeNull());
 
     /* Dans une cellule, les gestes de rangée s’activent : le curseur y est
        posé par l’insertion elle-même. */
@@ -213,19 +215,19 @@ describe("Les tableaux", () => {
     await user.click(
       within(menu).getByRole("menuitem", { name: /Insérer une ligne en dessous/ }),
     );
-    await waitFor(() => expect(document.querySelectorAll(".ql-editor tr")).toHaveLength(3));
+    await waitFor(() => expect(document.querySelectorAll(".codex-editor__redactor .tc-row")).toHaveLength(3));
 
     await user.click(screen.getByRole("button", { name: "Tableau" }));
     menu = await screen.findByRole("menu", { name: "Tableau" });
     await user.click(
       within(menu).getByRole("menuitem", { name: /Insérer une colonne à droite/ }),
     );
-    await waitFor(() => expect(document.querySelectorAll(".ql-editor td")).toHaveLength(9));
+    await waitFor(() => expect(document.querySelectorAll(".codex-editor__redactor .tc-cell")).toHaveLength(9));
 
     await user.click(screen.getByRole("button", { name: "Tableau" }));
     menu = await screen.findByRole("menu", { name: "Tableau" });
     await user.click(within(menu).getByRole("menuitem", { name: /Supprimer le tableau/ }));
-    await waitFor(() => expect(document.querySelector(".ql-editor table")).toBeNull());
+    await waitFor(() => expect(document.querySelector(".codex-editor__redactor .tc-table")).toBeNull());
     expect(blocksOf("n-plan").some((block) => block.table)).toBe(false);
   });
 });

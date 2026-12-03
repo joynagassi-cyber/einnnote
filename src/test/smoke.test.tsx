@@ -611,9 +611,11 @@ describe("Einnote — écrans", () => {
     const user = userEvent.setup();
     open("/note/n-contrats");
     const prose = screen.getByLabelText("Contenu de la note");
-    expect(prose.getAttribute("contenteditable")).toBe("true");
-    (prose as HTMLElement).focus();
-    caretAtEnd(prose);
+    await waitFor(() => expect(prose.querySelector("[contenteditable]")).not.toBeNull());
+    const editable = prose.querySelector<HTMLElement>("[contenteditable]")!;
+    expect(editable.getAttribute("contenteditable")).not.toBe("false");
+    editable.focus();
+    caretAtEnd(editable);
     await user.keyboard("{Enter}Nouvelle ligne");
     await waitFor(() => {
       const blocks = useContentStore.getState().notes.find(

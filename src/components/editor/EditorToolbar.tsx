@@ -367,8 +367,12 @@ export function EditorToolbar({
     null,
   );
   const close = () => setMenu(null);
+  const savedRange = useRef<{ from: number; to: number } | null>(null);
   const run = (action: (instance: EditorHost) => void) => {
     setMenu(null);
+    const range = savedRange.current;
+    if (editor && range && range.to > range.from) editor.selectRange(range.from, range.to);
+    savedRange.current = null;
     onRun(action);
   };
 
@@ -386,7 +390,20 @@ export function EditorToolbar({
   };
 
   return (
-    <div className="editor-toolbar" role="toolbar" aria-label="Mise en forme">
+    <div
+      className="editor-toolbar"
+      role="toolbar"
+      aria-label="Mise en forme"
+      onMouseDown={(event) => {
+        if (event.target instanceof Element && event.target.closest("button")) {
+          if (editor) {
+            const { from, to } = editor.selectionOffsets();
+            savedRange.current = to > from ? { from, to } : null;
+          }
+          event.preventDefault();
+        }
+      }}
+    >
       <div className="editor-toolbar-scroll flex items-center gap-0.5 px-1">
         {/* ------------------------------------------------- historique */}
         <div className="flex shrink-0 items-center gap-0.5">
