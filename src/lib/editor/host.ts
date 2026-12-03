@@ -4,10 +4,10 @@ import type { Block } from "@/types";
  * Le contrat de l’éditeur — et rien d’autre.
  *
  * Tout le produit (barre de mise en forme, palette, pupitre, fiche, registre de
- * commandes) parle à cette interface. Aucun de ces fichiers ne connaît Quill :
+ * commandes) parle à cette interface. Aucun de ces fichiers ne connaît Editor.js :
  * le jour où la bibliothèque change, seul l’adaptateur change. C’était déjà
  * l’intention avec l’ancien éditeur ; c’est maintenant une frontière réelle,
- * tenue par un seul fichier (`lib/editor/quill/adapt.ts`).
+ * tenue par un seul fichier (`lib/editor/editorjs/adapter.ts`).
  */
 
 export type BlockTarget = "p" | "h1" | "h2" | "h3" | "quote" | "rule";
@@ -150,6 +150,7 @@ export interface EditorHost {
 
   /* --- texte -------------------------------------------------------- */
   insertText(text: string): void;
+  insertText(index: number, text: string): void;
   /** le texte du bloc où se trouve le curseur, sans mise en forme */
   blockText(): string;
   changeCase(mode: CaseMode): boolean;

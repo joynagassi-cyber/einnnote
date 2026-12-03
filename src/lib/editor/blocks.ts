@@ -6,7 +6,7 @@ import type { Block } from "@/types";
  * Une note est une **liste de blocs** : c’est ce qui permet à une question
  * d’être ancrée sur un bloc précis (`blockId`) et de survivre à la réédition.
  * La conversion entre ces blocs et le document de l’éditeur a quitté ce fichier
- * avec ProseMirror : elle vit désormais dans `lib/editor/quill/delta.ts`, à côté
+ * avec ProseMirror : elle vit désormais dans `lib/editor/editorjs/data.ts`, à côté
  * du seul moteur qui la comprend. Ici ne restent que des fonctions qui ne
  * connaissent aucun éditeur — donc testables seules.
  */

@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS, useAppStore } from "@/stores/useAppStore";
 import { useContentStore } from "@/stores/useContentStore";
 import { useDisplayStore } from "@/stores/useDisplayStore";
 import { useSessionStore } from "@/stores/useSessionStore";
-import { editingEngine } from "@/lib/editor/quill/bridge";
+import { activeEditorFacade } from "@/lib/editor/editorjs/bridge";
 import {
   caretAtEndOfNote,
   indexOfInNote,
@@ -94,7 +94,7 @@ describe("étiquettes — le menu de #", () => {
     typeInNote("\nVoir #sou");
 
     await screen.findByRole("listbox", { name: "Étiquettes disponibles" });
-    fireEvent.keyDown(document.querySelector(".ql-editor")!, { key: "Enter" });
+    fireEvent.keyDown(screen.getByLabelText("Contenu de la note"), { key: "Enter" });
 
     await waitFor(() =>
       expect(screen.getByLabelText("Contenu de la note").textContent).toContain("#source"),
@@ -110,7 +110,7 @@ describe("étiquettes — le menu de #", () => {
     typeInNote("\nVoir #source");
 
     await waitFor(() =>
-      expect(document.querySelector(".note-prose .tag-item")).toBeTruthy(),
+      expect(document.querySelector(".note-prose .einnote-tag")).toBeTruthy(),
     );
     expect(screen.getByLabelText("Contenu de la note").textContent).toContain("#source");
   });
@@ -127,7 +127,7 @@ describe("étiquettes — le menu de #", () => {
     const list = await screen.findByRole("listbox", { name: "Étiquettes disponibles" });
     await user.click(within(list).getByRole("option", { name: /source/ }));
 
-    await waitFor(() => expect(editingEngine()!.getText()).toContain("Voir #source "));
+    await waitFor(() => expect(activeEditorFacade()!.getText()).toContain("Voir #source "));
   });
 
   it("ajoute à la base l’étiquette qu’on vient d’écrire", async () => {

@@ -122,7 +122,7 @@ describe("Barre de mise en forme", () => {
       expect(blocksOf("n-plan").some((block) => block.task)).toBe(true);
     });
 
-    const task = document.querySelector('li[data-list="unchecked"]') as HTMLElement;
+    const task = document.querySelector(".outline-checkbox") as HTMLElement;
     expect(task).not.toBeNull();
     await user.click(task);
 
@@ -178,7 +178,7 @@ describe("Barre de mise en forme", () => {
     const palette = await screen.findByRole("dialog", { name: "Insérer" });
     expect(palette).toBeTruthy();
     /* Le caractère déclencheur ne reste pas dans la note. */
-    expect(document.querySelector(".ql-editor")?.textContent).not.toMatch(/\/\s*$/);
+    expect(document.querySelector(".codex-editor__redactor")?.textContent).not.toMatch(/\/\s*$/);
   });
 
   it("aligne un bloc à droite par attribut", async () => {

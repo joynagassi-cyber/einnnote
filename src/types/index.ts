@@ -75,12 +75,18 @@ export interface Block {
   /**
    * L’identité de la **rangée** d’un tableau, quand le bloc est une cellule.
    *
-   * Un bloc reste une ligne : une cellule d’un tableau Quill est une ligne qui
+   * Un bloc reste une ligne : une cellule d’un tableau Editor.js est une ligne qui
    * porte l’attribut `table`. Les cellules d’une même rangée partagent donc la
    * même valeur, et l’ordre des blocs donne l’ordre des colonnes — c’est ce qui
    * permet à un tableau de traverser l’enregistrement sans être aplati.
    */
   table?: string;
+  /** Première cellule de la première ligne d’un tableau à en-têtes. */
+  tableHeadings?: boolean;
+  /** État replié d’un item outline. */
+  collapsed?: boolean;
+  /** Légende d’une citation. */
+  caption?: string;
 }
 
 export interface Project {

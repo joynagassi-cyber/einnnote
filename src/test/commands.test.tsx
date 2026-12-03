@@ -11,7 +11,7 @@ import { useSessionStore } from "@/stores/useSessionStore";
 /**
  * La palette et la barre d’édition, vues depuis l’écran.
  *
- * On ne teste pas Quill : on teste qu’un geste **atteint le document** (une
+ * On ne teste pas Editor.js : on teste qu’un geste **atteint le document** (une
  * puce devient une puce), qu’une commande inapplicable **dit pourquoi**, et
  * qu’il n’existe **qu’une** barre : celle qui tient la mise en forme, la
  * question ancrée, les réglages de la note et la palette.
