@@ -50,7 +50,7 @@ function boxOf(node: InternalNode | undefined, fallbackWidth: number, fallbackHe
 }
 
 /** Construit le chemin selon la famille de trait du style. */
-export function pathFor(kind: GraphEdgeKind, from: Box, to: Box, weight = 2): string {
+function pathFor(kind: GraphEdgeKind, from: Box, to: Box, weight = 2): string {
   const params = floatingParams(from, to);
   switch (kind) {
     case "floating":
@@ -262,7 +262,3 @@ function arrowhead(
       );
   }
 }
-
-export const GRAPH_EDGE_TYPES = {
-  engram: EinnoteEdge,
-} as const;

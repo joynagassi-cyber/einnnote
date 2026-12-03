@@ -610,12 +610,10 @@ describe("Einnote — écrans", () => {
   it("écrit dans l’éditeur TipTap et enregistre sans perdre le bloc", async () => {
     const user = userEvent.setup();
     open("/note/n-contrats");
-    const prose = screen.getByLabelText("Contenu de la note");
-    await waitFor(() => expect(prose.querySelector("[contenteditable]")).not.toBeNull());
-    const editable = prose.querySelector<HTMLElement>("[contenteditable]")!;
-    expect(editable.getAttribute("contenteditable")).not.toBe("false");
-    editable.focus();
-    caretAtEnd(editable);
+    const prose = await screen.findByLabelText("Contenu de la note");
+    await waitFor(() => expect(prose.getAttribute("contenteditable")).toBe("true"));
+    (prose as HTMLElement).focus();
+    caretAtEnd(prose);
     await user.keyboard("{Enter}Nouvelle ligne");
     await waitFor(() => {
       const blocks = useContentStore.getState().notes.find(
@@ -632,13 +630,15 @@ describe("Einnote — écrans", () => {
 
   it("applique une puce depuis la barre d’outils", async () => {
     const user = userEvent.setup();
-    open("/note/n-plan");
-    await user.click(screen.getByLabelText("Contenu de la note"));
+    open("/note/n-contrats");
+    const prose = await screen.findByLabelText("Contenu de la note");
+    await user.click(prose);
     const barre = screen.getByRole("toolbar", { name: "Mise en forme" });
-    await user.click(within(barre).getByRole("button", { name: "Liste à puces" }));
+    const bulletBtn = await within(barre).findByRole("button", { name: "Liste à puces" });
+    await user.click(bulletBtn);
     await waitFor(() => {
       const blocks = useContentStore.getState().notes.find(
-        (n) => n.id === "n-plan",
+        (n) => n.id === "n-contrats",
       )!.blocks;
       expect(blocks.some((b) => b.bullet)).toBe(true);
     });
@@ -646,17 +646,17 @@ describe("Einnote — écrans", () => {
 
   it("ouvre la palette d’insertion avec « / » et insère un titre", async () => {
     const user = userEvent.setup();
-    open("/note/n-plan");
-    const prose = screen.getByLabelText("Contenu de la note");
-    (prose as HTMLElement).focus();
+    open("/note/n-contrats");
+    const prose = await screen.findByLabelText("Contenu de la note");
+    await user.click(prose);
     caretAtEnd(prose);
     await user.keyboard("{Enter}/");
-    const palette = await screen.findByRole("dialog", { name: "Insérer" });
+    const palette = await screen.findByRole("menu", { name: "Menu d’insertion" });
     expect(palette).toBeTruthy();
-    await user.click(within(palette).getByRole("option", { name: /Titre 1/ }));
+    await user.click(within(palette).getByRole("menuitem", { name: /Titre 1/ }));
     await waitFor(() => {
       const blocks = useContentStore.getState().notes.find(
-        (n) => n.id === "n-plan",
+        (n) => n.id === "n-contrats",
       )!.blocks;
       expect(blocks.some((b) => b.kind === "h1")).toBe(true);
     });

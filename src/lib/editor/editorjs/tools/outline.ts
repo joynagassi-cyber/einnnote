@@ -91,7 +91,6 @@ export class OutlineItemTool implements SyncTool {
 
     const marker = document.createElement("span");
     marker.className = "outline-marker";
-    marker.contentEditable = "false";
     marker.setAttribute("aria-hidden", "false");
 
     const collapse = document.createElement("button");
@@ -149,7 +148,9 @@ export class OutlineItemTool implements SyncTool {
 
     const text = document.createElement("div");
     text.className = "outline-text ce-paragraph";
-    text.contentEditable = this.readOnly ? "false" : "true";
+    const editable = this.readOnly ? "false" : "true";
+    text.contentEditable = editable;
+    text.setAttribute("contenteditable", editable);
     text.dataset.placeholder = "Écrivez…";
     text.innerHTML = this.data.text ?? "";
     this.textEl = text;
@@ -207,7 +208,7 @@ export class OutlineItemTool implements SyncTool {
   }
 
   validate(data: OutlineData): boolean {
-    return (data.text ?? "").trim().length > 0 || data.style === "task";
+    return typeof data?.text === "string" || data?.style === "task" || Object.keys(data ?? {}).length > 0;
   }
 
   removed(): void {

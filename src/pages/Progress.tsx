@@ -2,7 +2,8 @@ import { useNavigate } from "react-router-dom";
 import { AppBar, EmptyState, Screen } from "@/components/Layout";
 import { ChartLineUp } from "@phosphor-icons/react";
 import { useContentStore } from "@/stores/useContentStore";
-import { dueCards, RATINGS } from "@/lib/scheduler";
+import { RATINGS } from "@/lib/scheduler";
+import { dueReviewCount } from "@/lib/review";
 import { METHODS, METHOD_ORDER } from "@/lib/methods";
 import { seedLessons } from "@/data/lessons";
 import { timeAgo } from "@/lib/time";
@@ -11,12 +12,19 @@ export default function Progress() {
   const navigate = useNavigate();
   const notes = useContentStore((s) => s.notes);
   const questions = useContentStore((s) => s.questions);
+  const links = useContentStore((s) => s.links);
   const cards = useContentStore((s) => s.cards);
   const logs = useContentStore((s) => s.logs);
   const zettel = useContentStore((s) => s.zettel);
+  const vaults = useContentStore((s) => s.vaults);
+  const projects = useContentStore((s) => s.projects);
   const progress = useContentStore((s) => s.progress);
 
   const live = notes.filter((n) => !n.deletedAt);
+  const liveIds = new Set(live.map((n) => n.id));
+  const liveQuestions = questions.filter((q) => liveIds.has(q.noteId));
+  const liveCards = cards.filter((c) => liveIds.has(c.noteId));
+  const due = dueReviewCount({ notes, questions, links, cards, zettel, vaults, projects });
   const learned = logs.filter((l) => l.rating === "good" || l.rating === "easy");
   const retention = logs.length > 0 ? Math.round((learned.length / logs.length) * 100) : null;
   const lessonsDone = progress.filter((p) => p.doneAt).length;
@@ -29,9 +37,9 @@ export default function Progress() {
 
   const stats = [
     { label: "Notes", value: live.length },
-    { label: "Questions", value: questions.length },
-    { label: "Cartes", value: cards.length },
-    { label: "À revoir", value: dueCards(cards).length },
+    { label: "Questions", value: liveQuestions.length },
+    { label: "Cartes", value: liveCards.length },
+    { label: "À revoir", value: due },
   ];
 
   return (

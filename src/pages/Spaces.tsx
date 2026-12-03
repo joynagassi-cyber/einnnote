@@ -16,7 +16,7 @@ import { AppBar, EmptyState, Screen } from "@/components/Layout";
 import { Hint } from "@/components/Hint";
 import { ProjectSheet } from "@/components/spaces/ProjectSheet";
 import { useContentStore } from "@/stores/useContentStore";
-import { dueCards } from "@/lib/scheduler";
+import { allReviewItems, itemsInTarget, summarize } from "@/lib/review";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
@@ -40,6 +40,8 @@ export default function Spaces() {
   const vaults = useContentStore((s) => s.vaults);
   const zettel = useContentStore((s) => s.zettel);
   const notes = useContentStore((s) => s.notes);
+  const questions = useContentStore((s) => s.questions);
+  const links = useContentStore((s) => s.links);
   const cards = useContentStore((s) => s.cards);
 
   /* Le bouton flottant navigue vers `/spaces?new=1` : la feuille est déjà
@@ -68,7 +70,15 @@ export default function Spaces() {
   };
 
   const rows = useMemo(() => {
-    const due = new Set(dueCards(cards).map((card) => card.id));
+    const items = allReviewItems({
+      notes,
+      questions,
+      links,
+      cards,
+      zettel,
+      vaults,
+      projects,
+    });
     return projects.map((project) => {
       const owned = vaults.filter((vault) => vault.projectId === project.id);
       const vaultIds = new Set(owned.map((vault) => vault.id));
@@ -76,11 +86,9 @@ export default function Spaces() {
       const ownNotes = notes.filter(
         (note) => note.projectId === project.id && !note.deletedAt,
       );
-      const dueCount = fiches.filter((card) => due.has(card.id)).length
-        + cards.filter((card) => {
-            const note = ownNotes.find((entry) => entry.id === card.noteId);
-            return Boolean(note) && due.has(card.id);
-          }).length;
+      const dueCount = summarize(
+        itemsInTarget(items, { kind: "project", id: project.id }),
+      ).due;
       return {
         project,
         vaultCount: owned.length,
@@ -93,7 +101,7 @@ export default function Spaces() {
         ].sort().pop(),
       };
     });
-  }, [projects, vaults, zettel, notes, cards]);
+  }, [projects, vaults, zettel, notes, questions, links, cards]);
 
   const totalVaults = vaults.length;
   const totalFiches = zettel.length;

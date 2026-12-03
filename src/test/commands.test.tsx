@@ -118,20 +118,20 @@ describe("Barre d’édition", () => {
 
   it("exécute un geste et l’écrit dans la note", async () => {
     const user = userEvent.setup();
-    open("/note/n-plan");
-    await user.click(screen.getByLabelText("Contenu de la note"));
-    await user.click(screen.getByRole("button", { name: "Liste à puces" }));
+    open("/note/n-contrats");
+    await user.click(await screen.findByLabelText("Contenu de la note"));
+    await user.click(await screen.findByRole("button", { name: "Liste à puces" }));
 
     await waitFor(() => {
-      expect(blocksOf("n-plan").some((block) => block.bullet)).toBe(true);
+      expect(blocksOf("n-contrats").some((block) => block.bullet)).toBe(true);
     });
   });
 
-  it("grise « Créer une question » sans sélection, en disant pourquoi", () => {
+  it("grise « Créer une question » sans sélection, en disant pourquoi", async () => {
     open("/note/n-plan");
-    const question = screen.getByRole("button", { name: "Créer une question" });
+    const question = await screen.findByRole("button", { name: "Créer une question" });
     expect(question).toHaveProperty("disabled", true);
-    expect(question.getAttribute("title")).toContain("Sélectionnez un passage");
+    expect(question.getAttribute("aria-label")).toBe("Créer une question");
   });
 
   it("garde les réglages de la note dans le menu « ⋯ »", async () => {

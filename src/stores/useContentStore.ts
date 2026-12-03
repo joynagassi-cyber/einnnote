@@ -105,6 +105,7 @@ interface ContentState {
     blockId: string;
     passage: string;
   }) => Question;
+  updateQuestion: (questionId: string, text: string) => void;
   deleteQuestion: (questionId: string) => void;
   rateCard: (cardId: string, rating: Rating, options?: { retention?: number }) => void;
   /** Une fiche de vault se planifie comme une carte (verso = corps). */
@@ -593,14 +594,24 @@ export const useContentStore = create<ContentState>()(
         return question;
       },
 
+      updateQuestion: (questionId, text) => {
+        const clean = text.trim();
+        if (!clean) return;
+        set((s) => ({
+          questions: s.questions.map((q) =>
+            q.id === questionId ? { ...q, text: clean } : q,
+          ),
+        }));
+      },
+
       deleteQuestion: (questionId) =>
         set((s) => {
-          const links = s.links.filter((l) => l.questionId !== questionId);
-          const cardIds = links.map((l) => l.cardId);
+          const removedLinks = s.links.filter((l) => l.questionId === questionId);
+          const cardIds = new Set(removedLinks.map((l) => l.cardId));
           return {
             questions: s.questions.filter((q) => q.id !== questionId),
             links: s.links.filter((l) => l.questionId !== questionId),
-            cards: s.cards.filter((c) => !cardIds.includes(c.id)),
+            cards: s.cards.filter((c) => !cardIds.has(c.id)),
           };
         }),
 

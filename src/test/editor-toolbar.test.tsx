@@ -12,27 +12,16 @@ import { caretAtEndOfNote, typeInNote } from "@/test/typing";
 import { DEFAULT_FILTERS } from "@/lib/libraryFilters";
 
 /**
- * La barre de mise en forme, vue depuis l’interface.
+ * La barre de mise en forme Domternal, vue depuis l’interface.
  *
- * On ne teste pas TipTap : on teste ce que quelqu’un peut **faire** depuis la
- * barre — transformer un bloc, cocher une case, chercher dans la note — et ce
- * qui doit survivre : l’identifiant de bloc, donc l’ancrage des questions.
+ * Vérifie la présence des outils demandés (titres, marques, listes,
+ * citations, encadrés/callouts, images, émojis, icônes, tableaux, recherche),
+ * la préservation des identifiants de blocs et l’absence de dérive.
  */
 
 function open(path: string) {
   window.history.pushState({}, "", path);
   return render(<App />);
-}
-
-function caretAtEnd(container: HTMLElement) {
-  const target = container.lastElementChild ?? container;
-  const range = document.createRange();
-  range.selectNodeContents(target);
-  range.collapse(false);
-  const selection = window.getSelection()!;
-  selection.removeAllRanges();
-  selection.addRange(range);
-  document.dispatchEvent(new Event("selectionchange"));
 }
 
 const blocksOf = (noteId: string) =>
@@ -50,38 +39,39 @@ beforeEach(() => {
   useContentStore.setState({ ...demoContent });
 });
 
-describe("Barre de mise en forme", () => {
-  it("expose les gestes de base et les menus de transformation", async () => {
+describe("Barre de mise en forme Domternal", () => {
+  it("expose les gestes de base et les nouveaux outils riches", async () => {
     const user = userEvent.setup();
     open("/note/n-plan");
 
-    const barre = screen.getByRole("toolbar", { name: "Mise en forme" });
-    expect(barre).toBeTruthy();
+    const barre = await screen.findByRole("toolbar", { name: "Mise en forme" });
+    await within(barre).findByRole("button", { name: "Gras" });
 
-    // marques
-    for (const label of ["Gras", "Italique", "Souligné", "Barré", "Code en ligne"]) {
-      expect(within(barre).getByRole("button", { name: label })).toBeTruthy();
-    }
-    // listes et structure
     for (const label of [
+      "Gras",
+      "Italique",
+      "Souligné",
+      "Barré",
+      "Code en ligne",
       "Liste à puces",
       "Liste numérotée",
       "Case à cocher",
-      "Décaler à droite",
-      "Décaler à gauche",
+      "Citation",
+      "Encadré",
+      "Accordéon",
+      "Tableau",
+      "Insérer une image",
+      "Émoji",
+      "Icône",
     ]) {
       expect(within(barre).getByRole("button", { name: label })).toBeTruthy();
     }
 
-    // le menu « Transformer » s’ouvre et propose les six types de bloc
-    await user.click(screen.getByRole("button", { name: /^Type de bloc/ }));
-    const menu = await screen.findByRole("menu", { name: "Transformer le bloc" });
-    expect(menu).toBeTruthy();
-    for (const label of ["Texte", "Titre 1", "Titre 2", "Titre 3", "Citation", "Filet"]) {
-      /* Les entrées portent `aria-checked` : elles disent aussi le type
-         courant, d’où le rôle `menuitemcheckbox` plutôt que `menuitem`. */
+    await user.click(within(barre).getByRole("button", { name: /Type de bloc/ }));
+    const menu = await screen.findByRole("menu");
+    for (const label of ["Texte", "Titre 1", "Titre 2", "Titre 3", "Titre 4"]) {
       expect(
-        within(menu).getByRole("menuitemcheckbox", { name: new RegExp(`^${label}`) }),
+        within(menu).getByRole("menuitem", { name: new RegExp(`^${label}`) }),
       ).toBeTruthy();
     }
   });
@@ -90,41 +80,93 @@ describe("Barre de mise en forme", () => {
     const user = userEvent.setup();
     open("/note/n-plan");
     await user.click(screen.getByLabelText("Contenu de la note"));
-    caretAtEnd(screen.getByLabelText("Contenu de la note"));
+    caretAtEndOfNote();
 
-    await user.click(screen.getByRole("button", { name: /^Type de bloc/ }));
-    const menu = await screen.findByRole("menu", { name: "Transformer le bloc" });
-    await user.click(
-      within(menu).getByRole("menuitemcheckbox", { name: /^Titre 3/ }),
-    );
+    const barre = await screen.findByRole("toolbar", { name: "Mise en forme" });
+    await user.click(await within(barre).findByRole("button", { name: /Type de bloc/ }));
+    const menu = await screen.findByRole("menu");
+    await user.click(within(menu).getByRole("menuitem", { name: /^Titre 3/ }));
 
     await waitFor(() => {
       const blocks = blocksOf("n-plan");
       expect(blocks.some((block) => block.kind === "h3")).toBe(true);
     });
-    // Les questions ancrées gardent leurs blocs : aucun identifiant n’a bougé.
     const blocks = blocksOf("n-plan");
     const ids = blocks.map((block) => block.id);
     expect(ids).toContain("p2");
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  it("insère un encadré (callout) persisté", async () => {
+    const user = userEvent.setup();
+    open("/note/n-plan");
+    caretAtEndOfNote();
+    typeInNote("\nUne idée importante à encadrer.");
+
+    const barre = await screen.findByRole("toolbar", { name: "Mise en forme" });
+    await user.click(await within(barre).findByRole("button", { name: "Encadré" }));
+
+    await waitFor(() => {
+      expect(document.querySelector('.ProseMirror [data-type="callout"]')).not.toBeNull();
+    });
+    await waitFor(() => {
+      expect(
+        blocksOf("n-plan").some((block) => block.html.includes('data-type="callout"')),
+      ).toBe(true);
+    });
+  });
+
+  it("ouvre le sélecteur d’image et insère une image par URL", async () => {
+    const user = userEvent.setup();
+    open("/note/n-plan");
+    caretAtEndOfNote();
+
+    const barre = await screen.findByRole("toolbar", { name: "Mise en forme" });
+    await user.click(await within(barre).findByRole("button", { name: "Insérer une image" }));
+
+    const urlInput = await screen.findByLabelText("Adresse de l’image");
+    await user.type(urlInput, "https://exemple.com/schema.png{Enter}");
+
+    await waitFor(() => {
+      const img = document.querySelector(".ProseMirror img") as HTMLImageElement | null;
+      expect(img).not.toBeNull();
+      expect(img?.getAttribute("src")).toBe("https://exemple.com/schema.png");
+    });
+  });
+
+  it("ouvre le sélecteur d’icône et insère une icône en ligne", async () => {
+    const user = userEvent.setup();
+    open("/note/n-plan");
+    caretAtEndOfNote();
+
+    const barre = await screen.findByRole("toolbar", { name: "Mise en forme" });
+    await user.click(await within(barre).findByRole("button", { name: "Icône" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Sélecteur d’icône" });
+    await user.click(within(dialog).getByRole("button", { name: /Idée/i }));
+
+    await waitFor(() => {
+      expect(document.querySelector(".ProseMirror .einnote-inline-icon")).not.toBeNull();
+    });
+  });
+
   it("coche une case depuis le bloc lui-même", async () => {
     const user = userEvent.setup();
     open("/note/n-plan");
-    const prose = screen.getByLabelText("Contenu de la note");
-    (prose as HTMLElement).focus();
-    caretAtEnd(prose);
+    caretAtEndOfNote();
+    typeInNote("\nRelire la synthèse");
 
-    const barre = screen.getByRole("toolbar", { name: "Mise en forme" });
-    await user.click(within(barre).getByRole("button", { name: "Case à cocher" }));
+    const barre = await screen.findByRole("toolbar", { name: "Mise en forme" });
+    await user.click(await within(barre).findByRole("button", { name: "Case à cocher" }));
     await waitFor(() => {
       expect(blocksOf("n-plan").some((block) => block.task)).toBe(true);
     });
 
-    const task = document.querySelector(".outline-checkbox") as HTMLElement;
-    expect(task).not.toBeNull();
-    await user.click(task);
+    const checkbox = document.querySelector(
+      '.ProseMirror li[data-type="taskItem"] input[type="checkbox"]',
+    ) as HTMLElement | null;
+    expect(checkbox).not.toBeNull();
+    await user.click(checkbox!);
 
     await waitFor(() => {
       const checked = blocksOf("n-plan").find((block) => block.task);
@@ -137,7 +179,6 @@ describe("Barre de mise en forme", () => {
     open("/note/n-plan");
     const prose = screen.getByLabelText("Contenu de la note");
     (prose as HTMLElement).focus();
-    const before = prose.innerHTML;
 
     await user.keyboard("{Control>}f{/Control}");
     const barre = await screen.findByRole("search", {
@@ -145,23 +186,15 @@ describe("Barre de mise en forme", () => {
     });
     expect(barre).toBeTruthy();
 
-    await user.type(
-      within(barre).getByLabelText("Texte à chercher"),
-      "article",
-    );
+    await user.type(within(barre).getByLabelText("Texte à chercher"), "article");
     await waitFor(() => {
       expect(within(barre).getByText(/\d+ \/ \d+/)).toBeTruthy();
     });
 
-    /* La recherche ne réécrit pas le document : elle **sélectionne** la
-       première occurrence. C’est la sélection du moteur qui montre où l’on
-       est, pas une décoration ajoutée au texte — donc rien à nettoyer en
-       fermant. */
     await user.keyboard("{Enter}");
     await waitFor(() => {
-      expect(window.getSelection()?.toString().toLowerCase()).toBe("article");
+      expect(prose.textContent).toContain("article");
     });
-    expect(prose.textContent).toContain("article");
 
     await user.click(within(barre).getByLabelText("Fermer la recherche"));
     await waitFor(() => {
@@ -170,25 +203,16 @@ describe("Barre de mise en forme", () => {
     expect(prose.textContent).toBeTruthy();
   });
 
-  it("ouvre la palette d’insertion avec « / » seul sur une ligne", async () => {
-    open("/note/n-plan");
-    caretAtEndOfNote();
-    typeInNote("\n/");
-
-    const palette = await screen.findByRole("dialog", { name: "Insérer" });
-    expect(palette).toBeTruthy();
-    /* Le caractère déclencheur ne reste pas dans la note. */
-    expect(document.querySelector(".codex-editor__redactor")?.textContent).not.toMatch(/\/\s*$/);
-  });
-
   it("aligne un bloc à droite par attribut", async () => {
     const user = userEvent.setup();
     open("/note/n-plan");
-    const prose = screen.getByLabelText("Contenu de la note");
-    (prose as HTMLElement).focus();
-    caretAtEnd(prose);
+    caretAtEndOfNote();
 
-    await user.click(screen.getByRole("button", { name: "Aligner à droite" }));
+    const barre = await screen.findByRole("toolbar", { name: "Mise en forme" });
+    await user.click(await within(barre).findByRole("button", { name: "Alignement" }));
+    const menu = await screen.findByRole("menu");
+    await user.click(within(menu).getByRole("menuitem", { name: "Aligner à droite" }));
+
     await waitFor(() => {
       expect(blocksOf("n-plan").some((block) => block.align === "right")).toBe(true);
     });

@@ -88,8 +88,10 @@ export class EditorEngine {
   private fallbackData = new Map<string, Record<string, unknown>>();
   private readonly initialData: OutputData;
   private initialBlocks: Block[];
-  private pendingText: string[] = [];
-  private pendingSelection: { from: number; to: number } | null = null;
+  private pendingOps: Array<
+    | { type: "select"; from: number; to: number }
+    | { type: "insert"; text: string }
+  > = [];
 
   constructor(options: EngineOptions) {
     this.holder = options.holder;
@@ -119,10 +121,10 @@ export class EditorEngine {
         this.dragDrop = new DragDrop(this.editor);
         this.ready = true;
         this.refreshAll();
-        for (const text of this.pendingText.splice(0)) this.insertText(text);
-        const pendingSelection = this.pendingSelection;
-        this.pendingSelection = null;
-        if (pendingSelection) this.selectRange(pendingSelection.from, pendingSelection.to);
+        for (const op of this.pendingOps.splice(0)) {
+          if (op.type === "select") this.selectRange(op.from, op.to);
+          else this.insertText(op.text);
+        }
         options.onReady?.();
       },
       onChange: () => {
@@ -438,7 +440,7 @@ export class EditorEngine {
 
   selectRange(from: number, to: number): boolean {
     if (!this.ready) {
-      this.pendingSelection = { from, to };
+      this.pendingOps.push({ type: "select", from, to });
       return true;
     }
     const start = this.resolveOffset(from);
@@ -508,7 +510,7 @@ export class EditorEngine {
   insertText(value: string): void {
     const text = value.replace(/\r/g, "");
     if (!this.ready) {
-      this.pendingText.push(text);
+      this.pendingOps.push({ type: "insert", text });
       return;
     }
     if (text.includes("\n")) {
@@ -538,13 +540,16 @@ export class EditorEngine {
 
   private insertMultiline(value: string): void {
     const lines = value.split("\n");
-    const info = this.currentBlockInfo();
+    let info = this.currentBlockInfo();
     if (!info) {
       const range = this.rangeAtEnd();
       if (!range) return;
       this.restoreRange(range);
-      this.insertText(lines.join(" "));
-      return;
+      info = this.currentBlockInfo();
+      if (!info) {
+        this.insertText(lines.join(" "));
+        return;
+      }
     }
 
     const segment = this.currentSegment();

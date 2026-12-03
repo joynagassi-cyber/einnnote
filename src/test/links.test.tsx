@@ -7,8 +7,8 @@ import { DEFAULT_SETTINGS, useAppStore } from "@/stores/useAppStore";
 import { useContentStore } from "@/stores/useContentStore";
 import { useDisplayStore } from "@/stores/useDisplayStore";
 import { useSessionStore } from "@/stores/useSessionStore";
-import { selectInNote, typeInNote } from "@/test/typing";
-import { activeEditorFacade } from "@/lib/editor/editorjs/bridge";
+import { indexOfInNote, selectInNote, typeInNote } from "@/test/typing";
+import { activeEditorHost } from "@/lib/editor/domternal/bridge";
 
 /**
  * Les liens de notes, vus depuis l’écran.
@@ -122,11 +122,12 @@ describe("Liens de notes", () => {
   it("ouvre le lien sous le curseur depuis la palette", async () => {
     const user = userEvent.setup();
     open("/note/n-plan");
-    await waitFor(() => expect(activeEditorFacade()?.engine.isReady).toBe(true));
+    await waitFor(() => expect(activeEditorHost()?.isReady).toBe(true));
     typeInNote("Voir [[Contrats commerciaux]] pour le détail");
     /* jsdom ne simule pas la saisie native d’un contenteditable : on place
        explicitement le caret dans le renvoi via l’adaptateur Editor.js. */
-    selectInNote(10, 10);
+    const at = indexOfInNote("Contrats commerciaux");
+    selectInNote(at, at);
 
     await user.keyboard("{Control>}k{/Control}");
     const palette = await screen.findByRole("dialog", { name: "Palette de commandes" });

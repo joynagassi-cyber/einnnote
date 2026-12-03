@@ -104,6 +104,7 @@ export function allReviewItems(data: ReviewData): ReviewItem[] {
     const question = questionById.get(card.questionId);
     const note = noteById.get(card.noteId);
     if (!question) continue;
+    if (card.noteId && (!note || note.deletedAt)) continue;
     const projectId = note?.projectId;
     questions.push({
       id: `card:${card.id}`,
@@ -256,7 +257,7 @@ export function reviewedTodayCounts(
   return { cards, fresh };
 }
 
-/** Résumé lisible d’une portée, pour les tuiles du hub. */
+/** Résumé d’une portée, pour les tuiles du hub. */
 export function scopeLabel(target: ReviewTarget, data: ReviewData): string {
   switch (target.kind) {
     case "all":
@@ -268,4 +269,9 @@ export function scopeLabel(target: ReviewTarget, data: ReviewData): string {
     case "note":
       return data.notes.find((n) => n.id === target.id)?.title ?? "Note";
   }
+}
+
+/** Nombre d’éléments réellement dus (hors corbeille, fiches travaillées incluses). */
+export function dueReviewCount(data: ReviewData, now = new Date()): number {
+  return summarize(itemsInTarget(allReviewItems(data), { kind: "all" }), now).due;
 }

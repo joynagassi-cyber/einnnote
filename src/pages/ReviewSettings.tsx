@@ -17,9 +17,8 @@ import {
   formatInterval,
   previewAll,
   reviewSettings,
-  dueCards,
 } from "@/lib/scheduler";
-import { allReviewItems } from "@/lib/review";
+import { allReviewItems, itemsInTarget, summarize } from "@/lib/review";
 import { useToast } from "@/stores/useToast";
 import { cn } from "@/lib/utils";
 import type { ReviewSettings } from "@/types";
@@ -57,10 +56,13 @@ export default function ReviewSettingsPage() {
       typeof Notification === "undefined" ? "unsupported" : Notification.permission,
   );
 
-  const due = dueCards(cards).length;
   const items = useMemo(
     () => allReviewItems({ notes, questions, links, cards, zettel, vaults, projects }),
     [notes, questions, links, cards, zettel, vaults, projects],
+  );
+  const due = useMemo(
+    () => summarize(itemsInTarget(items, { kind: "all" })).due,
+    [items],
   );
 
   /* Un exemple réel : la carte la plus proche de l’échéance. Les quatre

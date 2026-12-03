@@ -7,6 +7,7 @@ import { DEFAULT_SETTINGS, useAppStore } from "@/stores/useAppStore";
 import { useContentStore } from "@/stores/useContentStore";
 import { useDisplayStore } from "@/stores/useDisplayStore";
 import { useSessionStore } from "@/stores/useSessionStore";
+import { dueReviewCount } from "@/lib/review";
 
 /**
  * La fiche et la lecture.
@@ -175,5 +176,59 @@ describe("Lecture", () => {
         expect(document.querySelector(".screen-editor")?.getAttribute("data-reading")).toBeNull(),
       );
     });
+  });
+
+  it("ouvre la recherche dans la note depuis la fiche", async () => {
+    const user = userEvent.setup();
+    await withDesktop(async () => {
+      open("/note/n-plan");
+      await user.click(screen.getByRole("button", { name: /Fiche de la note/ }));
+      const fiche = await screen.findByRole("dialog", { name: "Fiche de la note" });
+      await user.click(within(fiche).getByRole("button", { name: /Chercher dans la note/ }));
+
+      const search = await screen.findByRole("search", { name: "Rechercher dans la note" });
+      expect(within(search).getByLabelText("Texte à chercher")).toBeTruthy();
+    });
+  });
+});
+
+describe("Questions et révisions", () => {
+  it("supprime une question sans effacer les cartes des autres questions", () => {
+    const initialCards = useContentStore.getState().cards.length;
+    const first = useContentStore.getState().questions[0];
+    const linkedCards = useContentStore
+      .getState()
+      .links.filter((l) => l.questionId === first.id).length;
+    expect(initialCards).toBeGreaterThan(linkedCards);
+
+    useContentStore.getState().deleteQuestion(first.id);
+
+    const state = useContentStore.getState();
+    expect(state.questions.some((q) => q.id === first.id)).toBe(false);
+    expect(state.cards.some((c) => c.questionId === first.id)).toBe(false);
+    expect(state.cards.length).toBe(initialCards - linkedCards);
+  });
+
+  it("modifie le texte d’une question en préservant sa carte FSRS", () => {
+    const first = useContentStore.getState().questions[0];
+    const cardBefore = useContentStore
+      .getState()
+      .cards.find((c) => c.questionId === first.id);
+
+    useContentStore.getState().updateQuestion(first.id, "Nouvelle formulation ?");
+
+    const state = useContentStore.getState();
+    expect(state.questions.find((q) => q.id === first.id)?.text).toBe(
+      "Nouvelle formulation ?",
+    );
+    expect(state.cards.find((c) => c.questionId === first.id)).toEqual(cardBefore);
+  });
+
+  it("exclut les notes en corbeille du décompte des cartes à revoir", () => {
+    const before = dueReviewCount(useContentStore.getState());
+    const targetCard = useContentStore.getState().cards[0];
+    useContentStore.getState().trashNote(targetCard.noteId);
+    const after = dueReviewCount(useContentStore.getState());
+    expect(after).toBeLessThan(before);
   });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   ChartLineUp,
@@ -21,7 +21,8 @@ import {
 import { cn } from "@/lib/utils";
 import { useContentStore } from "@/stores/useContentStore";
 import { useAppStore, resolvedTheme } from "@/stores/useAppStore";
-import { dueCards, estimateMinutes } from "@/lib/scheduler";
+import { estimateMinutes } from "@/lib/scheduler";
+import { dueReviewCount } from "@/lib/review";
 import {
   forcedLayout,
   useCompactRail,
@@ -200,11 +201,20 @@ export function DesktopRail({
 }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const notes = useContentStore((s) => s.notes);
+  const questions = useContentStore((s) => s.questions);
+  const links = useContentStore((s) => s.links);
   const cards = useContentStore((s) => s.cards);
+  const zettel = useContentStore((s) => s.zettel);
+  const vaults = useContentStore((s) => s.vaults);
+  const projects = useContentStore((s) => s.projects);
   const settings = useAppStore((s) => s.settings);
   const setTheme = useAppStore((s) => s.setTheme);
 
-  const due = dueCards(cards).length;
+  const due = useMemo(
+    () => dueReviewCount({ notes, questions, links, cards, zettel, vaults, projects }),
+    [notes, questions, links, cards, zettel, vaults, projects],
+  );
   const isDark = resolvedTheme(settings.theme) === "dark";
 
   /* Réorganisation en place : un clic sur une page la prend, un clic sur une

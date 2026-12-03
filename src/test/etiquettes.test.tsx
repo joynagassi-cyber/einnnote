@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS, useAppStore } from "@/stores/useAppStore";
 import { useContentStore } from "@/stores/useContentStore";
 import { useDisplayStore } from "@/stores/useDisplayStore";
 import { useSessionStore } from "@/stores/useSessionStore";
-import { activeEditorFacade } from "@/lib/editor/editorjs/bridge";
+import { activeEditorHost } from "@/lib/editor/domternal/bridge";
 import {
   caretAtEndOfNote,
   indexOfInNote,
@@ -127,7 +127,7 @@ describe("étiquettes — le menu de #", () => {
     const list = await screen.findByRole("listbox", { name: "Étiquettes disponibles" });
     await user.click(within(list).getByRole("option", { name: /source/ }));
 
-    await waitFor(() => expect(activeEditorFacade()!.getText()).toContain("Voir #source "));
+    await waitFor(() => expect(activeEditorHost()!.text()).toContain("Voir #source "));
   });
 
   it("ajoute à la base l’étiquette qu’on vient d’écrire", async () => {
