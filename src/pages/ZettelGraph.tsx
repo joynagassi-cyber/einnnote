@@ -43,7 +43,7 @@ import {
   type ZettelPosition,
 } from "@/lib/graph/zettel";
 import { graphStyleById, type GraphStyle } from "@/lib/graph/styles";
-import { GRAPH_EDGE_TYPES } from "@/lib/graph/edges";
+import { GRAPH_EDGE_TYPES } from "@/lib/graph/edgeTypes";
 import { floatingParams } from "@/lib/graph/floating";
 import { linkLabel } from "@/lib/graph/labels";
 import type { GraphDocument } from "@/lib/graph/export";

@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { Bell, X } from "@phosphor-icons/react";
 import { useAppStore } from "@/stores/useAppStore";
 import { useContentStore } from "@/stores/useContentStore";
-import { dueCards, reminderDue, reviewSettings } from "@/lib/scheduler";
+import { reminderDue, reviewSettings } from "@/lib/scheduler";
+import { dueReviewCount } from "@/lib/review";
 
 /**
  * Rappel quotidien, **dans** l’application.
@@ -20,8 +21,17 @@ import { dueCards, reminderDue, reviewSettings } from "@/lib/scheduler";
 export function ReviewReminder() {
   const navigate = useNavigate();
   const settings = reviewSettings(useAppStore((s) => s.settings.review));
+  const notes = useContentStore((s) => s.notes);
+  const questions = useContentStore((s) => s.questions);
+  const links = useContentStore((s) => s.links);
   const cards = useContentStore((s) => s.cards);
-  const due = dueCards(cards).length;
+  const zettel = useContentStore((s) => s.zettel);
+  const vaults = useContentStore((s) => s.vaults);
+  const projects = useContentStore((s) => s.projects);
+  const due = useMemo(
+    () => dueReviewCount({ notes, questions, links, cards, zettel, vaults, projects }),
+    [notes, questions, links, cards, zettel, vaults, projects],
+  );
 
   const todayKey = useMemo(() => {
     const now = new Date();

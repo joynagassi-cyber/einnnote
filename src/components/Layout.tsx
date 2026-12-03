@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -16,7 +16,7 @@ import { Overlay } from "@/components/Overlay";
 import { cn } from "@/lib/utils";
 import { useContentStore } from "@/stores/useContentStore";
 import { useRail } from "@/lib/useMediaQuery";
-import { dueCards } from "@/lib/scheduler";
+import { dueReviewCount } from "@/lib/review";
 import { useToast } from "@/stores/useToast";
 import { applySettingsToDom, useAppStore } from "@/stores/useAppStore";
 import { useNavItems } from "@/stores/useNavStore";
@@ -115,8 +115,17 @@ export function BottomNav() {
      contrediraient. */
   const rail = useRail();
   const navigate = useNavigate();
+  const notes = useContentStore((s) => s.notes);
+  const questions = useContentStore((s) => s.questions);
+  const links = useContentStore((s) => s.links);
   const cards = useContentStore((s) => s.cards);
-  const due = dueCards(cards).length;
+  const zettel = useContentStore((s) => s.zettel);
+  const vaults = useContentStore((s) => s.vaults);
+  const projects = useContentStore((s) => s.projects);
+  const due = useMemo(
+    () => dueReviewCount({ notes, questions, links, cards, zettel, vaults, projects }),
+    [notes, questions, links, cards, zettel, vaults, projects],
+  );
   const items = useNavItems("mobile");
   const [moreOpen, setMoreOpen] = useState(false);
 

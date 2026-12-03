@@ -1,40 +1,44 @@
 import { act } from "@testing-library/react";
-import { activeEditorFacade } from "@/lib/editor/editorjs/bridge";
+import { activeDomternalEditor, activeEditorHost } from "@/lib/editor/domternal/bridge";
 
-/** Programmatic typing through the mounted Editor.js facade (jsdom has no native contenteditable input). */
+/** Saisie programmatique via Domternal / ProseMirror (jsdom n’a pas d’édition contenteditable native). */
 export function typeInNote(text: string): void {
-  const editor = activeEditorFacade();
-  if (!editor) throw new Error("L’éditeur n’est pas monté.");
-  const range = editor.getSelection() ?? { index: Math.max(0, editor.getLength()), length: 0 };
+  const editor = activeDomternalEditor();
+  const host = activeEditorHost();
+  if (!editor || !host) throw new Error("L’éditeur n’est pas monté.");
   act(() => {
-    if (range.length) editor.deleteText(range.index, range.length, "api");
-    editor.insertText(range.index, text, {}, "api");
-    editor.setSelection(range.index + text.length, 0, "api");
+    const { from, to } = editor.state.selection;
+    if (from !== to) {
+      editor.view.dispatch(editor.state.tr.delete(from, to));
+    }
+    host.insertText(text);
   });
 }
 
 export function caretAtEndOfNote(): void {
-  const editor = activeEditorFacade();
-  if (!editor) throw new Error("L’éditeur n’est pas monté.");
-  act(() => editor.setSelection(Math.max(0, editor.getLength() - 1), 0, "api"));
+  const host = activeEditorHost();
+  if (!host) throw new Error("L’éditeur n’est pas monté.");
+  const end = host.text().length;
+  act(() => host.selectRange(end, end));
 }
 
-export function selectInNote(from: number, to: number, source: "api" | "user" = "api"): void {
-  const editor = activeEditorFacade();
-  if (!editor) throw new Error("L’éditeur n’est pas monté.");
-  act(() => editor.setSelection(from, Math.max(0, to - from), source));
+export function selectInNote(from: number, to: number, _source: "api" | "user" = "api"): void {
+  const host = activeEditorHost();
+  if (!host) throw new Error("L’éditeur n’est pas monté.");
+  const end = to > from ? to : from;
+  act(() => host.selectRange(from, end));
 }
 
 export function indexOfInNote(needle: string): number {
-  const editor = activeEditorFacade();
-  if (!editor) throw new Error("L’éditeur n’est pas monté.");
-  const index = editor.getText().indexOf(needle);
+  const host = activeEditorHost();
+  if (!host) throw new Error("L’éditeur n’est pas monté.");
+  const index = host.text().indexOf(needle);
   if (index < 0) throw new Error(`« ${needle} » n’est pas dans la note.`);
   return index;
 }
 
 export function noteLength(): number {
-  const editor = activeEditorFacade();
-  if (!editor) throw new Error("L’éditeur n’est pas monté.");
-  return editor.getLength() - 1;
+  const host = activeEditorHost();
+  if (!host) throw new Error("L’éditeur n’est pas monté.");
+  return host.text().length;
 }

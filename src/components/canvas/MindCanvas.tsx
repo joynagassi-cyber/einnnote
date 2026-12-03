@@ -13,7 +13,7 @@ import type { MindDirection } from "@/stores/useContentStore";
 import { useContentStore } from "@/stores/useContentStore";
 import { useAppStore } from "@/stores/useAppStore";
 import { graphStyleById } from "@/lib/graph/styles";
-import { GRAPH_EDGE_TYPES } from "@/lib/graph/edges";
+import { GRAPH_EDGE_TYPES } from "@/lib/graph/edgeTypes";
 import { canvasGap, canvasSize, canvasVariant } from "@/lib/graph/background";
 import { MapDock } from "@/components/canvas/MapDock";
 import { EinnoteNode } from "@/components/canvas/mindFlow";

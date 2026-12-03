@@ -125,7 +125,17 @@ export class EditorJsFacade {
     const value = this.host.getBounds(index);
     return value ?? { top: 0, left: 0, height: 20 };
   }
-  enable(enabled: boolean): void { this.root.querySelectorAll<HTMLElement>("[contenteditable]").forEach((el) => { el.contentEditable = enabled ? "true" : "false"; }); }
+  enable(enabled: boolean): void {
+    const value = enabled ? "true" : "false";
+    this.root
+      .querySelectorAll<HTMLElement>(
+        "[contenteditable], .ce-paragraph, .ce-header, .cdx-quote__text, .outline-text, .tc-cell",
+      )
+      .forEach((el) => {
+        el.contentEditable = value;
+        el.setAttribute("contenteditable", value);
+      });
+  }
   destroy(): void {
     this.disposed = true;
     this.unsubscribe();

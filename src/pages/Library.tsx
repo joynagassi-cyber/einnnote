@@ -28,7 +28,8 @@ import {
 import { useSurfacePrefs } from "@/stores/useDisplayStore";
 import { useIsDesktop } from "@/lib/useMediaQuery";
 import { FOCUS_SEARCH_EVENT } from "@/lib/useDesktopShortcuts";
-import { dueCards, estimateMinutes } from "@/lib/scheduler";
+import { estimateMinutes } from "@/lib/scheduler";
+import { dueReviewCount } from "@/lib/review";
 import { METHODS, METHOD_ORDER } from "@/lib/methods";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -60,6 +61,7 @@ export default function Library() {
   const navigate = useNavigate();
   const notes = useContentStore((s) => s.notes);
   const questions = useContentStore((s) => s.questions);
+  const links = useContentStore((s) => s.links);
   const cards = useContentStore((s) => s.cards);
   const zettel = useContentStore((s) => s.zettel);
   const vaults = useContentStore((s) => s.vaults);
@@ -128,7 +130,10 @@ export default function Library() {
     return map;
   }, [live, source]);
 
-  const due = dueCards(cards);
+  const due = useMemo(
+    () => dueReviewCount({ notes, questions, links, cards, zettel, vaults, projects }),
+    [notes, questions, links, cards, zettel, vaults, projects],
+  );
   /* Affichage : le menu écrit ici, l’écran obéit (vue, colonnes, groupes, tri). */
   const { prefs: display } = useSurfacePrefs("library");
   const desktop = useIsDesktop();
@@ -418,17 +423,17 @@ export default function Library() {
           </div>
         )}
 
-        {due.length > 0 ? (
+        {due > 0 ? (
           <section
             aria-label="Révisions du jour"
             className="mt-4 flex items-center justify-between gap-3 rounded-card bg-accent-soft p-4"
           >
             <div className="min-w-0">
               <div className="text-[16px] font-semibold">
-                {due.length} carte{due.length > 1 ? "s" : ""} à revoir
+                {due} carte{due > 1 ? "s" : ""} à revoir
               </div>
               <div className="mt-0.5 text-[14px] text-accent-ink">
-                Environ {estimateMinutes(due.length)} minutes aujourd’hui
+                Environ {estimateMinutes(due)} minutes aujourd’hui
               </div>
             </div>
             <button

@@ -13,6 +13,7 @@ import {
   Sparkle,
   Stack,
   Trash,
+  X,
 } from "@phosphor-icons/react";
 import { AppBar, EmptyState, Screen, Sheet } from "@/components/Layout";
 import { NoteEditor, type NoteEditorHandle } from "@/components/editor/NoteEditor";
@@ -74,6 +75,7 @@ export default function Editor() {
   );
   const replaceBlocks = useContentStore((s) => s.replaceBlocks);
   const addQuestion = useContentStore((s) => s.addQuestion);
+  const updateQuestion = useContentStore((s) => s.updateQuestion);
   const deleteQuestion = useContentStore((s) => s.deleteQuestion);
   const trashNote = useContentStore((s) => s.trashNote);
   /* Une note n’a pas de « canevas » : elle a un papier. Uni (clair ou sombre,
@@ -113,8 +115,6 @@ export default function Editor() {
   /* L’éditeur ne relit pas les blocs de l’extérieur : quand un modèle ajoute
      des sections, on le remonte explicitement (et seulement dans ce cas). */
   const [editorEpoch, setEditorEpoch] = useState(0);
-  const [findOpen, setFindOpen] = useState(false);
-  const [findMode, setFindMode] = useState<"find" | "replace">("find");
   /* Lecture : le texte seul. Le pupitre, la barre et la personnalisation
      disparaissent — c’est la seule façon de lire sans être sollicité. */
   const [reading, setReading] = useState(false);
@@ -208,6 +208,11 @@ export default function Editor() {
 
   const jumpTo = (blockId: string) => {
     setSheet("none");
+    if (note?.method === "whiteboard" && boardMode === "board") {
+      setBoardMode(desktop && wide ? "split" : "text");
+      window.setTimeout(() => flashBlock(blockId), 80);
+      return;
+    }
     flashBlock(blockId);
   };
 
@@ -326,11 +331,13 @@ export default function Editor() {
       }}
       onFind={(mode) => {
         setSheet("none");
-        /* La barre de recherche vit dans le compositeur : en lecture, elle est
-           masquée. Chercher doit donc sortir de la lecture d’abord. */
+        /* La barre de recherche vit dans le compositeur : en lecture ou en vue
+           planche seule, elle est masquée. On révèle donc le texte d’abord. */
         setReading(false);
-        setFindMode(mode);
-        setFindOpen(true);
+        if (note.method === "whiteboard" && boardMode === "board") {
+          setBoardMode(desktop && wide ? "split" : "text");
+        }
+        window.requestAnimationFrame(() => editorRef.current?.find(mode));
       }}
       onExport={exportMarkdown}
       onCopyText={copyAll}
@@ -709,9 +716,13 @@ export default function Editor() {
             jumpTo(blockId);
             if (!desktop) setQuestionsOpen(false);
           }}
+          onUpdate={(questionId, text) => {
+            updateQuestion(questionId, text);
+            toast("Question mise à jour", "accent");
+          }}
           onDelete={(question) => {
             deleteQuestion(question.id);
-            toast("Question supprimée, carte archivée");
+            toast("Question et carte supprimées");
           }}
           showMenu
         />
@@ -857,6 +868,7 @@ function QuestionsPanel({
   groups,
   display,
   onJump,
+  onUpdate,
   onDelete,
   showMenu = false,
 }: {
@@ -868,9 +880,26 @@ function QuestionsPanel({
   }[];
   display: { view: string };
   onJump: (blockId: string) => void;
+  onUpdate: (questionId: string, text: string) => void;
   onDelete: (question: { id: string; number: number }) => void;
   showMenu?: boolean;
 }) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingText, setEditingText] = useState("");
+
+  const startEdit = (question: { id: string; text: string }) => {
+    setEditingId(question.id);
+    setEditingText(question.text);
+  };
+
+  const commitEdit = () => {
+    if (!editingId) return;
+    const trimmed = editingText.trim();
+    if (trimmed) onUpdate(editingId, trimmed);
+    setEditingId(null);
+    setEditingText("");
+  };
+
   if (questions.length === 0) {
     return (
       <p className="py-6 text-center text-[14px] leading-[21px] text-muted">
@@ -927,38 +956,98 @@ function QuestionsPanel({
                 : "flex flex-col gap-2"
             }
           >
-            {group.items.map((question) => (
-              <li
-                key={question.id}
-                className="flex items-start gap-2 rounded-card border border-line bg-bg p-3"
-              >
-                <button
-                  type="button"
-                  onClick={() => onJump(question.blockId)}
-                  className="min-w-0 flex-1 text-left"
+            {group.items.map((question) => {
+              const editing = editingId === question.id;
+              return (
+                <li
+                  key={question.id}
+                  className="flex items-start gap-2 rounded-card border border-line bg-bg p-3"
                 >
-                  <span className="mb-1 flex items-center gap-2">
-                    <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1 text-[12px] font-semibold text-on-accent">
-                      Q{question.number}
-                    </span>
-                    <span className="text-[14.5px] font-semibold leading-snug">
-                      {question.text}
-                    </span>
-                  </span>
-                  <span className="line-clamp-2 block text-[13.5px] leading-[20px] text-muted">
-                    {question.passage}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Supprimer la question ${question.number}`}
-                  onClick={() => onDelete(question)}
-                  className="icon-btn h-8 w-8 shrink-0 text-muted"
-                >
-                  <Trash size={17} />
-                </button>
-              </li>
-            ))}
+                  {editing ? (
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-1.5 flex items-center gap-2">
+                        <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-accent px-1 text-[12px] font-semibold text-on-accent">
+                          Q{question.number}
+                        </span>
+                        <input
+                          value={editingText}
+                          onChange={(event) => setEditingText(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter") {
+                              event.preventDefault();
+                              commitEdit();
+                            } else if (event.key === "Escape") {
+                              event.preventDefault();
+                              setEditingId(null);
+                            }
+                          }}
+                          autoFocus
+                          aria-label={`Modifier la question ${question.number}`}
+                          className="h-8 min-w-0 flex-1 rounded-field border border-line bg-surface px-2 text-[14px] outline-none focus:border-accent"
+                        />
+                      </div>
+                      <div className="flex justify-end gap-1">
+                        <button
+                          type="button"
+                          aria-label="Annuler la modification"
+                          onClick={() => setEditingId(null)}
+                          className="icon-btn h-8 w-8 text-muted"
+                        >
+                          <X size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Enregistrer la question"
+                          disabled={!editingText.trim()}
+                          onClick={commitEdit}
+                          className="icon-btn h-8 w-8 text-accent-ink disabled:opacity-40"
+                        >
+                          <Check size={16} weight="bold" />
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onJump(question.blockId)}
+                        className="min-w-0 flex-1 text-left"
+                      >
+                        <span className="mb-1 flex items-center gap-2">
+                          <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1 text-[12px] font-semibold text-on-accent">
+                            Q{question.number}
+                          </span>
+                          <span className="text-[14.5px] font-semibold leading-snug">
+                            {question.text}
+                          </span>
+                        </span>
+                        <span className="line-clamp-2 block text-[13.5px] leading-[20px] text-muted">
+                          {question.passage}
+                        </span>
+                      </button>
+                      <div className="flex shrink-0 flex-col gap-0.5">
+                        <button
+                          type="button"
+                          aria-label={`Modifier la question ${question.number}`}
+                          onClick={() => startEdit(question)}
+                          className="icon-btn h-8 w-8 text-muted"
+                        >
+                          <PencilSimple size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Supprimer la question ${question.number}`}
+                          onClick={() => onDelete(question)}
+                          className="icon-btn h-8 w-8 text-muted"
+                        >
+                          <Trash size={17} />
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
       ))}

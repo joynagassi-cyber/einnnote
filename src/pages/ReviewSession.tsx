@@ -118,7 +118,7 @@ export default function ReviewSession() {
 
   const rate = useCallback(
     (rating: Rating) => {
-      if (!item) return;
+      if (!item || leaving) return;
       if (item.kind === "question" && item.cardId) {
         rateCard(item.cardId, rating, options);
       } else if (item.kind === "fiche" && item.zettelId) {
@@ -142,7 +142,7 @@ export default function ReviewSession() {
         setIndex((i) => i + 1);
       }, 220);
     },
-    [item, options, rateCard, rateZettel],
+    [item, leaving, options, rateCard, rateZettel],
   );
 
   /* Clavier : Espace révèle, 1–4 notent. */

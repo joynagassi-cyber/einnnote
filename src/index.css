@@ -1795,9 +1795,10 @@
 
 .find-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
-  padding: 3px 6px;
+  gap: 4px;
+  padding: 4px 8px;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
 }

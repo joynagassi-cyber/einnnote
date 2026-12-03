@@ -80,13 +80,30 @@ export class EditorJsAdapter implements EditorHost {
   insertTable(rows: number, cols: number): boolean { const id = this.engine.currentBlockId(); if (!id) return false; const content = Array.from({ length: Math.max(1, rows) }, () => Array.from({ length: Math.max(1, cols) }, () => "")); this.engine.insertBlockAfter(id, "table", { content, withHeadings: false }, true); return true; }
   inTable(): boolean { return Boolean(this.engine.currentCell()); }
   tableCommand(action: "rowAbove" | "rowBelow" | "columnLeft" | "columnRight" | "deleteRow" | "deleteColumn" | "deleteTable"): boolean { if (action === "rowAbove") this.addRow("above"); else if (action === "rowBelow") this.addRow("below"); else if (action === "columnLeft") this.addColumn("left"); else if (action === "columnRight") this.addColumn("right"); else if (action === "deleteRow") this.deleteRow(); else if (action === "deleteColumn") this.deleteColumn(); else this.deleteTable(); return true; }
-  splitBlock(patch: Partial<BlockAttrs> = {}): boolean { const s = this.selectionOffsets(); this.engine.insertText("\\n"); if (Object.keys(patch).length) this.setAttrs(patch); return true; }
+  splitBlock(patch: Partial<BlockAttrs> = {}): boolean {
+    if (!this.engine.currentBlockInfo()) {
+      const len = this.text().length;
+      this.selectRange(len, len);
+    }
+    this.engine.insertText("\n");
+    if (Object.keys(patch).length) this.setAttrs(patch);
+    return true;
+  }
   toggleCheckedById(blockId: string): boolean { const info = this.engine.blockInfo(blockId); if (!info || info.name !== "outline_item") return false; this.engine.replaceBlock(blockId, info.name, { ...info.data, checked: !info.data.checked }, false); return true; }
   blockIdAtCursor(): string | null { return this.engine.currentBlockId(); }
   blockText(): string { return this.engine.currentBlockText(); }
   changeCase(mode: CaseMode): boolean { const s = this.selection; if (!s) return false; this.engine.replaceRange(s.index, s.index + s.length, applyCase(this.selectedText(), mode)); return true; }
-  words(): number { return (this.text().match(/[\\p{L}\\p{N}]+/gu) ?? []).length; }
-  replaceAll(query: string, replacement: string): number { if (!query) return 0; const source = this.text(); const matches = [...source.matchAll(new RegExp(query.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&"), "g"))]; for (const match of matches.reverse()) this.engine.replaceRange(match.index!, match.index! + query.length, replacement); return matches.length; }
+  words(): number { return (this.text().match(/[\p{L}\p{N}]+/gu) ?? []).length; }
+  replaceAll(query: string, replacement: string): number {
+    if (!query) return 0;
+    const source = this.text();
+    const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const matches = [...source.matchAll(new RegExp(escaped, "g"))];
+    for (const match of matches.reverse()) {
+      this.engine.replaceRange(match.index!, match.index! + query.length, replacement);
+    }
+    return matches.length;
+  }
   replaceOne(match: { from: number; to: number }, replacement: string): void { this.engine.replaceRange(match.from, match.to, replacement); }
   undo(): void { this.engine.undoAction(); }
   redo(): void { this.engine.redoAction(); }

@@ -63,7 +63,7 @@ import {
   type GraphStyle,
 } from "@/lib/graph/styles";
 import { relayoutMindmap } from "@/lib/graph/mindmapStyle";
-import { GRAPH_EDGE_TYPES } from "@/lib/graph/edges";
+import { GRAPH_EDGE_TYPES } from "@/lib/graph/edgeTypes";
 import { MapDock } from "@/components/canvas/MapDock";
 import { EinnoteNode } from "@/components/canvas/mindFlow";
 import { toFlow, type FlowNode, type FlowNodeData } from "@/components/canvas/flowData";

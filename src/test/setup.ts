@@ -66,8 +66,34 @@ if (!Range.prototype.getBoundingClientRect) {
   Range.prototype.getBoundingClientRect = () => emptyRect() as DOMRect;
 }
 
-/* jsdom ne sait ni positionner le curseur par coordonnées ni insérer du texte.
-   ProseMirror (TipTap) utilise les deux : on fournit le minimum crédible. */
+/* jsdom ne sait ni positionner le curseur par coordonnées ni insérer du texte,
+   et ne reflète pas `element.contentEditable = "true"` vers l’attribut HTML
+   `contenteditable`. ProseMirror et Editor.js s’appuient sur les deux. */
+const contentEditableDesc = Object.getOwnPropertyDescriptor(
+  HTMLElement.prototype,
+  "contentEditable",
+);
+Object.defineProperty(HTMLElement.prototype, "contentEditable", {
+  configurable: true,
+  get() {
+    const attr = this.getAttribute("contenteditable");
+    if (attr !== null) return attr === "" ? "true" : attr;
+    return contentEditableDesc?.get ? contentEditableDesc.get.call(this) : "inherit";
+  },
+  set(value: string) {
+    if (value === "inherit" || value === null || value === undefined) {
+      this.removeAttribute("contenteditable");
+    } else {
+      this.setAttribute("contenteditable", String(value));
+    }
+    contentEditableDesc?.set?.call(this, value);
+  },
+});
+
+if (typeof Selection !== "undefined" && !Selection.prototype.modify) {
+  Selection.prototype.modify = function modify() {};
+}
+
 if (!document.elementFromPoint) {
   document.elementFromPoint = () => null;
 }

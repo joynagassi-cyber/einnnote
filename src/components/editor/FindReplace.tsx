@@ -57,7 +57,8 @@ export function FindReplace({
      compteur périmé après une correction. */
   const matches = findMatches(host.text(), query);
   const total = matches.length;
-  const position = total === 0 ? 0 : active < 0 ? 1 : active + 1;
+  const resolvedActive = total === 0 ? -1 : active >= total ? total - 1 : active;
+  const position = total === 0 ? 0 : resolvedActive < 0 ? 1 : resolvedActive + 1;
 
   const show = (index: number) => {
     setActive(index);
@@ -66,16 +67,17 @@ export function FindReplace({
   };
 
   const step = (direction: 1 | -1) => {
-    const next = stepMatch(matches, active, direction);
+    const next = stepMatch(matches, resolvedActive, direction);
     if (next >= 0) show(next);
   };
 
   const doReplace = () => {
-    const match = matches[active] ?? matches[0];
+    const targetIndex = resolvedActive >= 0 ? resolvedActive : 0;
+    const match = matches[targetIndex];
     if (!match) return;
     host.replaceOne(match, replacement);
     onDone();
-    setActive(-1);
+    setActive(total > 1 ? Math.min(targetIndex, total - 2) : -1);
   };
 
   const doReplaceAll = () => {
@@ -87,102 +89,106 @@ export function FindReplace({
 
   return (
     <div className="find-bar" role="search" aria-label="Rechercher dans la note">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center text-muted" aria-hidden>
-        <MagnifyingGlass size={17} />
-      </span>
+      <div className="flex min-w-[12rem] flex-1 items-center gap-0.5">
+        <span className="flex h-9 w-8 shrink-0 items-center justify-center text-muted" aria-hidden>
+          <MagnifyingGlass size={17} />
+        </span>
 
-      <input
-        ref={inputRef}
-        value={query}
-        onChange={(event) => {
-          setQuery(event.target.value);
-          setActive(-1);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            step(event.shiftKey ? -1 : 1);
-          }
-          if (event.key === "Escape") {
-            event.preventDefault();
-            onClose();
-          }
-        }}
-        aria-label="Texte à chercher"
-        placeholder="Chercher dans la note"
-        className="h-9 min-w-0 flex-1 bg-transparent text-[13.5px] outline-none"
-      />
+        <input
+          ref={inputRef}
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setActive(-1);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              step(event.shiftKey ? -1 : 1);
+            }
+            if (event.key === "Escape") {
+              event.preventDefault();
+              onClose();
+            }
+          }}
+          aria-label="Texte à chercher"
+          placeholder="Chercher dans la note"
+          className="h-9 min-w-0 flex-1 bg-transparent text-[13.5px] outline-none"
+        />
 
-      <span
-        key={version}
-        className="tabnum shrink-0 px-1 text-[12px] text-muted"
-        aria-live="polite"
-      >
-        {query.trim() ? `${position} / ${total}` : "—"}
-      </span>
+        <span
+          key={version}
+          className="tabnum shrink-0 px-1 text-[12px] text-muted"
+          aria-live="polite"
+        >
+          {query.trim() ? `${position} / ${total}` : "—"}
+        </span>
 
-      <button
-        type="button"
-        aria-label="Occurrence précédente"
-        onClick={() => step(-1)}
-        disabled={!total}
-        className="editor-tool h-8 w-8 disabled:opacity-40"
-      >
-        <CaretUp size={15} weight="bold" />
-      </button>
-      <button
-        type="button"
-        aria-label="Occurrence suivante"
-        onClick={() => step(1)}
-        disabled={!total}
-        className="editor-tool h-8 w-8 disabled:opacity-40"
-      >
-        <CaretDown size={15} weight="bold" />
-      </button>
+        <button
+          type="button"
+          aria-label="Occurrence précédente"
+          onClick={() => step(-1)}
+          disabled={!total}
+          className="editor-tool h-8 w-8 disabled:opacity-40"
+        >
+          <CaretUp size={15} weight="bold" />
+        </button>
+        <button
+          type="button"
+          aria-label="Occurrence suivante"
+          onClick={() => step(1)}
+          disabled={!total}
+          className="editor-tool h-8 w-8 disabled:opacity-40"
+        >
+          <CaretDown size={15} weight="bold" />
+        </button>
+      </div>
 
-      <input
-        ref={replaceRef}
-        value={replacement}
-        onChange={(event) => setReplacement(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            doReplace();
-          }
-          if (event.key === "Escape") {
-            event.preventDefault();
-            onClose();
-          }
-        }}
-        aria-label="Remplacer par"
-        placeholder="Remplacer par"
-        className="h-9 w-[38%] min-w-[7rem] shrink-0 border-l border-line bg-transparent pl-2 text-[13.5px] outline-none"
-      />
+      <div className="flex w-full items-center gap-1 border-t border-line pt-1 sm:w-auto sm:flex-1 sm:border-l sm:border-t-0 sm:pl-2 sm:pt-0">
+        <input
+          ref={replaceRef}
+          value={replacement}
+          onChange={(event) => setReplacement(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              doReplace();
+            }
+            if (event.key === "Escape") {
+              event.preventDefault();
+              onClose();
+            }
+          }}
+          aria-label="Remplacer par"
+          placeholder="Remplacer par"
+          className="h-9 min-w-[6rem] flex-1 bg-transparent text-[13.5px] outline-none"
+        />
 
-      <button
-        type="button"
-        onClick={doReplace}
-        disabled={!total}
-        className="shrink-0 rounded-field px-2 text-[12.5px] font-semibold text-accent disabled:opacity-40"
-      >
-        Remplacer
-      </button>
-      <button
-        type="button"
-        onClick={doReplaceAll}
-        disabled={!total}
-        className="shrink-0 rounded-field px-2 text-[12.5px] font-semibold text-accent disabled:opacity-40"
-      >
-        Tout
-      </button>
-      <button
-        type="button"
-        aria-label="Fermer la recherche"
-        onClick={onClose}
-        className="editor-tool h-8 w-8 shrink-0"
-      >
-        <X size={15} weight="bold" />
-      </button>
+        <button
+          type="button"
+          onClick={doReplace}
+          disabled={!total}
+          className="h-8 shrink-0 rounded-field px-2 text-[12.5px] font-semibold text-accent disabled:opacity-40"
+        >
+          Remplacer
+        </button>
+        <button
+          type="button"
+          onClick={doReplaceAll}
+          disabled={!total}
+          className="h-8 shrink-0 rounded-field px-2 text-[12.5px] font-semibold text-accent disabled:opacity-40"
+        >
+          Tout
+        </button>
+        <button
+          type="button"
+          aria-label="Fermer la recherche"
+          onClick={onClose}
+          className="editor-tool h-8 w-8 shrink-0"
+        >
+          <X size={15} weight="bold" />
+        </button>
+      </div>
     </div>
   );
 }

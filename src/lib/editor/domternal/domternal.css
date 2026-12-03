@@ -1,0 +1,419 @@
+@import "@domternal/theme";
+
+/* --------------------------------------------------------------------------
+   Intégration Domternal × Einnote
+   Relie toutes les variables `--dm-*` aux jetons du thème Einnote
+   (clair, sombre, couleur d’accent dynamique et papier de note).
+   -------------------------------------------------------------------------- */
+
+.einnote-editor-shell {
+  --dm-bg: var(--surface);
+  --dm-text: var(--ink);
+  --dm-muted: var(--muted);
+  --dm-surface: var(--surface-2);
+  --dm-border-color: var(--line);
+  --dm-hover: color-mix(in srgb, var(--ink) 6%, transparent);
+  --dm-active: color-mix(in srgb, var(--ink) 12%, transparent);
+  --dm-accent: var(--accent);
+  --dm-accent-hover: var(--accent-ink);
+  --dm-accent-surface: var(--accent-soft);
+  --dm-focus-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  --dm-selection: color-mix(in srgb, var(--accent) 22%, transparent);
+  --dm-scrollbar-thumb: color-mix(in srgb, var(--ink) 20%, transparent);
+  --dm-scrollbar-thumb-hover: color-mix(in srgb, var(--ink) 35%, transparent);
+
+  --dm-editor-bg: transparent;
+  --dm-editor-text: var(--ink);
+  --dm-editor-font-family: var(--font-note);
+  --dm-editor-font-size: 16.5px;
+  --dm-editor-line-height: 1.72;
+  --dm-editor-padding: 1rem 0 3.5rem 0;
+  --dm-editor-border: none;
+  --dm-editor-border-radius: 0;
+  --dm-editor-shadow: none;
+  --dm-editor-focus-ring: none;
+  --dm-block-handle-gutter: 2.25rem;
+  --dm-block-handle-left: -2.25rem;
+  --dm-blockquote-border: 3px solid var(--accent);
+  --dm-blockquote-color: var(--muted);
+  --dm-table-border: 1px solid var(--line);
+  --dm-table-header-bg: var(--surface-2);
+  --dm-table-selected-bg: color-mix(in srgb, var(--accent) 15%, transparent);
+  --dm-code-surface: var(--surface-2);
+  --dm-code-block-bg: var(--surface-2);
+  --dm-code-block-text: var(--ink);
+  --dm-details-border: 1px solid var(--line);
+  --dm-details-bg: var(--surface);
+  --dm-hr-color: var(--line);
+
+  position: relative;
+  width: 100%;
+  max-width: min(1040px, 100%);
+  margin-inline: auto;
+  padding-inline: 12px;
+  padding-bottom: 64px;
+}
+
+@media (max-width: 767px) {
+  .einnote-editor-shell {
+    --dm-editor-padding: 0.75rem 0 4rem 0;
+    --dm-block-handle-left: -1.5rem;
+    padding-inline: 6px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Barre d’outils premium — une seule ligne alignée, lisible, sans coupure
+   -------------------------------------------------------------------------- */
+
+.editor-bar.einnote-toolbar-sticky {
+  position: sticky;
+  top: 56px;
+  bottom: auto;
+  z-index: 25;
+  display: block;
+  width: 100%;
+  max-width: min(1040px, 100%);
+  margin: 0 auto 12px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 6px 20px -12px rgb(0 0 0 / 0.14), 0 1px 2px rgb(0 0 0 / 0.04);
+  overflow: visible;
+}
+
+.editor-bar.einnote-toolbar-sticky .dm-toolbar {
+  --dm-toolbar-bg: transparent;
+  --dm-toolbar-border: none;
+  --dm-toolbar-padding: 6px 10px;
+  --dm-toolbar-gap: 1px;
+  --dm-toolbar-border-radius: 14px;
+  --dm-button-size: 29px;
+  --dm-button-border-radius: 7px;
+  --dm-button-color: var(--ink);
+  --dm-button-hover-bg: var(--surface-2);
+  --dm-button-active-bg: var(--accent-soft);
+  --dm-button-active-color: var(--accent-ink);
+  --dm-separator-color: var(--line);
+  --dm-separator-margin: 4px;
+  border: none;
+  box-shadow: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: visible;
+}
+
+@media (min-width: 1024px) {
+  .editor-bar.einnote-toolbar-sticky .dm-toolbar {
+    flex-wrap: nowrap;
+  }
+}
+
+.editor-bar.einnote-toolbar-sticky .dm-toolbar-dropdown-trigger {
+  height: 29px;
+  padding: 0 7px;
+  gap: 3px;
+}
+
+.editor-bar.einnote-toolbar-sticky .dm-toolbar-trigger-label {
+  width: auto;
+  min-width: 1.4rem;
+  max-width: 6.25rem;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.editor-bar.einnote-toolbar-sticky .dm-toolbar-dropdown-panel {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+  box-shadow: 0 14px 32px -10px rgb(0 0 0 / 0.25);
+}
+
+/* --------------------------------------------------------------------------
+   Feuille de rédaction — respirante, sans cadre gris enfermant
+   -------------------------------------------------------------------------- */
+
+.einnote-editor-surface {
+  position: relative;
+  border-radius: 16px;
+  background: transparent;
+}
+
+.einnote-editor-surface .gutter-badge {
+  left: 14px;
+}
+
+.einnote-editor-shell .dm-editor {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  border-radius: 0;
+}
+
+.einnote-editor-shell .dm-editor .ProseMirror {
+  min-height: 58vh;
+  max-width: var(--reading-width);
+  margin-inline: auto;
+  overflow: visible;
+  color: var(--ink);
+  font-family: var(--font-note);
+  caret-color: var(--accent);
+}
+
+/* Titres bien hiérarchisés */
+.einnote-editor-shell .dm-editor .ProseMirror h1 {
+  font-family: "Literata", Georgia, serif;
+  font-size: 1.85rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  margin: 1.5rem 0 0.6rem;
+}
+
+.einnote-editor-shell .dm-editor .ProseMirror h2 {
+  font-family: "Literata", Georgia, serif;
+  font-size: 1.45rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  margin: 1.35rem 0 0.5rem;
+}
+
+.einnote-editor-shell .dm-editor .ProseMirror h3 {
+  font-family: "Literata", Georgia, serif;
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 1.15rem 0 0.4rem;
+}
+
+.einnote-editor-shell .dm-editor .ProseMirror h4 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--accent-ink);
+  margin: 1rem 0 0.35rem;
+}
+
+/* Citations */
+.einnote-editor-shell .dm-editor .ProseMirror blockquote {
+  margin: 1rem 0;
+  padding: 0.6rem 1.1rem;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
+  color: var(--ink);
+  font-style: italic;
+}
+
+/* Tableaux */
+.einnote-editor-shell .dm-editor .ProseMirror table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.einnote-editor-shell .dm-editor .ProseMirror th,
+.einnote-editor-shell .dm-editor .ProseMirror td {
+  border: 1px solid var(--line);
+  padding: 0.55rem 0.75rem;
+  vertical-align: top;
+}
+
+.einnote-editor-shell .dm-editor .ProseMirror th {
+  background: var(--surface-2);
+  font-weight: 600;
+  text-align: left;
+}
+
+/* Images */
+.einnote-editor-shell .dm-editor .ProseMirror img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  margin: 0.75rem 0;
+  box-shadow: 0 8px 24px -14px rgb(0 0 0 / 0.25);
+}
+
+/* --------------------------------------------------------------------------
+   Encadrés / Callouts + sélecteur d’icône & style
+   -------------------------------------------------------------------------- */
+
+.einnote-callout {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0.9rem 0;
+  padding: 13px 16px;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.einnote-callout--info {
+  border-left-color: #2563eb;
+  background: color-mix(in srgb, #2563eb 7%, var(--surface));
+}
+.einnote-callout--info .einnote-callout-icon-btn {
+  color: #2563eb;
+}
+
+.einnote-callout--tip {
+  border-left-color: #0d9488;
+  background: color-mix(in srgb, #0d9488 8%, var(--surface));
+}
+.einnote-callout--tip .einnote-callout-icon-btn {
+  color: #0d9488;
+}
+
+.einnote-callout--important {
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+.einnote-callout--important .einnote-callout-icon-btn {
+  color: var(--accent-ink);
+}
+
+.einnote-callout--warning {
+  border-left-color: #d97706;
+  background: color-mix(in srgb, #d97706 10%, var(--surface));
+}
+.einnote-callout--warning .einnote-callout-icon-btn {
+  color: #d97706;
+}
+
+.einnote-callout--note {
+  border-left-color: #7c3aed;
+  background: color-mix(in srgb, #7c3aed 8%, var(--surface));
+}
+.einnote-callout--note .einnote-callout-icon-btn {
+  color: #7c3aed;
+}
+
+.einnote-callout--neutral {
+  border-left-color: var(--muted);
+  background: var(--surface-2);
+}
+
+.einnote-callout-gutter {
+  position: relative;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+
+.einnote-callout-icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.einnote-callout-icon-btn:hover {
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+.einnote-callout-popover {
+  position: absolute;
+  top: 36px;
+  left: 0;
+  z-index: 65;
+  width: 268px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.28);
+}
+
+.einnote-callout-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.einnote-callout-body p:first-child {
+  margin-top: 0;
+}
+.einnote-callout-body p:last-child {
+  margin-bottom: 0;
+}
+
+/* Icône insérée en ligne */
+.einnote-inline-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: -0.2em;
+  width: 1.35em;
+  height: 1.35em;
+  margin-inline: 2px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+/* --------------------------------------------------------------------------
+   Pastilles Cornell dans la gouttière + barre d’état basse
+   -------------------------------------------------------------------------- */
+
+.einnote-gutter-layer {
+  position: relative;
+}
+
+.einnote-gutter-badge {
+  position: absolute;
+  left: -4px;
+  z-index: 15;
+  transform: translateX(-100%);
+}
+
+.einnote-editor-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 74ch;
+  margin: 0 auto;
+  padding: 8px 16px 28px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Mode lecture : cache barre d’outils, poignée de bloc et barre d’état */
+.screen-editor[data-reading="true"] .einnote-toolbar-sticky,
+.screen-editor[data-reading="true"] .einnote-editor-status,
+.screen-editor[data-reading="true"] .dm-block-handle {
+  display: none !important;
+}
+
+.screen-editor[data-reading="true"] .einnote-editor-shell .dm-editor .ProseMirror {
+  max-width: 68ch;
+  font-size: 17.5px;
+  line-height: 1.75;
+  padding-inline: 16px;
+}
+
+/* Alignement propre du titre sur la colonne de rédaction */
+.einnote-note-head {
+  width: 100%;
+  max-width: min(980px, 100%);
+  margin-inline: auto;
+  padding: 20px 16px 10px;
+}
