@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, CaretRight, CheckCircle, Clock } from "@phosphor-icons/react";
+import { ArrowRight, CaretRight, CheckCircle, Clock, GraduationCap } from "@phosphor-icons/react";
 import { Screen } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
 import { SpacesDiagram } from "@/components/learn/SpacesDiagram";
 import { METHODS } from "@/lib/methods";
 import {
@@ -68,167 +69,182 @@ export default function Learn() {
   const firstVisit = progress.length === 0;
 
   return (
-    <Screen withNav className="screen-wide px-5 lg:px-8">
-      <header className="pb-4 pt-7">
-        <h1 className="font-serif text-[30px] font-semibold leading-tight">Apprendre</h1>
-        <p className="mt-1 text-[15px] leading-[22px] text-muted">
-          Leçons de quatre à six minutes : une idée, le geste qui l’applique, le
-          critère qui dit qu’elle est acquise.
-        </p>
-      </header>
+    <Screen withNav className="screen-wide">
+      <TopBar
+        trail={[
+          { label: "Einnote", to: "/" },
+          {
+            label: "Apprendre",
+            icon: <GraduationCap size={14} weight="duotone" className="text-muted" aria-hidden />,
+          },
+        ]}
+      />
 
-      {/* ------------------------------------------------ le centre : Espaces */}
-      <section
-        className="rounded-card border border-line bg-surface p-4 sm:p-5"
-        aria-labelledby="socle"
-      >
-        <p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-accent">
-          {firstVisit ? "Commencez ici" : "Le centre de tout"}
-        </p>
-        <h2 id="socle" className="mt-1 font-serif text-[22px] font-semibold leading-snug">
-          Un projet, des vaults, des notes
-        </h2>
-        <p className="mt-1 text-[13.5px] leading-[20px] text-muted">
-          Un projet se découpe en vaults, c’est-à-dire en catégories : chaque vault
-          range les notes d’une partie du sujet, et les fiches qui en sortent pour
-          la révision.
-        </p>
-
-        <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center">
-          {showcase ? (
-            <SpacesDiagram
-              projectName={showcase.name}
-              noteCount={showcase.noteCount}
-              vaults={showcase.vaults}
-            />
-          ) : (
-            <div className="rounded-card border border-dashed border-line-strong p-4 text-[13px] text-muted">
-              Aucun projet pour l’instant : le premier geste de l’app en crée un.
-            </div>
-          )}
-
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between text-[12.5px]">
-              <span className="font-semibold text-muted">Le socle</span>
-              <span className="tabnum font-semibold">
-                {socle.done} / {socle.total}
-              </span>
-            </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-line">
-              <div
-                className="h-full rounded-full bg-accent transition-[width] duration-300"
-                style={{ width: `${socle.total ? (socle.done / socle.total) * 100 : 0}%` }}
-              />
-            </div>
-
-            <button
-              type="button"
-              onClick={() => navigate(`/learn/${next?.lesson.id ?? HUB_LESSON}`)}
-              className="btn-primary mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-big text-[15.5px]"
-            >
-              {!next
-                ? "Revoir le socle"
-                : socle.done === 0 && next.track.id === 3
-                  ? "Commencer le socle"
-                  : `Continuer · ${next.lesson.title}`}
-              <ArrowRight size={17} weight="bold" aria-hidden />
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate("/spaces")}
-              className="flex h-11 w-full items-center justify-center gap-1.5 rounded-big border border-line text-[14.5px] font-medium"
-            >
-              Ouvrir Espaces
-              <CaretRight size={15} weight="bold" className="text-muted" aria-hidden />
-            </button>
+      <div className="notion-pg">
+        <header className="mb-5">
+          <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-card bg-surface-2 text-accent">
+            <GraduationCap size={26} weight="duotone" aria-hidden />
           </div>
-        </div>
-      </section>
+          <h1 className="notion-h1">Apprendre</h1>
+          <p className="mt-1.5 text-[14.5px] leading-[22px] text-muted">
+            Leçons de quatre à six minutes : une idée, le geste qui l’applique, le
+            critère qui dit qu’elle est acquise.
+          </p>
+        </header>
 
-      {/* ------------------------------------------------ progression globale */}
-      <section className="mt-3 rounded-card border border-line bg-surface p-4">
-        <div className="flex items-baseline justify-between">
-          <span className="text-[14px] font-semibold text-muted">Votre parcours</span>
-          <span className="text-[14px] font-semibold">
-            {doneTotal} / {TOTAL_LESSONS}
-          </span>
-        </div>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line">
-          <div
-            className="h-full rounded-full bg-accent transition-[width] duration-300"
-            style={{ width: `${TOTAL_LESSONS ? (doneTotal / TOTAL_LESSONS) * 100 : 0}%` }}
-          />
-        </div>
-        <p className="mt-2 text-[12px] leading-[17px] text-muted">
-          {next
-            ? `Prochaine leçon · ${next.track.label} : ${next.lesson.title}.`
-            : "Parcours complet. Les leçons restent ouvertes pour les gestes à revoir."}
-        </p>
-      </section>
+        {/* ------------------------------------------------ le centre : Espaces */}
+        <section
+          className="rounded-card border border-line bg-bg p-5"
+          aria-labelledby="socle"
+        >
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">
+            {firstVisit ? "Commencez ici" : "Le centre de tout"}
+          </p>
+          <h2 id="socle" className="mt-1 font-serif text-[22px] font-semibold leading-snug">
+            Un projet, des vaults, des notes
+          </h2>
+          <p className="mt-1 text-[13.5px] leading-[20px] text-muted">
+            Un projet se découpe en vaults, c’est-à-dire en catégories : chaque vault
+            range les notes d’une partie du sujet, et les fiches qui en sortent pour
+            la révision.
+          </p>
 
-      {TRACKS.map((track) => {
-        const lessons = lessonsOf(track.id).sort((a, b) => a.index - b.index);
-        const stats = countDone(progress, track.id);
-        return (
-          <section key={track.id} className="mt-5">
-            <div className="mb-1 flex items-baseline justify-between gap-3">
-              <h2 className="text-[14px] font-semibold text-muted">{track.label}</h2>
-              <span className="tabnum shrink-0 text-[12px] text-muted">
-                {stats.done}/{stats.total}
-              </span>
+          <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center">
+            {showcase ? (
+              <SpacesDiagram
+                projectName={showcase.name}
+                noteCount={showcase.noteCount}
+                vaults={showcase.vaults}
+              />
+            ) : (
+              <div className="rounded-rect border border-dashed border-line-strong p-4 text-[13px] text-muted">
+                Aucun projet pour l’instant : le premier geste de l’app en crée un.
+              </div>
+            )}
+
+            <div className="flex flex-col gap-2.5">
+              <div className="flex items-center justify-between text-[12.5px]">
+                <span className="font-semibold text-muted">Le socle</span>
+                <span className="tabnum font-semibold">
+                  {socle.done} / {socle.total}
+                </span>
+              </div>
+              <div className="notion-bar">
+                <div
+                  className="notion-bar-fill"
+                  style={{ width: `${socle.total ? (socle.done / socle.total) * 100 : 0}%` }}
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => navigate(`/learn/${next?.lesson.id ?? HUB_LESSON}`)}
+                className="notion-btn-primary mt-1 min-h-[38px] w-full justify-between px-4 text-[14px]"
+              >
+                {!next
+                  ? "Revoir le socle"
+                  : socle.done === 0 && next.track.id === 3
+                    ? "Commencer le socle"
+                    : `Continuer · ${next.lesson.title}`}
+                <ArrowRight size={15} weight="bold" aria-hidden />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/spaces")}
+                className="notion-btn min-h-[36px] w-full justify-between px-4 text-[13.5px]"
+              >
+                Ouvrir Espaces
+                <CaretRight size={14} weight="bold" className="text-muted" aria-hidden />
+              </button>
             </div>
-            <p className="mb-2 text-[12.5px] leading-[18px] text-muted">{track.blurb}</p>
+          </div>
+        </section>
 
-            <ul className="flex flex-col gap-2 lg:grid lg:grid-cols-2">
-              {lessons.map((lesson) => {
-                const isDone = isLessonDone(progress, lesson.id);
-                const Icon = lesson.method ? METHODS[lesson.method].icon : CheckCircle;
-                return (
-                  <li key={lesson.id}>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/learn/${lesson.id}`)}
-                      className="row"
-                    >
-                      <span
-                        className={
-                          isDone
-                            ? "flex h-11 w-11 shrink-0 items-center justify-center rounded-rect bg-accent-soft text-accent"
-                            : "flex h-11 w-11 shrink-0 items-center justify-center rounded-rect border border-line text-muted"
-                        }
-                        aria-hidden="true"
+        {/* ------------------------------------------------ progression globale */}
+        <section className="notion-callout mt-4 flex-col items-stretch gap-2">
+          <div className="flex items-baseline justify-between">
+            <span className="text-[13px] font-semibold text-ink">Votre parcours</span>
+            <span className="text-[13px] font-semibold tabular-nums">
+              {doneTotal} / {TOTAL_LESSONS}
+            </span>
+          </div>
+          <div className="notion-bar">
+            <div
+              className="notion-bar-fill"
+              style={{ width: `${TOTAL_LESSONS ? (doneTotal / TOTAL_LESSONS) * 100 : 0}%` }}
+            />
+          </div>
+          <p className="text-[12.5px] leading-[18px] text-muted">
+            {next
+              ? `Prochaine leçon · ${next.track.label} : ${next.lesson.title}.`
+              : "Parcours complet. Les leçons restent ouvertes pour les gestes à revoir."}
+          </p>
+        </section>
+
+        {TRACKS.map((track) => {
+          const lessons = lessonsOf(track.id).sort((a, b) => a.index - b.index);
+          const stats = countDone(progress, track.id);
+          return (
+            <section key={track.id} className="mt-6">
+              <div className="mb-1 flex items-baseline justify-between gap-3 border-b border-line pb-2">
+                <div>
+                  <h2 className="text-[14px] font-semibold text-ink">{track.label}</h2>
+                  <p className="mt-0.5 text-[12.5px] text-muted">{track.blurb}</p>
+                </div>
+                <span className="notion-tag tabnum shrink-0" data-tone="muted">
+                  {stats.done}/{stats.total}
+                </span>
+              </div>
+
+              <ul className="notion-list mt-1 divide-y divide-line">
+                {lessons.map((lesson) => {
+                  const isDone = isLessonDone(progress, lesson.id);
+                  const Icon = lesson.method ? METHODS[lesson.method].icon : CheckCircle;
+                  return (
+                    <li key={lesson.id}>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/learn/${lesson.id}`)}
+                        className="notion-list-row py-2.5"
                       >
-                        {isDone ? (
-                          <CheckCircle size={22} weight="duotone" />
-                        ) : lesson.method ? (
-                          <Icon size={22} />
-                        ) : (
-                          <span className="text-[15px] font-semibold">{lesson.index}</span>
-                        )}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-serif text-[16px] font-semibold leading-snug">
-                          {lesson.title}
+                        <span
+                          className={
+                            isDone
+                              ? "flex h-8 w-8 shrink-0 items-center justify-center rounded-rect bg-accent-soft text-accent"
+                              : "flex h-8 w-8 shrink-0 items-center justify-center rounded-rect bg-surface-2 text-muted"
+                          }
+                          aria-hidden="true"
+                        >
+                          {isDone ? (
+                            <CheckCircle size={18} weight="duotone" />
+                          ) : lesson.method ? (
+                            <Icon size={18} />
+                          ) : (
+                            <span className="text-[13px] font-semibold">{lesson.index}</span>
+                          )}
                         </span>
-                        <span className="mt-0.5 flex items-center gap-1.5 text-[13px] text-muted">
-                          <Clock size={13} aria-hidden="true" />
-                          {lesson.minutes} min · {lesson.steps.length} étapes
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-serif text-[15px] font-semibold text-ink">
+                            {lesson.title}
+                          </span>
+                          <span className="mt-0.5 block truncate text-[12.5px] text-muted">
+                            {lesson.outcome}
+                          </span>
                         </span>
-                        <span className="mt-1 block text-[13px] leading-[19px] text-muted">
-                          {lesson.outcome}
+                        <span className="hidden shrink-0 items-center gap-1 text-[12px] text-muted sm:flex">
+                          <Clock size={12} aria-hidden="true" />
+                          {lesson.minutes} min
                         </span>
-                      </span>
-                      <CaretRight size={16} className="text-muted" aria-hidden="true" />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
-
-      <div className="h-24" />
+                        <CaretRight size={14} className="shrink-0 text-muted" aria-hidden="true" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
     </Screen>
   );
 }

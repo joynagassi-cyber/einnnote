@@ -49,18 +49,16 @@ function TemplateCard({
       onClick={onPick}
       aria-pressed={selected}
       className={cn(
-        "group flex w-full flex-col overflow-hidden rounded-card border bg-surface text-left transition-colors",
-        selected
-          ? "border-2 border-accent"
-          : "border-line hover:border-line-strong active:bg-surface-2",
+        "notion-gal-card group h-full w-full",
+        selected && "border-accent ring-1 ring-accent",
       )}
     >
-      <span className="flex h-[104px] items-center justify-center border-b border-line bg-surface-2/60 px-3">
+      <span className="notion-gal-thumb flex w-full items-center justify-center">
         {preview}
       </span>
-      <span className="flex flex-1 flex-col gap-1 p-3">
+      <span className="notion-gal-body">
         <span className="flex items-start gap-2">
-          <span className="min-w-0 flex-1 font-serif text-[16px] font-semibold leading-tight">
+          <span className="min-w-0 flex-1 font-serif text-[15px] font-semibold leading-tight text-ink">
             {name}
           </span>
           {selected && <Check size={15} weight="bold" className="mt-0.5 shrink-0 text-accent" />}
@@ -68,8 +66,8 @@ function TemplateCard({
         <span className="line-clamp-2 text-[12.5px] leading-[17px] text-muted">
           {intent}
         </span>
-        <span className="mt-auto flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
-          <span className="rounded-full bg-accent-soft px-2 py-0.5 font-semibold text-accent-ink">
+        <span className="mt-auto flex flex-wrap items-center gap-1.5 pt-1.5 text-[11px]">
+          <span className="notion-tag" data-tone="accent">
             {audience}
           </span>
           <span className="text-muted">{meta}</span>
@@ -305,7 +303,7 @@ export function MindmapTemplateGallery({
   onPick: (template: MindmapTemplate) => void;
 }) {
   return (
-    <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+    <ul className="notion-gal">
       {templates.map((template) => (
         <li key={template.id}>
           <TemplateCard
@@ -331,7 +329,7 @@ export function NoteTemplateGallery({
   onPick: (template: NoteTemplate) => void;
 }) {
   return (
-    <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+    <ul className="notion-gal">
       {templates.map((template) => (
         <li key={template.id}>
           <TemplateCard
@@ -357,30 +355,27 @@ export function ZettelTemplateGallery({
   onPick: (template: ZettelTemplate) => void;
 }) {
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="notion-gal">
       {templates.map((template) => (
         <li key={template.id}>
-          <button
-            type="button"
-            onClick={() => onPick(template)}
-            className="row w-full"
-          >
-            <span className="tile-accent" aria-hidden="true">
-              <span className="text-[15px] font-bold">#</span>
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-serif text-[16px] font-semibold">
-                {template.name}
+          <TemplateCard
+            name={template.name}
+            intent={template.intent}
+            audience={template.audience}
+            meta={template.discipline}
+            preview={
+              <span className="flex w-full flex-col gap-1.5 text-left" aria-hidden="true">
+                <span className="notion-tag w-fit" data-tone="muted">
+                  Fiche · {template.discipline}
+                </span>
+                <span className="line-clamp-2 font-serif text-[13px] text-ink">
+                  {template.title}
+                </span>
               </span>
-              <span className="block text-[13px] leading-[18px] text-muted">
-                {template.intent}
-              </span>
-              <span className="mt-1 block text-[11.5px] text-muted">
-                {template.audience} · {template.discipline}
-              </span>
-            </span>
-            <ArrowRight size={16} className="shrink-0 text-muted" aria-hidden />
-          </button>
+            }
+            onPick={() => onPick(template)}
+            actionLabel="Utiliser"
+          />
         </li>
       ))}
     </ul>
@@ -397,7 +392,7 @@ export function VaultTemplateGallery({
   onPick: (template: VaultTemplate) => void;
 }) {
   return (
-    <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+    <ul className="notion-gal">
       {templates.map((template) => (
         <li key={template.id}>
           <TemplateCard

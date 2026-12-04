@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowCounterClockwise, Trash as TrashIcon } from "@phosphor-icons/react";
-import { AppBar, EmptyState, Screen, Sheet } from "@/components/Layout";
+import { EmptyState, Screen, Sheet } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
 import { DisplayMenu } from "@/components/DisplayMenu";
 import { groupItems, sortItems, type DisplayFields } from "@/lib/display";
 import { useSurfacePrefs } from "@/stores/useDisplayStore";
@@ -43,10 +44,19 @@ export default function Trash() {
   }, [deleted, fields, display.sortBy, display.thenBy, display.groupBy]);
 
   return (
-    <Screen className="screen-wide px-5 lg:px-8">
-      <AppBar back onBack={() => navigate("/settings")} title="Corbeille" center={false} />
+    <Screen className="screen-wide">
+      <TopBar
+        backTo="/settings"
+        trail={[
+          { label: "Einnote", to: "/" },
+          { label: "Réglages", to: "/settings" },
+          { label: "Corbeille" },
+        ]}
+      />
 
-      <p className="mt-1 text-[14px] leading-[21px] text-muted">
+      <div className="notion-pg">
+        <h1 className="notion-h1 mb-2">Corbeille</h1>
+        <p className="text-[13.5px] leading-[21px] text-muted">
         Les notes supprimées attendent ici leur restauration ou leur effacement.
       </p>
 
@@ -196,6 +206,7 @@ export default function Trash() {
           </button>
         </div>
       </Sheet>
+      </div>
     </Screen>
   );
 }

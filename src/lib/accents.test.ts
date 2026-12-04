@@ -59,10 +59,11 @@ describe("presets d’accent", () => {
     }
   });
 
-  it("garde chaque accent lisible sur le fond sombre (AA 4.5:1)", () => {
+  it("garde chaque accent lisible sur le fond sombre et sur le noir OLED (AA 4.5:1)", () => {
     for (const preset of ACCENT_PRESETS) {
-      const ratio = contrastRatio(preset.dark, "#1E1C19");
-      expect(ratio, preset.key).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(preset.dark, "#1E1C19"), `${preset.key} / #1E1C19`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(preset.dark, "#000000"), `${preset.key} / #000000`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(preset.dark, "#0D0D0E"), `${preset.key} / #0D0D0E`).toBeGreaterThanOrEqual(4.5);
     }
   });
 

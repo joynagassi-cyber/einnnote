@@ -26,6 +26,7 @@ import {
   TreeStructure,
 } from "@phosphor-icons/react";
 import { AppBar, EmptyState, Screen, Sheet } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
 import { GraphStyleGallery } from "@/components/GraphStyleGallery";
 import { GraphExchange } from "@/components/GraphExchange";
 import { useContentStore } from "@/stores/useContentStore";
@@ -213,61 +214,46 @@ export default function ZettelGraph() {
   const dashed = Boolean(style.dashed);
 
   return (
-    <div className="paper screen screen-wide screen-canvas" data-canvas="blank">
-      <div className="sticky top-0 z-20 glass">
-        <AppBar
-          back
-          onBack={() => navigate(`/vault/${id}/fiches`)}
-          center={false}
-          title={`Graphe · ${vault.name}`}
-          action={
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setStylesOpen(true)}
-                aria-label="Styles de graphe"
-                className={cn(
-                  "h-10 text-accent",
-                  desktop
-                    ? "pill gap-1.5 px-3 text-[13.5px] font-semibold"
-                    : "icon-btn w-10",
-                )}
-              >
-                <Sparkle size={desktop ? 16 : 19} weight="fill" aria-hidden />
-                {desktop && "Style"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setDisplayOpen(true)}
-                aria-label="Affichage et export"
-                className={cn(
-                  "h-10 text-ink",
-                  desktop
-                    ? "pill gap-1.5 px-3 text-[13.5px] font-semibold"
-                    : "icon-btn w-10",
-                )}
-              >
-                <SlidersHorizontal size={desktop ? 16 : 19} aria-hidden />
-                {desktop && "Affichage"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setRootPickOpen(true)}
-                aria-label="Choisir la fiche racine"
-                className={cn(
-                  "h-10 text-ink",
-                  desktop
-                    ? "pill gap-1.5 px-3 text-[13.5px] font-semibold"
-                    : "icon-btn w-10",
-                )}
-              >
-                <TreeStructure size={desktop ? 16 : 19} aria-hidden />
-                {desktop && "Racine"}
-              </button>
-            </div>
-          }
-        />
-      </div>
+    <div className="screen screen-wide screen-canvas" data-canvas="blank">
+      <TopBar
+        backTo={`/vault/${id}/fiches`}
+        trail={[
+          { label: "Einnote", to: "/" },
+          { label: vault.name, to: `/vault/${id}` },
+          { label: `Graphe · ${vault.name}` },
+        ]}
+        right={
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setStylesOpen(true)}
+              aria-label="Styles de graphe"
+              className="notion-btn text-accent"
+            >
+              <Sparkle size={14} weight="fill" aria-hidden />
+              {desktop && "Style"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setDisplayOpen(true)}
+              aria-label="Affichage et export"
+              className="notion-btn"
+            >
+              <SlidersHorizontal size={14} aria-hidden />
+              {desktop && "Affichage"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setRootPickOpen(true)}
+              aria-label="Choisir la fiche racine"
+              className="notion-btn"
+            >
+              <TreeStructure size={14} aria-hidden />
+              {desktop && "Racine"}
+            </button>
+          </div>
+        }
+      />
 
       <div className="shrink-0 px-4 pt-2 lg:px-6">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">

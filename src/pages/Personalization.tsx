@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { ArrowCounterClockwise, Check, Info } from "@phosphor-icons/react";
-import { AppBar, Screen } from "@/components/Layout";
+import { Screen } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
 import { DEFAULT_PERSONALIZATION, useAppStore } from "@/stores/useAppStore";
 import {
   PRESENTATION,
@@ -40,25 +41,31 @@ export default function Personalization() {
   const dirty = JSON.stringify(ui) !== JSON.stringify(DEFAULT_PERSONALIZATION);
 
   return (
-    <Screen className="screen-wide px-5 lg:px-8">
-      <AppBar
-        back
-        onBack={() => navigate("/settings/appearance")}
-        title="Présentation"
-        center={false}
-        action={
+    <Screen className="screen-wide">
+      <TopBar
+        backTo="/settings/appearance"
+        trail={[
+          { label: "Einnote", to: "/" },
+          { label: "Réglages", to: "/settings" },
+          { label: "Apparence", to: "/settings/appearance" },
+          { label: "Présentation" },
+        ]}
+        right={
           <button
             type="button"
             onClick={resetPersonalization}
             disabled={!dirty}
             aria-label="Réinitialiser la présentation"
-            className="flex h-9 items-center gap-1.5 rounded-field px-2.5 text-[13.5px] font-semibold text-accent disabled:opacity-40"
+            className="notion-btn text-accent disabled:opacity-40"
           >
-            <ArrowCounterClockwise size={16} weight="bold" aria-hidden />
+            <ArrowCounterClockwise size={14} weight="bold" aria-hidden />
             {dirty ? "Rétablir" : "Par défaut"}
           </button>
         }
       />
+
+      <div className="notion-pg">
+        <h1 className="notion-h1 mb-2">Présentation</h1>
 
       <p className="mt-1 max-w-[62ch] text-[13.5px] leading-[20px] text-muted">
         Ces réglages agissent sur toute l’application et s’enregistrent avec vos
@@ -143,7 +150,7 @@ export default function Personalization() {
         vos réglages de présentation.
       </p>
 
-      <div className="h-24" />
+      </div>
     </Screen>
   );
 }

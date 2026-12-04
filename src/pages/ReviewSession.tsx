@@ -11,6 +11,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { Screen } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
 import { FlipCard } from "@/components/review/FlipCard";
 import { TiltCard } from "@/components/ui/3d-card";
 import { NotePreview } from "@/components/NotePreview";
@@ -189,18 +190,34 @@ export default function ReviewSession() {
         : "Question";
 
   return (
-    <Screen className="screen-wide px-5 lg:px-8">
-      <header className="flex items-center gap-3 pb-1 pt-3">
-        <button
-          type="button"
-          aria-label="Quitter la séance"
-          onClick={() => navigate("/review")}
-          className="icon-btn -ml-2.5"
-        >
-          <X size={24} weight="bold" />
-        </button>
+    <Screen className="screen-wide">
+      <TopBar
+        backTo={() => navigate("/review")}
+        trail={[
+          { label: "Einnote", to: "/" },
+          { label: "Révision", to: "/review" },
+          { label: title },
+        ]}
+        right={
+          <div className="flex items-center gap-2">
+            <span className="tabnum text-[13px] font-semibold text-muted">
+              {index + 1} / {queue.length}
+            </span>
+            <button
+              type="button"
+              aria-label="Quitter la séance"
+              onClick={() => navigate("/review")}
+              className="notion-btn min-h-[28px] px-2 text-muted"
+            >
+              <X size={14} weight="bold" aria-hidden />
+            </button>
+          </div>
+        }
+      />
+
+      <div className="notion-pg max-w-[960px]">
         <div
-          className="h-1.5 flex-1 overflow-hidden rounded-full bg-line"
+          className="notion-bar mb-3"
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={queue.length}
@@ -208,30 +225,26 @@ export default function ReviewSession() {
           aria-label="Progression de la séance"
         >
           <div
-            className="h-full rounded-full bg-accent transition-[width] duration-300"
+            className="notion-bar-fill"
             style={{ width: `${((index + 1) / queue.length) * 100}%` }}
           />
         </div>
-        <div className="tabnum text-[15px] font-semibold">
-          {index + 1} / {queue.length}
-        </div>
-      </header>
 
-      <p className="mt-2 flex items-center gap-1.5 text-[12.5px] text-muted">
-        {target.kind === "project" && <FolderSimple size={14} weight="duotone" aria-hidden />}
-        {target.kind === "vault" && <Stack size={14} weight="duotone" aria-hidden />}
-        {target.kind === "note" && <Notepad size={14} weight="duotone" aria-hidden />}
-        {target.kind === "all" && <ClockCounterClockwise size={14} weight="duotone" aria-hidden />}
-        {title}
-        {item.projectName && target.kind !== "project" ? ` · ${item.projectName}` : ""}
-      </p>
+        <p className="mb-3 flex items-center gap-1.5 text-[12.5px] text-muted">
+          {target.kind === "project" && <FolderSimple size={14} weight="duotone" aria-hidden />}
+          {target.kind === "vault" && <Stack size={14} weight="duotone" aria-hidden />}
+          {target.kind === "note" && <Notepad size={14} weight="duotone" aria-hidden />}
+          {target.kind === "all" && <ClockCounterClockwise size={14} weight="duotone" aria-hidden />}
+          {title}
+          {item.projectName && target.kind !== "project" ? ` · ${item.projectName}` : ""}
+        </p>
 
-      <div
-        className={cn(
-          "gap-6",
-          desktop ? "grid grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] items-start" : "flex flex-col",
-        )}
-      >
+        <div
+          className={cn(
+            "gap-6",
+            desktop ? "grid grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] items-start" : "flex flex-col",
+          )}
+        >
         <div
           className={cn(
             "mt-4 transition-all duration-200",
@@ -423,11 +436,11 @@ export default function ReviewSession() {
           )}
 
           {desktop && (
-            <div className="mt-5 rounded-big border border-line bg-surface p-4">
+            <div className="mt-4 rounded-card border border-line bg-bg p-4">
               <p className="text-[11.5px] font-semibold uppercase tracking-wider text-muted">
                 Contexte
               </p>
-              <p className="mt-1 font-serif text-[17px] font-semibold leading-snug">
+              <p className="mt-1 font-serif text-[16px] font-semibold leading-snug">
                 {item.kind === "fiche" ? item.vaultName : item.noteTitle}
               </p>
               <p className="mt-1 text-[13px] text-muted">
@@ -435,8 +448,8 @@ export default function ReviewSession() {
                   ? `Fiche ${item.code} · ${item.refs?.length ?? 0} renvoi${(item.refs?.length ?? 0) > 1 ? "s" : ""}`
                   : `${methodLabel}${item.projectName ? ` · ${item.projectName}` : ""}`}
               </p>
-              <hr className="my-4 border-0 border-t border-line" />
-              <ul className="flex flex-col gap-1.5 text-[13px] text-muted">
+              <hr className="my-3.5 border-0 border-t border-line" />
+              <ul className="flex flex-col gap-1.5 text-[12.5px] text-muted">
                 <li className="flex items-center justify-between gap-3">
                   <span>Retourner la carte</span>
                   <kbd className="kbd">Espace</kbd>
@@ -456,8 +469,7 @@ export default function ReviewSession() {
           )}
         </div>
       </div>
-
-      <div className="h-8" aria-hidden="true" />
+      </div>
     </Screen>
   );
 }

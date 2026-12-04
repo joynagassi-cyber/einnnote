@@ -9,7 +9,8 @@ import {
   UploadSimple,
   WarningCircle,
 } from "@phosphor-icons/react";
-import { AppBar, Screen, Sheet } from "@/components/Layout";
+import { Screen, Sheet } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
 import { useContentStore } from "@/stores/useContentStore";
 import { useAppStore } from "@/stores/useAppStore";
 import { StorageMeter } from "@/components/StorageGuard";
@@ -184,10 +185,19 @@ export default function DataBackup() {
   };
 
   return (
-    <Screen className="screen-wide px-5 lg:px-8">
-      <AppBar back onBack={() => navigate("/settings")} title="Données" center={false} />
+    <Screen className="screen-wide">
+      <TopBar
+        backTo="/settings"
+        trail={[
+          { label: "Einnote", to: "/" },
+          { label: "Réglages", to: "/settings" },
+          { label: "Données" },
+        ]}
+      />
 
-      <p className="mt-1 text-[14px] leading-[21px] text-muted">
+      <div className="notion-pg max-w-[780px]">
+        <h1 className="notion-h1 mb-2">Données et sauvegarde</h1>
+        <p className="text-[13.5px] leading-[21px] text-muted">
         La sauvegarde est un fichier que vous gardez. Elle est chiffrée par un
         mot de passe que vous seul connaissez : sans lui, le fichier est
         illisible, et nous ne pouvons pas le récupérer.
@@ -390,6 +400,7 @@ export default function DataBackup() {
           </>
         )}
       </Sheet>
+      </div>
     </Screen>
   );
 }

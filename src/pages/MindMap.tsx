@@ -29,6 +29,7 @@ import {
   Trash,
 } from "@phosphor-icons/react";
 import { AppBar, EmptyState, Screen, Sheet } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
 import { MindmapTemplateGallery } from "@/components/TemplateGallery";
 import { useIsDesktop } from "@/lib/useMediaQuery";
 import { useContentStore } from "@/stores/useContentStore";
@@ -369,36 +370,151 @@ export default function MindMap() {
   };
 
   return (
-    <div className="paper screen screen-canvas" data-canvas="blank">
-      <div className="sticky top-0 z-20 glass">
-        <AppBar
-          back
-          onBack={() => navigate("/")}
-          center={false}
-          title={map.title}
-          action={
-            <div className="flex items-center gap-1">
+    <div className="screen screen-canvas" data-canvas="blank">
+      <TopBar
+        backTo="/"
+        trail={[
+          { label: "Einnote", to: "/" },
+          { label: "Carte mentale" },
+          { label: map.title },
+        ]}
+        right={
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => createShape(defaultShape)}
+              className="notion-btn hidden sm:inline-flex"
+            >
+              <Plus size={14} weight="bold" aria-hidden />
+              Nœud
+            </button>
+            <button
+              type="button"
+              onClick={() => setStyleOpen(true)}
+              className="notion-btn hidden sm:inline-flex"
+            >
+              <Palette size={14} weight="duotone" aria-hidden />
+              {graphStyle.label}
+            </button>
+            <button
+              type="button"
+              aria-label="Modèles de carte"
+              title="Modèles"
+              onClick={() => setTemplatesOpen(true)}
+              className="notion-btn text-accent"
+            >
+              <Sparkle size={14} weight="fill" aria-hidden />
+              {desktop && "Modèles"}
+            </button>
+          </div>
+        }
+      />
+
+      <div className="flex min-h-0 flex-1">
+        {desktop && (
+          <aside
+            id="mmplan"
+            aria-label="Plan de la carte"
+            className="flex w-[232px] shrink-0 flex-col border-r border-line bg-surface px-2.5 py-3"
+          >
+            <div className="mb-2 flex items-center justify-between px-1.5">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                Plan ({map.nodes.length})
+              </span>
               <button
                 type="button"
-                aria-label="Modèles de carte"
-                title="Modèles"
-                onClick={() => setTemplatesOpen(true)}
-                className={cn(
-                  "h-10 text-accent",
-                  desktop
-                    ? "pill gap-1.5 px-3 text-[13.5px] font-semibold"
-                    : "icon-btn w-10",
-                )}
+                onClick={() =>
+                  selectedId ? addChild(selectedId, "right") : createShape(defaultShape)
+                }
+                aria-label="Ajouter un nœud au plan"
+                className="notion-btn min-h-[24px] px-1.5 py-0 text-[11.5px]"
               >
-                <Sparkle size={desktop ? 16 : 20} weight="fill" aria-hidden />
-                {desktop && "Modèles"}
+                <Plus size={12} weight="bold" aria-hidden />
               </button>
             </div>
-          }
-        />
-      </div>
+            <ul className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
+              {map.nodes.map((node) => {
+                const depth = depthOf(node.id);
+                const isSelected = selectedId === node.id;
+                const isRoot = !node.parentId;
+                return (
+                  <li key={node.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedId(node.id);
+                        setSelectedEdgeId(null);
+                        flow?.setCenter(node.x + 70, node.y + 24, {
+                          duration: 240,
+                          zoom: Math.max(flow.getZoom(), 0.85),
+                        });
+                      }}
+                      onDoubleClick={() => openEditor(node.id)}
+                      style={{ paddingLeft: `${8 + Math.min(depth, 4) * 12}px` }}
+                      className={cn(
+                        "flex w-full items-center gap-2 rounded-field py-1.5 pr-2 text-left text-[12.5px] transition-colors",
+                        isSelected
+                          ? "bg-surface-2 font-medium text-ink"
+                          : "text-muted hover:bg-surface-2 hover:text-ink",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "h-1.5 w-1.5 shrink-0 rounded-full",
+                          isRoot ? "bg-accent" : isSelected ? "bg-ink" : "bg-line-strong",
+                        )}
+                        aria-hidden
+                      />
+                      <span className="truncate">{node.text || "Sans titre"}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </aside>
+        )}
 
-      <div ref={mapRef} className="relative min-h-0 flex-1">
+      <div
+        ref={mapRef}
+        tabIndex={0}
+        aria-label="Zone interactive de la carte mentale"
+        onKeyDown={(event) => {
+          const target = event.target as HTMLElement | null;
+          if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+          if (editingId) return;
+          const ordered = map.nodes;
+          if (ordered.length === 0) return;
+
+          if (event.key === "Tab") {
+            event.preventDefault();
+            const idx = ordered.findIndex((n) => n.id === selectedId);
+            const nextIdx = event.shiftKey
+              ? (idx <= 0 ? ordered.length - 1 : idx - 1)
+              : (idx + 1) % ordered.length;
+            setSelectedId(ordered[nextIdx].id);
+            return;
+          }
+          if (event.key === "Enter" && selectedId) {
+            event.preventDefault();
+            addChild(selectedId, "right");
+            return;
+          }
+          if (event.key === "F2" && selectedId) {
+            event.preventDefault();
+            openEditor(selectedId);
+            return;
+          }
+          if ((event.key === "Delete" || event.key === "Backspace") && selectedId) {
+            const current = ordered.find((n) => n.id === selectedId);
+            if (current && current.parentId) {
+              event.preventDefault();
+              removeMindNode(id, current.id);
+              setSelectedId(current.parentId ?? null);
+            }
+          }
+        }}
+        className="relative min-h-0 flex-1 outline-none"
+      >
         <div className="flow-fill">
         <ReactFlow
           onInit={setFlow}
@@ -547,6 +663,149 @@ export default function MindMap() {
             Touchez un nœud, puis « + » pour créer une liane
           </div>
         )}
+      </div>
+
+      {desktop && (
+        <aside
+          id="mminsp"
+          aria-label="Inspecteur de la carte"
+          className="flex w-[244px] shrink-0 flex-col gap-4 border-l border-line bg-bg px-3.5 py-3 overflow-y-auto"
+        >
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+            Inspecteur
+          </span>
+          {selected ? (
+            <div className="flex flex-col gap-3.5">
+              <div>
+                <label
+                  htmlFor="mm-insp-text"
+                  className="mb-1 block text-[11.5px] font-medium text-muted"
+                >
+                  Libellé
+                </label>
+                <input
+                  id="mm-insp-text"
+                  value={selected.text}
+                  onChange={(e) =>
+                    updateMindNode(map.id, selected.id, { text: e.target.value })
+                  }
+                  className="field h-9 px-2.5 text-[13px]"
+                />
+              </div>
+
+              <div>
+                <p className="mb-1.5 text-[11.5px] font-medium text-muted">Forme</p>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(["circle", "rect", "square", "diamond", "pill", "hex"] as const).map(
+                    (shape) => (
+                      <button
+                        key={shape}
+                        type="button"
+                        onClick={() => updateMindNode(map.id, selected.id, { shape })}
+                        aria-label={`Forme ${shapeLabel(shape)}`}
+                        aria-pressed={selected.shape === shape}
+                        className={cn(
+                          "flex h-9 items-center justify-center rounded-field border",
+                          selected.shape === shape
+                            ? "border-accent bg-accent-soft text-accent-ink"
+                            : "border-line bg-surface text-ink hover:bg-surface-2",
+                        )}
+                      >
+                        {shapeIcon(shape)}
+                      </button>
+                    ),
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-1.5 text-[11.5px] font-medium text-muted">Couleur</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {PAINT_COLORS.slice(0, 7).map((c) => {
+                    const key = c.value ?? "auto";
+                    const active = (selected.paint?.fill ?? null) === c.value;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => paintNode({ fill: c.value ?? undefined })}
+                        aria-label={`Couleur ${c.label}`}
+                        aria-pressed={active}
+                        className={cn(
+                          "h-6 w-6 rounded-full border",
+                          active ? "ring-2 ring-accent ring-offset-1" : "border-line",
+                        )}
+                        style={{ background: c.swatch }}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5 border-t border-line pt-3">
+                <button
+                  type="button"
+                  onClick={() => addChild(selected.id, "right")}
+                  className="notion-btn justify-start"
+                >
+                  <Plus size={14} weight="bold" aria-hidden />
+                  Ajouter une branche
+                </button>
+                {selected.parentId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      removeMindNode(map.id, selected.id);
+                      setSelectedId(selected.parentId ?? null);
+                      toast("Branche supprimée");
+                    }}
+                    className="notion-btn justify-start text-danger"
+                  >
+                    <Trash size={14} aria-hidden />
+                    Supprimer le nœud
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : selectedEdge ? (
+            <div className="flex flex-col gap-3">
+              <p className="text-[12.5px] text-muted">Lien sélectionné</p>
+              <div className="flex flex-wrap gap-1.5">
+                {PAINT_COLORS.slice(0, 7).map((c) => (
+                  <button
+                    key={c.value ?? "auto"}
+                    type="button"
+                    onClick={() => paintEdge({ color: c.value ?? undefined })}
+                    aria-label={`Couleur du lien ${c.label}`}
+                    className="h-6 w-6 rounded-full border border-line"
+                    style={{ background: c.swatch }}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3 text-[12.5px] text-muted">
+              <p>Cliquez sur un nœud du canevas ou du plan pour modifier son texte, sa forme ou sa couleur.</p>
+              <dl className="notion-props">
+                <dt>Nœuds</dt>
+                <dd className="tabular-nums text-ink">{map.nodes.length}</dd>
+                <dt>Liens</dt>
+                <dd className="tabular-nums text-ink">{map.edges.length}</dd>
+                <dt>Style</dt>
+                <dd className="text-ink">{graphStyle.label}</dd>
+              </dl>
+              <button
+                type="button"
+                onClick={() => setStyleOpen(true)}
+                className="notion-btn justify-start"
+              >
+                <Palette size={14} weight="duotone" aria-hidden />
+                Changer de style
+              </button>
+            </div>
+          )}
+        </aside>
+      )}
       </div>
 
       <MapDock

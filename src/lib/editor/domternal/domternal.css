@@ -63,7 +63,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   Barre d’outils premium — une seule ligne alignée, lisible, sans coupure
+   Barre d’outils collante bord à bord (docs/EDITOR-LAYOUT.md)
    -------------------------------------------------------------------------- */
 
 .editor-bar.einnote-toolbar-sticky {
@@ -71,26 +71,42 @@
   top: 56px;
   bottom: auto;
   z-index: 25;
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
   width: 100%;
-  max-width: min(1040px, 100%);
-  margin: 0 auto 12px;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--surface) 94%, transparent);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 6px 20px -12px rgb(0 0 0 / 0.14), 0 1px 2px rgb(0 0 0 / 0.04);
+  margin: 0 0 12px;
+  padding: 2px 10px 2px 6px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--surface);
+  box-shadow: none;
   overflow: visible;
+}
+
+@media (max-width: 767px) {
+  .editor-bar.einnote-toolbar-sticky {
+    top: calc(56px);
+    padding-inline: 4px;
+  }
+  .editor-bar.einnote-toolbar-sticky [data-toolbar-name="heading"],
+  .editor-bar.einnote-toolbar-sticky [data-toolbar-name="textColor"],
+  .editor-bar.einnote-toolbar-sticky [data-toolbar-name="table"],
+  .editor-bar.einnote-toolbar-sticky [data-toolbar-name="image"] {
+    display: none;
+  }
 }
 
 .editor-bar.einnote-toolbar-sticky .dm-toolbar {
   --dm-toolbar-bg: transparent;
   --dm-toolbar-border: none;
-  --dm-toolbar-padding: 6px 10px;
-  --dm-toolbar-gap: 1px;
-  --dm-toolbar-border-radius: 14px;
-  --dm-button-size: 29px;
+  --dm-toolbar-padding: 4px;
+  --dm-toolbar-gap: 2px;
+  --dm-toolbar-border-radius: 0;
+  --dm-button-size: 32px;
   --dm-button-border-radius: 7px;
   --dm-button-color: var(--ink);
   --dm-button-hover-bg: var(--surface-2);
@@ -104,6 +120,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
+  flex: 1;
+  min-width: 0;
   overflow: visible;
 }
 

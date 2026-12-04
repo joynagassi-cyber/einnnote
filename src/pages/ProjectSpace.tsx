@@ -10,7 +10,8 @@ import {
   Stack,
   Trash,
 } from "@phosphor-icons/react";
-import { AppBar, EmptyState, Screen, Sheet } from "@/components/Layout";
+import { EmptyState, Screen, Sheet } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
 import { Hint } from "@/components/Hint";
 import { ProjectSheet } from "@/components/spaces/ProjectSheet";
 import { VaultSheet } from "@/components/spaces/VaultSheet";
@@ -130,259 +131,253 @@ export default function ProjectSpace() {
   const ficheCount = rows.reduce((sum, row) => sum + row.count, 0);
 
   return (
-    <Screen withNav className="screen-wide px-5 lg:px-8">
-      <AppBar
-        back
-        onBack={() => navigate("/spaces")}
-        title={`Projet · ${project.name}`}
-        action={
+    <Screen withNav className="screen-wide">
+      <TopBar
+        backTo="/spaces"
+        trail={[
+          { label: "Einnote", to: "/" },
+          { label: "Espaces", to: "/spaces" },
+          { label: project.name },
+        ]}
+        right={
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setRenameOpen(true)}
               aria-label={`Renommer le projet ${project.name}`}
-              className="icon-btn h-9 w-9 text-muted"
+              className="notion-btn min-h-[28px] px-2 text-muted"
             >
-              <PencilSimple size={16} aria-hidden />
+              <PencilSimple size={14} aria-hidden />
             </button>
             <button
               type="button"
               onClick={() => navigate(`/spaces/${project.id}/graph`)}
-              className="pill h-9 px-3 text-[13px]"
+              className="notion-btn"
             >
-              <Graph size={15} weight="duotone" aria-hidden />
+              <Graph size={14} weight="duotone" aria-hidden />
               Graphe
             </button>
           </div>
         }
       />
 
-      <header className="mt-1">
-        <h1 className="font-serif text-[30px] font-semibold leading-tight">{project.name}</h1>
-        <p className="mt-1 text-[13.5px] leading-[20px] text-muted">
-          {project.description || "Sans description"} · {rows.length} vault
-          {rows.length > 1 ? "s" : ""} · {ficheCount} fiche{ficheCount > 1 ? "s" : ""} ·{" "}
-          {ownNotes.length} note{ownNotes.length > 1 ? "s" : ""}
-        </p>
-      </header>
-
-      {/* ------------------------------------------------ vaults */}
-      <section className="mt-5">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="flex items-center gap-2 font-serif text-[19px] font-semibold">
-            <Stack size={18} weight="duotone" className="text-accent" aria-hidden />
-            Vaults
-            <span className="text-[13px] font-normal text-muted">{rows.length}</span>
-          </h2>
-        </div>
-        <Hint
-          hintId="projet-vault-categorie"
-          href="/learn/x-1"
-          hrefLabel="La leçon"
-          className="mt-2"
-        >
-          Un vault est une catégorie du projet : une partie de son sujet.
-        </Hint>
-
-        {rows.length === 0 ? (
-          <div className="mt-3">
-            <EmptyState
-              icon={Stack}
-              title="Aucun vault dans ce projet"
-              description="Ce projet n’a pas encore de catégorie."
-              action={
-                <button type="button" className="btn-primary" onClick={() => setVaultSheet(true)}>
-                  <Plus size={18} weight="bold" /> Créer le premier vault
-                </button>
-              }
-            />
+      <div className="notion-pg">
+        <header className="mb-5">
+          <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-card bg-surface-2 text-accent">
+            <FolderSimple size={26} weight="duotone" aria-hidden />
           </div>
-        ) : (
-          <ul className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {rows.map((row) => (
-              <li key={row.vault.id} className="h-full">
-                <div className="group flex h-full flex-col rounded-card border border-line bg-surface p-3.5 transition-colors hover:border-line-strong">
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/vault/${row.vault.id}`)}
-                    aria-label={`Ouvrir le vault ${row.vault.name}`}
-                    className="flex flex-1 flex-col text-left"
-                  >
-                    <span className="flex items-start gap-2.5">
-                      <span className="tile h-9 w-9" aria-hidden>
-                        <Stack size={17} weight="duotone" className="text-accent" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-serif text-[17px] font-semibold leading-tight">
-                          {row.vault.name}
-                        </span>
-                        <span className="mt-0.5 block truncate text-[12.5px] text-muted">
-                          {row.vault.note || "Sans description"}
-                        </span>
-                      </span>
-                      <ArrowRight
-                        size={15}
-                        className="mt-1.5 shrink-0 text-muted transition-transform group-hover:translate-x-0.5"
-                        aria-hidden
-                      />
-                    </span>
+          <h1 className="notion-h1">{project.name}</h1>
+          <p className="mt-1 text-[13.5px] leading-[20px] text-muted">
+            {project.description || "Sans description"} · {rows.length} vault
+            {rows.length > 1 ? "s" : ""} · {ficheCount} fiche{ficheCount > 1 ? "s" : ""} ·{" "}
+            {ownNotes.length} note{ownNotes.length > 1 ? "s" : ""}
+          </p>
+        </header>
 
-                    <span className="mt-3 flex flex-wrap gap-1.5 text-[11.5px]">
-                      <span
-                        className={cn(
-                          "rounded-full px-2 py-0.5 font-medium",
-                          row.noteCount > 0
-                            ? "bg-accent-soft text-accent-ink"
-                            : "bg-surface-2 text-muted",
-                        )}
-                      >
-                        {row.noteCount} note{row.noteCount > 1 ? "s" : ""}
-                      </span>
-                      <span className="rounded-full bg-surface-2 px-2 py-0.5 text-muted">
-                        {row.count} fiche{row.count > 1 ? "s" : ""}
-                      </span>
-                      {row.methods.slice(0, 2).map((label) => (
-                        <span
-                          key={label}
-                          className="rounded-full border border-line px-2 py-0.5 text-muted"
-                        >
-                          {label}
-                        </span>
-                      ))}
-                    </span>
+        {/* ------------------------------------------------ vaults */}
+        <section className="mt-2">
+          <div className="flex items-baseline justify-between gap-3 border-b border-line pb-2">
+            <h2 className="flex items-center gap-2 text-[14px] font-semibold text-ink">
+              <Stack size={16} weight="duotone" className="text-accent" aria-hidden />
+              Vaults
+              <span className="notion-tag text-[11.5px]" data-tone="muted">{rows.length}</span>
+            </h2>
+          </div>
+          <Hint
+            hintId="projet-vault-categorie"
+            href="/learn/x-1"
+            hrefLabel="La leçon"
+            className="mt-3"
+          >
+            Un vault est une catégorie du projet : une partie de son sujet.
+          </Hint>
 
-                    {row.last && (
-                      <span className="mt-2 block text-[11.5px] text-muted">
-                        Modifié {timeAgo(row.last)}
-                      </span>
-                    )}
+          {rows.length === 0 ? (
+            <div className="mt-3">
+              <EmptyState
+                icon={Stack}
+                title="Aucun vault dans ce projet"
+                description="Ce projet n’a pas encore de catégorie."
+                action={
+                  <button type="button" className="notion-btn-primary" onClick={() => setVaultSheet(true)}>
+                    <Plus size={15} weight="bold" /> Créer le premier vault
                   </button>
+                }
+              />
+            </div>
+          ) : (
+            <div className="mt-3 overflow-x-auto">
+              <table className="notion-tbl">
+                <thead>
+                  <tr>
+                    <th>Coffre</th>
+                    <th>Notes</th>
+                    <th>Fiches</th>
+                    <th>Modifié</th>
+                    <th className="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.vault.id}>
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/vault/${row.vault.id}`)}
+                          aria-label={`Ouvrir le vault ${row.vault.name}`}
+                          className="flex w-full items-center gap-2.5 text-left"
+                        >
+                          <Stack size={16} weight="duotone" className="shrink-0 text-accent" aria-hidden />
+                          <span className="min-w-0">
+                            <span className="block truncate font-medium text-ink hover:underline">
+                              {row.vault.name}
+                            </span>
+                            <span className="block truncate text-[12px] text-muted">
+                              {row.vault.note || "Sans description"}
+                            </span>
+                          </span>
+                        </button>
+                      </td>
+                      <td>
+                        <span
+                          className="notion-tag"
+                          data-tone={row.noteCount > 0 ? "accent" : "muted"}
+                        >
+                          {row.noteCount} note{row.noteCount > 1 ? "s" : ""}
+                        </span>
+                      </td>
+                      <td className="tabular-nums text-muted">
+                        {row.count} fiche{row.count > 1 ? "s" : ""}
+                      </td>
+                      <td className="text-[12.5px] text-muted">
+                        {row.last ? timeAgo(row.last) : "—"}
+                      </td>
+                      <td className="text-right">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/new?vault=${row.vault.id}`)}
+                            aria-label={`Écrire une note dans ${row.vault.name}`}
+                            className="notion-btn min-h-[28px] px-2 py-0.5 text-[12px] text-accent"
+                          >
+                            <Plus size={13} weight="bold" aria-hidden />
+                            Nouvelle note
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/vault/${row.vault.id}/graph`)}
+                            aria-label={`Graphe du vault ${row.vault.name}`}
+                            className="notion-btn min-h-[28px] px-2 py-0.5 text-muted"
+                          >
+                            <Graph size={14} weight="duotone" aria-hidden />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditVault(row.vault.id)}
+                            aria-label={`Renommer le vault ${row.vault.name}`}
+                            className="notion-btn min-h-[28px] px-2 py-0.5 text-muted"
+                          >
+                            <PencilSimple size={14} aria-hidden />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmVault(row.vault.id)}
+                            aria-label={`Supprimer le vault ${row.vault.name}`}
+                            className="notion-btn min-h-[28px] px-2 py-0.5 text-muted"
+                          >
+                            <Trash size={14} aria-hidden />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
 
-                  <div className="mt-3 flex items-center gap-1 border-t border-line pt-2">
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/new?vault=${row.vault.id}`)}
-                      aria-label={`Écrire une note dans ${row.vault.name}`}
-                      className="flex h-8 items-center gap-1.5 rounded-field px-2 text-[12.5px] font-semibold text-accent hover:bg-surface-2"
-                    >
-                      <Plus size={14} weight="bold" aria-hidden />
-                      Nouvelle note
-                    </button>
-                    <div className="ml-auto flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/vault/${row.vault.id}/graph`)}
-                        aria-label={`Graphe du vault ${row.vault.name}`}
-                        className="flex h-8 w-8 items-center justify-center rounded-field text-muted hover:bg-surface-2 hover:text-ink"
-                      >
-                        <Graph size={15} weight="duotone" aria-hidden />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditVault(row.vault.id)}
-                        aria-label={`Renommer le vault ${row.vault.name}`}
-                        className="flex h-8 w-8 items-center justify-center rounded-field text-muted hover:bg-surface-2 hover:text-ink"
-                      >
-                        <PencilSimple size={15} aria-hidden />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmVault(row.vault.id)}
-                        aria-label={`Supprimer le vault ${row.vault.name}`}
-                        className="flex h-8 w-8 items-center justify-center rounded-field text-muted hover:bg-surface-2 hover:text-ink"
-                      >
-                        <Trash size={15} aria-hidden />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        {/* ------------------------------------------------ notes */}
+        <section className="mt-7 border-t border-line pt-5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-[14px] font-semibold text-ink">
+              <NotePencil size={16} weight="duotone" className="text-accent" aria-hidden />
+              Notes sans catégorie
+              <span className="notion-tag text-[11.5px]" data-tone="muted">{looseNotes.length}</span>
+            </h2>
+            <button
+              type="button"
+              onClick={() => navigate(`/new?project=${project.id}`)}
+              className="notion-btn text-[12.5px] text-accent"
+            >
+              <Plus size={13} weight="bold" aria-hidden />
+              Nouvelle note
+            </button>
+          </div>
 
-      {/* ------------------------------------------------ notes */}
-      <section className="mt-6 rounded-card border border-line bg-surface p-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="flex items-center gap-2 font-serif text-[19px] font-semibold">
-            <NotePencil size={18} weight="duotone" className="text-accent" aria-hidden />
-            Notes sans catégorie
-            <span className="text-[13px] font-normal text-muted">{looseNotes.length}</span>
-          </h2>
+          {looseNotes.length === 0 ? (
+            <p className="mt-2 text-[12.5px] leading-[18px] text-muted">
+              {ownNotes.length > 0
+                ? `Les ${ownNotes.length} notes du projet sont rangées dans un vault.`
+                : "Aucune note hors catégorie."}
+            </p>
+          ) : (
+            <>
+              <ul className="notion-list mt-2">
+                {looseNotes.slice(0, 6).map((note) => {
+                  const Icon = METHODS[note.method]?.icon ?? NotePencil;
+                  return (
+                    <li key={note.id}>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/note/${note.id}`)}
+                        className="notion-list-row"
+                      >
+                        <Icon size={15} weight="duotone" className="shrink-0 text-accent" aria-hidden />
+                        <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-ink">
+                          {note.title}
+                        </span>
+                        <span className="notion-tag" data-tone="muted">
+                          {METHODS[note.method]?.label ?? "Note"}
+                        </span>
+                        <span className="hidden text-[12px] text-muted sm:inline">
+                          {timeAgo(note.updatedAt)}
+                        </span>
+                        <ArrowRight size={13} className="shrink-0 text-muted" aria-hidden />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              {looseNotes.length > 6 && (
+                <button
+                  type="button"
+                  onClick={() => navigate(`/?project=${project.id}`)}
+                  className="mt-2 text-[12.5px] font-semibold text-accent hover:underline"
+                >
+                  Voir les {looseNotes.length} notes hors catégorie
+                </button>
+              )}
+            </>
+          )}
+        </section>
+
+        {/* ------------------------------------------------ zone sensible */}
+        <section className="mt-7 flex items-center justify-between gap-3 border-t border-line pt-4">
+          <p className="text-[12px] leading-[17px] text-muted">
+            Un projet qui contient des notes ou des vaults ne peut pas être supprimé.
+          </p>
           <button
             type="button"
-            onClick={() => navigate(`/new?project=${project.id}`)}
-            className="flex items-center gap-1 text-[12.5px] font-semibold text-accent"
+            onClick={() => setConfirmProject(true)}
+            aria-label="Supprimer le projet"
+            className="notion-btn shrink-0 text-danger"
           >
-            <Plus size={14} weight="bold" aria-hidden />
-            Nouvelle note
+            <Trash size={14} aria-hidden />
+            Supprimer
           </button>
-        </div>
-
-        {looseNotes.length === 0 ? (
-          <p className="mt-2 text-[12.5px] leading-[18px] text-muted">
-            {ownNotes.length > 0
-              ? `Les ${ownNotes.length} notes du projet sont rangées dans un vault.`
-              : "Aucune note hors catégorie."}
-          </p>
-        ) : (
-          <>
-            <ul className="mt-2 flex flex-col gap-1">
-              {looseNotes.slice(0, 6).map((note) => {
-                const Icon = METHODS[note.method]?.icon ?? NotePencil;
-                return (
-                  <li key={note.id}>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/note/${note.id}`)}
-                      className="flex w-full items-center gap-2.5 rounded-field px-2 py-2 text-left hover:bg-surface-2"
-                    >
-                      <span className="tile h-8 w-8" aria-hidden>
-                        <Icon size={15} weight="duotone" className="text-accent" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[14px] font-medium">{note.title}</span>
-                        <span className="block truncate text-[11.5px] text-muted">
-                          {METHODS[note.method]?.label ?? "Note"} · modifiée {timeAgo(note.updatedAt)}
-                        </span>
-                      </span>
-                      <ArrowRight size={14} className="shrink-0 text-muted" aria-hidden />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            {looseNotes.length > 6 && (
-              <button
-                type="button"
-                onClick={() => navigate(`/?project=${project.id}`)}
-                className="mt-2 text-[12.5px] font-semibold text-accent"
-              >
-                Voir les {looseNotes.length} notes hors catégorie
-              </button>
-            )}
-          </>
-        )}
-      </section>
-
-      {/* ------------------------------------------------ zone sensible */}
-      <section className="mt-6 flex items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 py-3">
-        <p className="text-[12px] leading-[17px] text-muted">
-          Un projet qui contient des notes ou des vaults ne peut pas être supprimé.
-        </p>
-        <button
-          type="button"
-          onClick={() => setConfirmProject(true)}
-          aria-label="Supprimer le projet"
-          className="flex shrink-0 items-center gap-1.5 text-[12.5px] font-semibold text-danger"
-        >
-          <Trash size={14} aria-hidden />
-          Supprimer
-        </button>
-      </section>
-
-      <div className="h-24" />
+        </section>
+      </div>
 
       <VaultSheet open={vaultSheet} onClose={closeVaultSheet} projectId={project.id} />
       <VaultSheet

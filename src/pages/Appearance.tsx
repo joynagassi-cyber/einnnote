@@ -15,7 +15,8 @@ import {
   SlidersHorizontal,
   WarningCircle,
 } from "@phosphor-icons/react";
-import { AppBar, Screen, Segmented } from "@/components/Layout";
+import { Screen, Segmented } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
 import { effectiveMode, useAppStore } from "@/stores/useAppStore";
 import { cn } from "@/lib/utils";
 import {
@@ -200,18 +201,22 @@ export default function Appearance() {
 
   return (
     <SectionState.Provider value={{ openIds, open, toggle, goTo }}>
-    <Screen className="screen-wide px-5 lg:px-8">
-      <AppBar
-        back
-        onBack={() => navigate("/settings")}
-        title="Apparence"
-        center={false}
+    <Screen className="screen-wide">
+      <TopBar
+        backTo="/settings"
+        trail={[
+          { label: "Einnote", to: "/" },
+          { label: "Réglages", to: "/settings" },
+          { label: "Apparence" },
+        ]}
       />
 
-      <p className="mb-3 mt-1 max-w-[62ch] text-[13px] leading-[19px] text-muted">
-        Cinq couches. Le thème est la <strong className="font-semibold text-ink">première</strong>,
-        pas la dernière : tout ce qui vient après lui reste réglable.
-      </p>
+      <div className="notion-pg">
+        <h1 className="notion-h1 mb-2">Apparence</h1>
+        <p className="mb-4 max-w-[62ch] text-[13.5px] leading-[19px] text-muted">
+          Cinq couches. Le thème est la <strong className="font-semibold text-ink">première</strong>,
+          pas la dernière : tout ce qui vient après lui reste réglable.
+        </p>
 
       <CompositionStudio />
 
@@ -634,7 +639,7 @@ export default function Appearance() {
         </div>
       </Section>
 
-      <div className="h-10" aria-hidden="true" />
+      </div>
     </Screen>
     </SectionState.Provider>
   );

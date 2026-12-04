@@ -59,6 +59,8 @@ describe("palettes", () => {
     expect(paletteByKey(siblingOf("latte", "dark")).key).toBe("mocha");
     expect(paletteByKey(siblingOf("nord", "light")).mode).toBe("light");
     expect(paletteByKey(siblingOf("papier", "dark")).mode).toBe("dark");
+    expect(paletteByKey("noir-oled").bg).toBe("#000000");
+    expect(paletteByKey("noir-oled").surface).toBe("#0D0D0E");
   });
 
   it("respecte les seuils de contraste sur toutes les paires de texte", () => {

@@ -2,14 +2,21 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
+  Books,
   CaretRight,
   Eye,
   Faders,
+  ListBullets,
   MagnifyingGlass,
   NotePencil,
+  Plus,
+  SquaresFour,
+  Table,
   X,
 } from "@phosphor-icons/react";
 import { EmptyState, Screen, Sheet } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
+import { NoteIconView } from "@/components/note/NoteIconView";
 import { useContentStore, noteText } from "@/stores/useContentStore";
 import { useLibraryFilters } from "@/stores/useLibraryFilters";
 import { useAppStore } from "@/stores/useAppStore";
@@ -135,7 +142,7 @@ export default function Library() {
     [notes, questions, links, cards, zettel, vaults, projects],
   );
   /* Affichage : le menu écrit ici, l’écran obéit (vue, colonnes, groupes, tri). */
-  const { prefs: display } = useSurfacePrefs("library");
+  const { prefs: display, set: setDisplay } = useSurfacePrefs("library");
   const desktop = useIsDesktop();
   const fields: DisplayFields<Note> = useMemo(
     () => ({
@@ -237,407 +244,532 @@ export default function Library() {
 
   return (
     <Screen withNav className="screen-wide">
-      <div className="px-5 lg:flex lg:items-start lg:gap-9 lg:px-8">
-        {/* Bureau : les facettes restent visibles en permanence. On voit
-            l’effet d’un filtre sans ouvrir ni fermer de panneau. Le panneau
-            n’est monté qu’en bureau : une seule copie dans le DOM. */}
-        {desktop && (
-        <aside className="library-filters" aria-label="Filtres">
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="font-serif text-[18px] font-semibold">Filtres</h2>
-            {activeCount > 0 && (
+      <TopBar
+        trail={[
+          { label: "Einnote", to: "/" },
+          {
+            label: "Bibliothèque",
+            icon: <Books size={14} weight="duotone" className="text-muted" aria-hidden />,
+          },
+        ]}
+        right={
+          <button
+            type="button"
+            onClick={() => navigate("/new")}
+            className="notion-btn-primary"
+          >
+            <Plus size={14} weight="bold" aria-hidden />
+            Nouvelle
+          </button>
+        }
+      />
+
+      <div className="mx-auto flex w-full max-w-[1160px] flex-1 items-start gap-8 px-4 py-6 sm:px-8 lg:py-9">
+        <div className="min-w-0 flex-1">
+          <header className="mb-5">
+            <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-card bg-surface-2 text-accent">
+              <Books size={28} weight="duotone" aria-hidden />
+            </div>
+            <h1 className="notion-h1">Bibliothèque</h1>
+            <p className="mt-1 text-[13.5px] text-muted" data-testid="library-count">
+              {constrained
+                ? `${filtered.length} sur ${live.length} note${live.length > 1 ? "s" : ""}`
+                : `${live.length} note${live.length > 1 ? "s" : ""}`}
+            </p>
+          </header>
+
+          {due > 0 ? (
+            <section
+              aria-label="Révisions du jour"
+              className="notion-callout mb-5 justify-between"
+            >
+              <div className="min-w-0">
+                <div className="text-[14.5px] font-semibold">
+                  {due} carte{due > 1 ? "s" : ""} à revoir
+                </div>
+                <div className="mt-0.5 text-[13px] text-muted">
+                  Environ {estimateMinutes(due)} minutes aujourd’hui
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate("/review")}
+                className="notion-btn-primary shrink-0"
+              >
+                Commencer
+              </button>
+            </section>
+          ) : (
+            <section
+              aria-label="Révisions du jour"
+              className="notion-callout mb-5 justify-between"
+            >
+              <div>
+                <div className="text-[14.5px] font-semibold">Tout est à jour</div>
+                <div className="mt-0.5 text-[13px] text-muted">
+                  Vos prochaines cartes reviennent bientôt.
+                </div>
+              </div>
+              <ArrowRight size={17} className="shrink-0 text-muted" aria-hidden="true" />
+            </section>
+          )}
+
+          <div className="mb-4 empty:hidden">
+            <ReviewReminder />
+            <BackupReminder compact refreshKey={notes.length + zettel.length} />
+          </div>
+
+          {/* Périmètre : tous les projets ou un seul */}
+          {projects.length > 1 && (
+            <div
+              className="mb-3 flex flex-wrap items-center gap-1.5"
+              role="group"
+              aria-label="Projet"
+            >
+              <button
+                type="button"
+                onClick={() => setActiveProject(null)}
+                aria-pressed={activeProjectId === null}
+                className={cn(
+                  "notion-btn text-[12.5px]",
+                  activeProjectId === null && "border-accent bg-accent-soft text-accent-ink",
+                )}
+              >
+                Tous les projets
+              </button>
+              {projects.map((project) => (
+                <button
+                  key={project.id}
+                  type="button"
+                  onClick={() => setActiveProject(project.id)}
+                  aria-pressed={activeProjectId === project.id}
+                  className={cn(
+                    "notion-btn text-[12.5px]",
+                    activeProjectId === project.id &&
+                      "border-accent bg-accent-soft text-accent-ink",
+                  )}
+                >
+                  {project.name}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setProjectsOpen(true)}
+                aria-label="Gérer les projets"
+                className="notion-btn text-[12.5px] text-accent"
+              >
+                + Projet
+              </button>
+              <ProjectsSheet open={projectsOpen} onClose={() => setProjectsOpen(false)} />
+            </div>
+          )}
+
+          {/* Barre de recherche Notion + onglets de vue */}
+          <div className="mb-3 flex flex-col gap-2.5">
+            <div className="relative">
+              <MagnifyingGlass
+                size={16}
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+              />
+              <input
+                ref={searchRef}
+                type="search"
+                value={filters.query}
+                onChange={(event) =>
+                  setFilters((current) => ({ ...current, query: event.target.value }))
+                }
+                aria-label="Rechercher dans les notes"
+                placeholder="Rechercher dans les notes"
+                className="field h-9 pl-9 pr-9 text-[13.5px]"
+              />
+              {filters.query && (
+                <button
+                  type="button"
+                  aria-label="Effacer la recherche"
+                  onClick={() => setFilters((current) => ({ ...current, query: "" }))}
+                  className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-rect text-muted hover:bg-surface-2 hover:text-ink"
+                >
+                  <X size={14} weight="bold" />
+                </button>
+              )}
+            </div>
+
+            <div className="notion-views justify-between">
+              <div role="tablist" aria-label="Vue de la bibliothèque" className="flex items-center gap-1">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={display.view === "grid"}
+                  onClick={() => setDisplay({ view: "grid" })}
+                  className="notion-view-tab"
+                >
+                  <SquaresFour size={15} weight={display.view === "grid" ? "fill" : "regular"} aria-hidden />
+                  Galerie
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={display.view === "table"}
+                  onClick={() => setDisplay({ view: "table" })}
+                  className="notion-view-tab"
+                >
+                  <Table size={15} weight={display.view === "table" ? "fill" : "regular"} aria-hidden />
+                  Tableau
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={display.view === "list"}
+                  onClick={() => setDisplay({ view: "list" })}
+                  className="notion-view-tab"
+                >
+                  <ListBullets size={15} weight={display.view === "list" ? "fill" : "regular"} aria-hidden />
+                  Liste
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1.5 pb-1">
+                {!desktop && (
+                  <button
+                    type="button"
+                    onClick={() => setSheetOpen(true)}
+                    data-active={activeCount > 0}
+                    aria-haspopup="dialog"
+                    className={cn(
+                      "notion-btn text-[12.5px]",
+                      activeCount > 0 && "border-accent bg-accent-soft text-accent-ink",
+                    )}
+                  >
+                    <Faders size={14} weight="bold" aria-hidden="true" />
+                    Filtres
+                    {activeCount > 0 && (
+                      <span className="ml-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10.5px] font-bold leading-none text-on-accent">
+                        {activeCount}
+                      </span>
+                    )}
+                  </button>
+                )}
+                <DisplayMenu
+                  surface="library"
+                  views={[
+                    { value: "grid", label: "Grille", hint: "Vignettes côte à côte" },
+                    { value: "table", label: "Tableau", hint: "Base de données" },
+                    { value: "list", label: "Liste", hint: "Une ligne par note" },
+                  ]}
+                  columns={{
+                    min: 1,
+                    max: 4,
+                    fallback: 2,
+                    autoHint: "Automatique : 2 sur téléphone, 3 en bureau.",
+                  }}
+                  groupOptions={[
+                    { value: "project", label: "Projet" },
+                    { value: "method", label: "Méthode" },
+                    { value: "status", label: "Statut" },
+                    { value: "collection", label: "Collection" },
+                    { value: "due", label: "Cartes à revoir" },
+                    { value: "questions", label: "Nombre de questions" },
+                  ]}
+                  sortOptions={[
+                    { value: "updated", label: "Modifié récemment" },
+                    { value: "created", label: "Date de création" },
+                    { value: "title", label: "Titre A → Z" },
+                    { value: "due", label: "Cartes à revoir" },
+                    { value: "nextDue", label: "Prochaine échéance" },
+                    { value: "questions", label: "Nombre de questions" },
+                    { value: "method", label: "Méthode" },
+                    { value: "collection", label: "Collection" },
+                  ]}
+                />
+              </div>
+            </div>
+          </div>
+
+          {chips.length > 0 && (
+            <div className="mb-3 flex flex-wrap items-center gap-1.5">
+              {chips.map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  aria-label={`Retirer le filtre ${chip.label}`}
+                  onClick={() => setFilters((current) => chip.clear(current))}
+                  className="notion-tag border border-accent/40 bg-accent-soft text-accent-ink hover:opacity-85"
+                >
+                  {chip.label}
+                  <X size={11} weight="bold" aria-hidden="true" />
+                </button>
+              ))}
               <button
                 type="button"
                 onClick={resetFilters}
-                className="text-[12.5px] font-semibold text-accent hover:underline"
+                className="px-2 py-1 text-[12px] font-medium text-muted underline-offset-2 hover:text-ink hover:underline"
               >
-                Effacer
+                Tout effacer
               </button>
-            )}
-          </div>
-          <p className="mb-4 mt-1 text-[12.5px] text-muted">
-            {constrained
-              ? `${filtered.length} sur ${live.length} note${live.length > 1 ? "s" : ""}`
-              : `${live.length} note${live.length > 1 ? "s" : ""}`}
-          </p>
-          <FilterPanel
-            source={source}
-            filters={filters}
-            onChange={setFilters}
-          />
-        </aside>
-        )}
-
-        <div className="min-w-0 flex-1">
-        <header className="pb-3 pt-7 lg:pt-10">
-          <h1 className="font-serif text-[30px] font-semibold leading-tight">
-            Bibliothèque
-          </h1>
-          <p className="mt-1 text-[14px] text-muted" data-testid="library-count">
-            {constrained
-              ? `${filtered.length} sur ${live.length} note${live.length > 1 ? "s" : ""}`
-              : `${live.length} note${live.length > 1 ? "s" : ""}`}
-          </p>
-        </header>
-
-        {/* Périmètre : tous les projets ou un seul */}
-        {projects.length > 1 && (
-          <div
-            className="-mx-5 mb-3 flex gap-2 overflow-x-auto px-5 pb-1 lg:mx-0 lg:px-0"
-            role="group"
-            aria-label="Projet"
-          >
-            <button
-              type="button"
-              onClick={() => setActiveProject(null)}
-              aria-pressed={activeProjectId === null}
-              className={cn("pill h-9 shrink-0", activeProjectId === null && "pill-accent")}
-            >
-              Tous les projets
-            </button>
-            {projects.map((project) => (
-              <button
-                key={project.id}
-                type="button"
-                onClick={() => setActiveProject(project.id)}
-                aria-pressed={activeProjectId === project.id}
-                className={cn(
-                  "pill h-9 shrink-0",
-                  activeProjectId === project.id && "pill-accent",
-                )}
-              >
-                {project.name}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => setProjectsOpen(true)}
-              aria-label="Gérer les projets"
-              className="pill h-9 shrink-0 text-accent"
-            >
-              + Projet
-            </button>
-          </div>
-        )}
-
-        <div className="relative">
-          <MagnifyingGlass
-            size={20}
-            aria-hidden="true"
-            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted"
-          />
-          <input
-            ref={searchRef}
-            type="search"
-            value={filters.query}
-            onChange={(event) =>
-              setFilters((current) => ({ ...current, query: event.target.value }))
-            }
-            aria-label="Rechercher dans les notes"
-            placeholder="Rechercher dans les notes"
-            className="field h-12 pl-11 pr-11"
-          />
-          {filters.query && (
-            <button
-              type="button"
-              aria-label="Effacer la recherche"
-              onClick={() => setFilters((current) => ({ ...current, query: "" }))}
-              className="icon-btn absolute right-1.5 top-1/2 h-9 w-9 -translate-y-1/2"
-            >
-              <X size={16} weight="bold" />
-            </button>
-          )}
-        </div>
-
-        {/* Filtres : un seul bouton qui révèle tout, l’état reste visible */}
-        <div className="mt-3 flex items-center gap-2">
-          {!desktop && (
-            <button
-              type="button"
-              onClick={() => setSheetOpen(true)}
-              data-active={activeCount > 0}
-              aria-haspopup="dialog"
-              className="pill h-10 shrink-0 pl-3"
-            >
-              <Faders size={16} weight="bold" aria-hidden="true" />
-              Filtres
-              {activeCount > 0 && (
-                <span className="ml-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11.5px] font-bold leading-none text-on-accent">
-                  {activeCount}
-                </span>
-              )}
-            </button>
-          )}
-          <div className="min-w-0 flex-1">
-            <DisplayMenu
-              surface="library"
-              columns={{
-                min: 1,
-                max: 4,
-                fallback: 2,
-                autoHint: "Automatique : 2 sur téléphone, 3 en bureau.",
-              }}
-              groupOptions={[
-                { value: "project", label: "Projet" },
-                { value: "method", label: "Méthode" },
-                { value: "status", label: "Statut" },
-                { value: "collection", label: "Collection" },
-                { value: "due", label: "Cartes à revoir" },
-                { value: "questions", label: "Nombre de questions" },
-              ]}
-              sortOptions={[
-                { value: "updated", label: "Modifié récemment" },
-                { value: "created", label: "Date de création" },
-                { value: "title", label: "Titre A → Z" },
-                { value: "due", label: "Cartes à revoir" },
-                { value: "nextDue", label: "Prochaine échéance" },
-                { value: "questions", label: "Nombre de questions" },
-                { value: "method", label: "Méthode" },
-                { value: "collection", label: "Collection" },
-              ]}
-            />
-          </div>
-        </div>
-
-        {chips.length > 0 && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            {chips.map((chip) => (
-              <button
-                key={chip.key}
-                type="button"
-                aria-label={`Retirer le filtre ${chip.label}`}
-                onClick={() => setFilters((current) => chip.clear(current))}
-                className="flex h-8 items-center gap-1 rounded-full border border-accent bg-accent-soft pl-3 pr-2 text-[12.5px] font-medium text-accent-ink"
-              >
-                {chip.label}
-                <X size={12} weight="bold" aria-hidden="true" />
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="h-8 rounded-full px-2 text-[12.5px] font-semibold text-muted underline-offset-2 hover:underline"
-            >
-              Tout effacer
-            </button>
-          </div>
-        )}
-
-        {due > 0 ? (
-          <section
-            aria-label="Révisions du jour"
-            className="mt-4 flex items-center justify-between gap-3 rounded-card bg-accent-soft p-4"
-          >
-            <div className="min-w-0">
-              <div className="text-[16px] font-semibold">
-                {due} carte{due > 1 ? "s" : ""} à revoir
-              </div>
-              <div className="mt-0.5 text-[14px] text-accent-ink">
-                Environ {estimateMinutes(due)} minutes aujourd’hui
-              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => navigate("/review")}
-              className="h-11 shrink-0 rounded-rect bg-accent px-4 text-[15px] font-semibold text-on-accent active:opacity-90"
-            >
-              Commencer
-            </button>
-          </section>
-        ) : (
-          <section
-            aria-label="Révisions du jour"
-            className="mt-4 flex items-center justify-between gap-3 rounded-card border border-line bg-surface p-4"
-          >
-            <div>
-              <div className="text-[16px] font-semibold">Tout est à jour</div>
-              <div className="mt-0.5 text-[14px] text-muted">
-                Vos prochaines cartes reviennent bientôt.
-              </div>
-            </div>
-            <ArrowRight size={20} className="text-muted" aria-hidden="true" />
-          </section>
-        )}
+          )}
 
-        <div className="mt-3 empty:hidden">
-          <ReviewReminder />
-          <BackupReminder compact refreshKey={notes.length + zettel.length} />
-        </div>
-
-        {display.view === "list" && desktop && filtered.length > 0 && (
-          <div
-            aria-hidden="true"
-            className="mt-5 grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(0,0.9fr)_auto] gap-4 border-b border-line px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted"
-          >
-            <span>Note</span>
-            <span>Méthode · collection</span>
-            <span>Révision</span>
-            <span className="pr-1 text-right">Ouvrir</span>
-          </div>
-        )}
-
-        {sections.map((section) => {
-          const columns = columnsFor(display, {
-            fallback: desktop ? 3 : 2,
-            min: 1,
-            max: 4,
-          });
-          return (
-            <section key={section.key} className="mt-4" aria-label={section.label || undefined}>
-              {section.label && (
-                <h2 className="mb-2 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wide text-muted">
-                  {section.label}
-                  <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-muted">
-                    {section.items.length}
-                  </span>
-                </h2>
-              )}
-              <ul
-                className={cn(
-                  display.view === "grid"
-                    ? "grid items-stretch gap-2.5 pb-4 lg:gap-3"
-                    : "flex flex-col gap-2 pb-4",
+          {sections.map((section) => {
+            const columns = columnsFor(display, {
+              fallback: desktop ? 3 : 2,
+              min: 1,
+              max: 4,
+            });
+            return (
+              <section key={section.key} className="mt-4" aria-label={section.label || undefined}>
+                {section.label && (
+                  <h2 className="mb-2 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wide text-muted">
+                    {section.label}
+                    <span className="notion-tag text-[11px] tabular-nums" data-tone="muted">
+                      {section.items.length}
+                    </span>
+                  </h2>
                 )}
-                style={
-                  display.view === "grid" ? gridStyle(columns) : undefined
-                }
-              >
-                {section.items.map((note) => {
-                  const Icon = METHODS[note.method].icon;
-                  const stats = statsById.get(note.id);
-                  return (
-                    <li key={note.id} className="group/peek relative h-full">
-                      <button
-                        type="button"
-                        onClick={() => openNote(note)}
-                        aria-label={`Ouvrir « ${note.title} »`}
-                        className={cn(
-                          "group w-full overflow-hidden rounded-card border border-line bg-surface text-left transition-colors",
-                          "hover:border-line-strong active:bg-surface-2",
-                          display.view === "grid"
-                            ? "flex h-full flex-col lg:hover:shadow-float"
-                            : "flex items-center gap-3 p-3",
-                          display.view === "list" &&
-                            "lg:grid lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(0,0.9fr)_auto] lg:gap-4",
-                        )}
-                      >
-                        {display.view === "list" ? (
-                          <>
-                            <span className="tile h-9 w-9 shrink-0" aria-hidden>
-                              <Icon size={18} weight="duotone" className="text-accent" />
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate font-serif text-[15px] font-semibold">
-                                {note.title}
-                              </span>
-                              <span className="mt-0.5 block truncate text-[12.5px] text-muted lg:hidden">
-                                {METHODS[note.method].label} · {note.collection}
-                              </span>
-                            </span>
-                            <span className="hidden min-w-0 lg:block">
-                              <span className="block truncate text-[13px] text-muted">
-                                {METHODS[note.method].label} · {note.collection}
-                              </span>
-                            </span>
-                            <span className="hidden shrink-0 text-right text-[11.5px] text-muted sm:block lg:text-left">
-                              {detail(note)}
-                            </span>
-                            <CaretRight
-                              size={14}
-                              className="shrink-0 text-muted lg:justify-self-end"
-                              aria-hidden
-                            />
-                          </>
-                        ) : (
-                          <>
-                            <span className="flex items-center gap-1.5 border-b border-line px-3 py-2">
-                              <Icon
-                                size={16}
-                                weight="duotone"
-                                aria-hidden
-                                className="shrink-0 text-accent"
-                              />
-                              <span className="truncate text-[11.5px] font-semibold text-accent-ink">
-                                {METHODS[note.method].label}
-                              </span>
-                              <CaretRight
-                                size={13}
-                                aria-hidden
-                                className="ml-auto shrink-0 text-muted transition-transform group-hover:translate-x-0.5"
-                              />
-                            </span>
 
-                            <span className="flex flex-1 flex-col gap-1 px-3 pb-2.5 pt-2.5">
-                              <span className="line-clamp-2 font-serif text-[15px] font-semibold leading-[21px] lg:text-[17px] lg:leading-[23px]">
-                                {note.title}
-                              </span>
-                              <span className="line-clamp-3 text-[12.5px] leading-[18px] text-muted lg:text-[13.5px] lg:leading-[20px]">
-                                {preview(note)}
-                              </span>
-                            </span>
-
-                            <span className="flex flex-col gap-1 px-3 pb-2.5">
-                              <span className="max-w-full truncate rounded-full bg-surface-2 px-2 py-0.5 pr-16 text-[11px] font-medium text-muted">
+                {display.view === "table" ? (
+                  <div className="overflow-x-auto pb-4">
+                    <table className="notion-tbl">
+                      <thead>
+                        <tr>
+                          <th>Nom</th>
+                          <th>Méthode</th>
+                          <th>Collection</th>
+                          <th>Révision</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {section.items.map((note) => {
+                          const stats = statsById.get(note.id);
+                          return (
+                            <tr key={note.id}>
+                              <td>
+                                <button
+                                  type="button"
+                                  onClick={() => openNote(note)}
+                                  aria-label={`Ouvrir « ${note.title} »`}
+                                  className="flex w-full items-center gap-2 text-left font-medium text-ink hover:underline"
+                                >
+                                  <NoteIconView icon={note.icon} method={note.method} size={15} />
+                                  <span className="truncate">{note.title}</span>
+                                </button>
+                              </td>
+                              <td>
+                                <span
+                                  className="notion-tag"
+                                  data-tone={note.method === "cornell" ? "accent" : "muted"}
+                                >
+                                  {METHODS[note.method].label}
+                                </span>
+                              </td>
+                              <td className="text-muted">
                                 {note.collection || "Sans collection"}
-                              </span>
-                              <span
+                              </td>
+                              <td
                                 className={cn(
-                                  "truncate text-[11px]",
+                                  "text-[12.5px]",
                                   stats && stats.due > 0
                                     ? "font-semibold text-accent-ink"
                                     : "text-muted",
                                 )}
                               >
                                 {detail(note)}
-                              </span>
-                            </span>
-                          </>
-                        )}
-                      </button>
-                      {/* Aperçu sans quitter la grille : on voit le contenu
-                          rendu, pas seulement le titre et deux lignes. */}
-                      {display.view === "grid" && (
-                        <button
-                          type="button"
-                          onClick={() => setPeek(note)}
-                          aria-label={`Aperçu de « ${note.title} »`}
-                          className="absolute bottom-2 right-2 z-10 flex h-8 items-center gap-1 rounded-full border border-line bg-surface px-2.5 text-[11.5px] font-semibold text-ink shadow-float transition-opacity focus-visible:opacity-100 md:opacity-0 md:group-hover/peek:opacity-100"
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <ul
+                    className={cn(
+                      display.view === "grid"
+                        ? "notion-gal pb-4"
+                        : "notion-list pb-4",
+                    )}
+                    style={
+                      display.view === "grid" && display.columns !== "auto"
+                        ? gridStyle(columns)
+                        : undefined
+                    }
+                  >
+                    {section.items.map((note) => {
+                      const stats = statsById.get(note.id);
+                      return (
+                        <li
+                          key={note.id}
+                          className={cn(
+                            "group/peek relative",
+                            display.view === "grid" && "h-full",
+                          )}
                         >
-                          <Eye size={13} weight="duotone" aria-hidden />
-                          Aperçu
-                        </button>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          );
-        })}
+                          <button
+                            type="button"
+                            onClick={() => openNote(note)}
+                            aria-label={`Ouvrir « ${note.title} »`}
+                            className={cn(
+                              display.view === "grid"
+                                ? "notion-gal-card h-full w-full"
+                                : "notion-list-row",
+                            )}
+                          >
+                            {display.view === "list" ? (
+                              <>
+                                <NoteIconView icon={note.icon} method={note.method} size={16} />
+                                <span className="min-w-0 flex-1 truncate font-medium text-[14px] text-ink">
+                                  {note.title}
+                                </span>
+                                <span
+                                  className="notion-tag shrink-0"
+                                  data-tone={note.method === "cornell" ? "accent" : "muted"}
+                                >
+                                  {METHODS[note.method].label}
+                                </span>
+                                <span className="hidden truncate text-[12.5px] text-muted md:inline">
+                                  {note.collection}
+                                </span>
+                                <span
+                                  className={cn(
+                                    "hidden shrink-0 text-[12px] sm:inline",
+                                    stats && stats.due > 0
+                                      ? "font-semibold text-accent-ink"
+                                      : "text-muted",
+                                  )}
+                                >
+                                  {detail(note)}
+                                </span>
+                                <CaretRight
+                                  size={13}
+                                  className="shrink-0 text-muted"
+                                  aria-hidden
+                                />
+                              </>
+                            ) : (
+                              <>
+                                <span className="notion-gal-thumb block w-full">
+                                  <span className="line-clamp-4">{preview(note)}</span>
+                                </span>
 
-        {filtered.length === 0 && (
-          <EmptyState
-            icon={NotePencil}
-            title={constrained ? "Aucune note ne correspond" : "Aucune note ici"}
-            description={
-              constrained
-                ? "Élargissez un critère : méthode, collection, révision ou période."
-                : "Commencez une note : choisissez la méthode selon votre besoin."
-            }
-            action={
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() =>
-                  constrained ? setFilters(DEFAULT_FILTERS) : navigate("/new")
-                }
-              >
-                {constrained ? "Effacer les filtres" : "Nouvelle note"}
-              </button>
-            }
-          />
-        )}
+                                <span className="notion-gal-body">
+                                  <span className="flex items-start gap-2">
+                                    <span className="mt-0.5 shrink-0">
+                                      <NoteIconView
+                                        icon={note.icon}
+                                        method={note.method}
+                                        size={16}
+                                      />
+                                    </span>
+                                    <span className="line-clamp-2 font-serif text-[15px] font-semibold leading-[20px] text-ink">
+                                      {note.title}
+                                    </span>
+                                  </span>
+
+                                  <span className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
+                                    <span
+                                      className="notion-tag"
+                                      data-tone={note.method === "cornell" ? "accent" : "muted"}
+                                    >
+                                      {METHODS[note.method].label}
+                                    </span>
+                                    {note.collection && (
+                                      <span className="truncate text-[11.5px] text-muted">
+                                        {note.collection}
+                                      </span>
+                                    )}
+                                  </span>
+
+                                  <span
+                                    className={cn(
+                                      "truncate pr-16 text-[11.5px]",
+                                      stats && stats.due > 0
+                                        ? "font-semibold text-accent-ink"
+                                        : "text-muted",
+                                    )}
+                                  >
+                                    {detail(note)}
+                                  </span>
+                                </span>
+                              </>
+                            )}
+                          </button>
+
+                          {display.view === "grid" && (
+                            <button
+                              type="button"
+                              onClick={() => setPeek(note)}
+                              aria-label={`Aperçu de « ${note.title} »`}
+                              className="notion-btn absolute bottom-2.5 right-2.5 z-10 min-h-[28px] px-2 py-0.5 text-[11.5px] transition-opacity focus-visible:opacity-100 md:opacity-0 md:group-hover/peek:opacity-100"
+                            >
+                              <Eye size={13} weight="duotone" aria-hidden />
+                              Aperçu
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+            );
+          })}
+
+          {filtered.length === 0 && (
+            <EmptyState
+              icon={NotePencil}
+              title={constrained ? "Aucune note ne correspond" : "Aucune note ici"}
+              description={
+                constrained
+                  ? "Élargissez un critère : méthode, collection, révision ou période."
+                  : "Commencez une note : choisissez la méthode selon votre besoin."
+              }
+              action={
+                <button
+                  type="button"
+                  className="notion-btn-primary"
+                  onClick={() =>
+                    constrained ? setFilters(DEFAULT_FILTERS) : navigate("/new")
+                  }
+                >
+                  {constrained ? "Effacer les filtres" : "Nouvelle note"}
+                </button>
+              }
+            />
+          )}
         </div>
+
+        {/* Bureau : colonne de filtres latérale discrète style Notion */}
+        {desktop && (
+          <aside
+            className="library-filters border-l border-line pl-6"
+            aria-label="Filtres"
+          >
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="text-[13px] font-semibold uppercase tracking-wide text-muted">
+                Filtres
+              </h2>
+              {activeCount > 0 && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="text-[12px] font-semibold text-accent hover:underline"
+                >
+                  Effacer
+                </button>
+              )}
+            </div>
+            <p className="mb-4 mt-1 text-[12px] text-muted">
+              {constrained
+                ? `${filtered.length} sur ${live.length} note${live.length > 1 ? "s" : ""}`
+                : `${live.length} note${live.length > 1 ? "s" : ""}`}
+            </p>
+            <FilterPanel
+              source={source}
+              filters={filters}
+              onChange={setFilters}
+            />
+          </aside>
+        )}
       </div>
 
       {!desktop && (
