@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Check, FolderPlus, Trash } from "@phosphor-icons/react";
+import {
+  ArrowRight,
+  Check,
+  FolderPlus,
+  Trash2,
+} from "lucide-react";
 import { Sheet } from "@/components/Layout";
 import { useProjects } from "@/lib/useProjects";
 import { useToast } from "@/stores/useToast";
@@ -143,7 +148,7 @@ export function ProjectsSheet({
                     }}
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-field text-muted hover:bg-surface-2"
                   >
-                    <Trash size={15} />
+                    <Trash2 size={15} />
                   </button>
                 </div>
               </div>
@@ -171,7 +176,7 @@ export function ProjectsSheet({
             disabled={!name.trim()}
             className="btn-primary h-11 shrink-0 px-4 text-[14px]"
           >
-            <FolderPlus size={18} weight="bold" />
+            <FolderPlus size={18} />
             Créer
           </button>
         </div>
@@ -186,7 +191,7 @@ export function ProjectsSheet({
           onClick={() => onClose()}
           className="mt-3 flex items-center gap-2 rounded-field border border-line px-3 py-2.5 text-[13px] font-medium text-accent"
         >
-          <ArrowRight size={15} weight="bold" aria-hidden />
+          <ArrowRight size={15} aria-hidden />
           Comprendre la structure (projets, vaults, notes)
         </Link>
       </div>

@@ -2,13 +2,12 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
-  CardsThree,
-  CheckCircle,
-  Cube,
+  Layers,
+  CircleCheck,
+  Box,
   Image as ImageIcon,
   Info,
-  Stack,
-} from "@phosphor-icons/react";
+} from "lucide-react";
 import { Screen } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { CardFan } from "@/components/ui/card-fan-carousel";
@@ -92,7 +91,7 @@ export default function CardStudio() {
 
       {cards.length === 0 && (
         <p className="mt-4 flex items-start gap-2 rounded-card border border-line bg-surface p-3 text-[13px] leading-[19px] text-muted">
-          <Info size={16} weight="duotone" className="mt-0.5 shrink-0" />
+          <Info size={16} className="mt-0.5 shrink-0" />
           Aucune fiche pour l’instant : le studio s’affichera dès la première
           fiche créée dans un vault.
         </p>
@@ -101,7 +100,7 @@ export default function CardStudio() {
       {/* ------------------------------------------------ 1 · éventail */}
       <Block
         index={1}
-        icon={CardsThree}
+        icon={Layers}
         title="Éventail 3D"
         hint="On choisit une fiche, on ne la lit pas encore. La carte du centre est lisible, les voisines annoncent — code et titre."
         action={
@@ -130,7 +129,7 @@ export default function CardStudio() {
       {/* ------------------------------------------------ 2 · relief */}
       <Block
         index={2}
-        icon={Cube}
+        icon={Box}
         title="Relief 3D"
         hint="Les cartes restent en grille mais s’inclinent sous le pointeur (bureau) ou pendant l’appui (téléphone). Sert à comparer trois fiches côte à côte."
         action={
@@ -189,7 +188,7 @@ export default function CardStudio() {
       {/* ------------------------------------------------ 4 · révision */}
       <Block
         index={4}
-        icon={Stack}
+        icon={Layers}
         title="Carte de révision"
         hint="Même inclinaison, appliquée à la carte qu’on retourne. Le retournement reste réel (deux faces, rotation 180°)."
         action={
@@ -198,7 +197,7 @@ export default function CardStudio() {
             onClick={() => navigate("/review/session?mode=all")}
             className="btn btn-primary h-10 px-3.5 text-[13.5px]"
           >
-            Ouvrir une révision <ArrowRight size={15} weight="bold" className="ml-1.5 inline" />
+            Ouvrir une révision <ArrowRight size={15} className="ml-1.5 inline" />
           </button>
         }
       >
@@ -218,7 +217,7 @@ export default function CardStudio() {
       </Block>
 
       <p className="mt-5 flex items-start gap-2 text-[12px] leading-[18px] text-muted">
-        <Info size={15} weight="duotone" className="mt-0.5 shrink-0" />
+        <Info size={15} className="mt-0.5 shrink-0" />
         Tous ces effets sont coupés si le mouvement est réduit dans les réglages
         (Accessibilité → mouvement) ou par la préférence système.
       </p>
@@ -238,7 +237,7 @@ function Block({
   children,
 }: {
   index: number;
-  icon: React.ComponentType<{ size?: number; weight?: "duotone" | "regular"; className?: string }>;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
   title: string;
   hint: string;
   badge?: string;
@@ -249,7 +248,7 @@ function Block({
     <section className="mt-4 rounded-big border border-line bg-surface p-4">
       <div className="flex items-start gap-2.5">
         <span className="tile flex h-9 w-9 shrink-0 items-center justify-center rounded-field bg-surface-2 text-accent">
-          <Icon size={18} weight="duotone" />
+          <Icon size={18} />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -295,7 +294,7 @@ function ApplyButton({
           : "border-line bg-bg hover:border-line-strong",
       )}
     >
-      {done ? <CheckCircle size={16} weight="fill" /> : <ArrowRight size={15} weight="bold" />}
+      {done ? <CircleCheck size={16} /> : <ArrowRight size={15} />}
       {label}
     </button>
   );

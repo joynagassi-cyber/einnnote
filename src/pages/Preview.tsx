@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Desktop, DeviceMobile, MonitorPlay } from "@phosphor-icons/react";
+import {
+  ArrowLeft,
+  Laptop,
+  Smartphone,
+  Presentation,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -53,12 +58,12 @@ export default function Preview() {
           to="/"
           className="flex h-9 items-center gap-1.5 rounded-lg px-2 text-[13.5px] font-semibold text-white/70 transition-colors hover:bg-white/10 hover:text-white"
         >
-          <ArrowLeft size={16} weight="bold" aria-hidden />
+          <ArrowLeft size={16} aria-hidden />
           Retour
         </Link>
         <div className="min-w-0 flex-1">
           <h1 className="flex items-center gap-2 text-[15px] font-semibold">
-            <MonitorPlay size={18} weight="duotone" aria-hidden />
+            <Presentation size={18} aria-hidden />
             Aperçu — la même application, deux tailles
           </h1>
           <p className="truncate text-[12.5px] text-white/50">
@@ -103,7 +108,7 @@ export default function Preview() {
       <main className="flex flex-col items-stretch gap-6 px-4 py-5 lg:flex-row lg:items-start lg:px-6">
         {view !== "desktop" && (
           <section className="flex flex-col items-center gap-2" aria-label="Aperçu mobile">
-            <FrameLabel icon={<DeviceMobile size={15} weight="duotone" />}>
+            <FrameLabel icon={<Smartphone size={15} />}>
               Mobile · {MOBILE.width} × {MOBILE.height}
             </FrameLabel>
             <div
@@ -135,7 +140,7 @@ export default function Preview() {
             )}
             aria-label="Aperçu bureau"
           >
-            <FrameLabel icon={<Desktop size={15} weight="duotone" />}>
+            <FrameLabel icon={<Laptop size={15} />}>
               Bureau · {DESKTOP.width} × {DESKTOP.height} · échelle{" "}
               {Math.round(desktopScale * 100)} %
             </FrameLabel>
@@ -174,7 +179,7 @@ function FrameLabel({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-white/50">
+    <div className="flex items-center gap-1.5 text-[12px] font-semibold text-white/50">
       {icon}
       {children}
     </div>

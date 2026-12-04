@@ -1,16 +1,16 @@
 import type { ComponentType } from "react";
 import {
-  Cards,
-  ListBullets,
-  Notebook,
-  SquaresFour,
-  TreeStructure,
-} from "@phosphor-icons/react";
+  BookOpen,
+  Brain,
+  ListTree,
+  Pencil,
+  Puzzle,
+} from "lucide-react";
 import type { Method } from "@/types";
 
-export type PhosphorIcon = ComponentType<{
+export type AppIcon = ComponentType<{
   size?: number | string;
-  weight?: "thin" | "light" | "regular" | "bold" | "fill" | "duotone";
+  strokeWidth?: number;
   className?: string;
   "aria-hidden"?: boolean;
 }>;
@@ -21,7 +21,7 @@ export interface MethodMeta {
   tagline: string;
   effort: 1 | 2 | 3 | 4;
   effortLabel: string;
-  icon: PhosphorIcon;
+  icon: AppIcon;
   recommended?: string;
 }
 
@@ -32,7 +32,7 @@ export const METHODS: Record<Method, MethodMeta> = {
     tagline: "Documentation structurée",
     effort: 1,
     effortLabel: "Effort faible",
-    icon: ListBullets,
+    icon: ListTree,
   },
   cornell: {
     id: "cornell",
@@ -40,7 +40,7 @@ export const METHODS: Record<Method, MethodMeta> = {
     tagline: "Conférences et manuels denses",
     effort: 2,
     effortLabel: "Effort moyen",
-    icon: Notebook,
+    icon: BookOpen,
     recommended: "Conseillé pour un cours",
   },
   mindmap: {
@@ -49,7 +49,7 @@ export const METHODS: Record<Method, MethodMeta> = {
     tagline: "Brainstorming et systèmes complexes",
     effort: 3,
     effortLabel: "Effort élevé",
-    icon: TreeStructure,
+    icon: Brain,
   },
   zettelkasten: {
     id: "zettelkasten",
@@ -57,7 +57,7 @@ export const METHODS: Record<Method, MethodMeta> = {
     tagline: "Thèse et recherche à long terme",
     effort: 4,
     effortLabel: "Effort très élevé",
-    icon: Cards,
+    icon: Puzzle,
   },
   whiteboard: {
     id: "whiteboard",
@@ -65,7 +65,7 @@ export const METHODS: Record<Method, MethodMeta> = {
     tagline: "Texte et planche, sur la même feuille",
     effort: 3,
     effortLabel: "Effort élevé",
-    icon: SquaresFour,
+    icon: Pencil,
     recommended: "Quand la pensée passe du texte au schéma",
   },
 };

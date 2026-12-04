@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
-  CloudSlash,
-  DownloadSimple,
-  Warning,
+  CloudOff,
+  Download,
+  AlertTriangle,
   X,
-} from "@phosphor-icons/react";
+} from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
 import {
   backupAgeDays,
@@ -79,7 +79,7 @@ export function StorageMeter({ usage }: { usage: StorageUsage | null }) {
       </ul>
       {usage.level !== "ok" && (
         <p className="mt-3 flex items-start gap-2 rounded-field bg-danger-soft p-2.5 text-[13px] leading-[19px] text-danger">
-          <Warning size={16} className="mt-0.5 shrink-0" aria-hidden />
+          <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden />
           {usage.level === "critical"
             ? "Le stockage est presque plein : une écriture peut échouer. Exportez une sauvegarde, puis videz la corbeille."
             : "Le stockage approche de sa limite. Une sauvegarde est conseillée dès maintenant."}
@@ -158,7 +158,7 @@ export function BackupReminder({
         )}
         aria-hidden
       >
-        {critical ? <CloudSlash size={20} /> : <DownloadSimple size={20} />}
+        {critical ? <CloudOff size={20} /> : <Download size={20} />}
       </span>
       <div className="min-w-0 flex-1">
         <div className="text-[14.5px] font-semibold">{message}</div>
@@ -172,7 +172,7 @@ export function BackupReminder({
         className="flex h-9 shrink-0 items-center gap-1 rounded-field bg-accent px-3 text-[13.5px] font-semibold text-on-accent"
       >
         Sauver
-        <ArrowRight size={14} weight="bold" aria-hidden />
+        <ArrowRight size={14} aria-hidden />
       </button>
       <button
         type="button"
@@ -180,7 +180,7 @@ export function BackupReminder({
         aria-label="Masquer le rappel de sauvegarde"
         className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-ink"
       >
-        <X size={15} weight="bold" aria-hidden />
+        <X size={15} aria-hidden />
       </button>
     </section>
   );

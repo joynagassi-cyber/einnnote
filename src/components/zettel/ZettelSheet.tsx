@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { CaretRight } from "@phosphor-icons/react";
+import {
+  ChevronRight,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ZettelCard } from "@/types";
 
@@ -75,7 +77,7 @@ export function ZettelSheet({
 
         {card.refs.length > 0 && (
           <div className="mt-4">
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+            <p className="mb-1.5 text-[11px] font-semibold text-muted">
               Renvois
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -90,7 +92,7 @@ export function ZettelSheet({
                   >
                     <span className="shrink-0 font-semibold text-accent">{ref}</span>
                     {target && <span className="truncate">{target.title}</span>}
-                    <CaretRight size={12} weight="bold" aria-hidden className="shrink-0" />
+                    <ChevronRight size={12} aria-hidden className="shrink-0" />
                   </button>
                 );
               })}

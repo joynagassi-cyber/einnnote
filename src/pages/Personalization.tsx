@@ -1,5 +1,9 @@
 import { useNavigate } from "react-router-dom";
-import { ArrowCounterClockwise, Check, Info } from "@phosphor-icons/react";
+import {
+  RotateCcw,
+  Check,
+  Info,
+} from "lucide-react";
 import { Screen } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { DEFAULT_PERSONALIZATION, useAppStore } from "@/stores/useAppStore";
@@ -58,7 +62,7 @@ export default function Personalization() {
             aria-label="Réinitialiser la présentation"
             className="notion-btn text-accent disabled:opacity-40"
           >
-            <ArrowCounterClockwise size={14} weight="bold" aria-hidden />
+            <RotateCcw size={14} aria-hidden />
             {dirty ? "Rétablir" : "Par défaut"}
           </button>
         }
@@ -110,7 +114,7 @@ export default function Personalization() {
         {/* ------------------------------------------------ l'aperçu */}
         <aside className="order-1 lg:order-2 lg:sticky lg:top-4">
           <div className="rounded-big border border-line bg-surface p-3">
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+            <p className="mb-2 text-[11px] font-semibold text-muted">
               Aperçu vivant
             </p>
             <div className="paper rounded-card border border-line bg-surface p-3.5" data-canvas={settings.canvas}>
@@ -135,7 +139,7 @@ export default function Personalization() {
               </div>
             </div>
             <p className="mt-2 flex items-start gap-1.5 text-[11.5px] leading-[16px] text-muted">
-              <Info size={13} weight="duotone" className="mt-0.5 shrink-0" aria-hidden />
+              <Info size={13} className="mt-0.5 shrink-0" aria-hidden />
               L’aperçu est un vrai composant de l’application, pas une image : il
               subit exactement les mêmes règles.
             </p>
@@ -207,7 +211,7 @@ function ChoiceRow({
                     style={{ background: option.swatch }}
                     aria-hidden
                   >
-                    {active && <Check size={15} weight="bold" className="text-accent" />}
+                    {active && <Check size={15} className="text-accent" />}
                   </span>
                   <span className="w-full truncate text-center">{option.label}</span>
                 </>

@@ -23,7 +23,7 @@ function InlineIconView({ node }: ReactNodeViewProps) {
       title={def.label}
       className="einnote-inline-icon"
     >
-      <Icon size={16} weight="duotone" />
+      <Icon size={16} strokeWidth={1.75} />
     </NodeViewWrapper>
   );
 }

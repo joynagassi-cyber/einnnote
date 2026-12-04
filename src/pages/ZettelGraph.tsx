@@ -18,13 +18,13 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import {
-  ArrowsOutSimple,
+  Maximize2,
   Crosshair,
-  Graph,
+  Waypoints,
   SlidersHorizontal,
-  Sparkle,
-  TreeStructure,
-} from "@phosphor-icons/react";
+  Sparkles,
+  GitFork,
+} from "lucide-react";
 import { AppBar, EmptyState, Screen, Sheet } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { GraphStyleGallery } from "@/components/GraphStyleGallery";
@@ -183,7 +183,7 @@ export default function ZettelGraph() {
       <Screen className="px-5">
         <AppBar back title="" />
         <EmptyState
-          icon={Graph}
+          icon={Waypoints}
           title="Vault introuvable"
           description="Ce vault n’existe plus."
         />
@@ -196,7 +196,7 @@ export default function ZettelGraph() {
       <Screen className="px-5">
         <AppBar back onBack={() => navigate(`/vault/${id}/fiches`)} title={`Vault · ${vault.name}`} />
         <EmptyState
-          icon={Graph}
+          icon={Waypoints}
           title="Pas encore de réseau"
           description="Les fiches d’un vault apparaissent ici dès la première carte créée."
           action={
@@ -230,7 +230,7 @@ export default function ZettelGraph() {
               aria-label="Styles de graphe"
               className="notion-btn text-accent"
             >
-              <Sparkle size={14} weight="fill" aria-hidden />
+              <Sparkles size={14} aria-hidden />
               {desktop && "Style"}
             </button>
             <button
@@ -248,7 +248,7 @@ export default function ZettelGraph() {
               aria-label="Choisir la fiche racine"
               className="notion-btn"
             >
-              <TreeStructure size={14} aria-hidden />
+              <GitFork size={14} aria-hidden />
               {desktop && "Racine"}
             </button>
           </div>
@@ -276,7 +276,7 @@ export default function ZettelGraph() {
               aria-pressed={!focusOnly}
               className="ml-auto inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-[12px] font-semibold text-ink"
             >
-              <ArrowsOutSimple size={13} aria-hidden />
+              <Maximize2 size={13} aria-hidden />
               {focusOnly ? "Tout" : "Autour"}
             </button>
           )}
@@ -645,7 +645,7 @@ function FicheNodeView({ data }: NodeProps<FicheNode>) {
         <span className="flex items-center gap-1.5">
           <span className="text-[11.5px] font-bold tracking-wide text-accent">{code}</span>
           {detached && (
-            <span className="rounded-full bg-surface-2 px-1.5 text-[9.5px] font-semibold uppercase tracking-wide text-muted">
+            <span className="rounded-full bg-surface-2 px-1.5 text-[9.5px] font-semibold text-muted">
               hors arbre
             </span>
           )}

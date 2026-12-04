@@ -2,14 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
-  CheckCircle,
-  ClockCounterClockwise,
+  CircleCheck,
+  Repeat,
   Eye,
-  FolderSimple,
-  Notepad,
-  Stack,
+  Folder,
+  NotebookPen,
+  Layers,
   X,
-} from "@phosphor-icons/react";
+} from "lucide-react";
 import { Screen } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { FlipCard } from "@/components/review/FlipCard";
@@ -209,7 +209,7 @@ export default function ReviewSession() {
               onClick={() => navigate("/review")}
               className="notion-btn min-h-[28px] px-2 text-muted"
             >
-              <X size={14} weight="bold" aria-hidden />
+              <X size={14} aria-hidden />
             </button>
           </div>
         }
@@ -231,10 +231,10 @@ export default function ReviewSession() {
         </div>
 
         <p className="mb-3 flex items-center gap-1.5 text-[12.5px] text-muted">
-          {target.kind === "project" && <FolderSimple size={14} weight="duotone" aria-hidden />}
-          {target.kind === "vault" && <Stack size={14} weight="duotone" aria-hidden />}
-          {target.kind === "note" && <Notepad size={14} weight="duotone" aria-hidden />}
-          {target.kind === "all" && <ClockCounterClockwise size={14} weight="duotone" aria-hidden />}
+          {target.kind === "project" && <Folder size={14} aria-hidden />}
+          {target.kind === "vault" && <Layers size={14} aria-hidden />}
+          {target.kind === "note" && <NotebookPen size={14} aria-hidden />}
+          {target.kind === "all" && <Repeat size={14} aria-hidden />}
           {title}
           {item.projectName && target.kind !== "project" ? ` · ${item.projectName}` : ""}
         </p>
@@ -294,7 +294,7 @@ export default function ReviewSession() {
 
                 <div className="flex items-center justify-between gap-2 text-[12px] text-muted">
                   <span className="flex items-center gap-1.5">
-                    <Eye size={14} weight="duotone" aria-hidden />
+                    <Eye size={14} aria-hidden />
                     Touchez la carte pour la retourner
                   </span>
                   <span className="hidden sm:inline">Espace</span>
@@ -304,7 +304,7 @@ export default function ReviewSession() {
             back={
               <div className="flex h-full min-h-0 flex-col">
                 <div className="flex items-center justify-between gap-2 border-b border-line px-5 py-3 sm:px-6">
-                  <span className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-muted">
+                  <span className="text-[11.5px] font-semibold text-muted">
                     {item.kind === "fiche" ? "La fiche" : "Ce que vous aviez écrit"}
                   </span>
                   <span className="truncate text-[12px] font-medium text-muted">
@@ -326,7 +326,7 @@ export default function ReviewSession() {
                       )}
                       {item.refs && item.refs.length > 0 && (
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-[11.5px] font-semibold uppercase tracking-wide text-muted">
+                          <span className="text-[11.5px] font-semibold text-muted">
                             Renvois
                           </span>
                           {item.refs.map((ref) => (
@@ -343,7 +343,7 @@ export default function ReviewSession() {
                   ) : (
                     note && (
                       <div className="mt-4">
-                        <p className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-[0.12em] text-muted">
+                        <p className="mb-1.5 text-[11.5px] font-semibold text-muted">
                           Aperçu de la note
                         </p>
                         <div className="rounded-card border border-line bg-bg px-3 py-2.5">
@@ -437,7 +437,7 @@ export default function ReviewSession() {
 
           {desktop && (
             <div className="mt-4 rounded-card border border-line bg-bg p-4">
-              <p className="text-[11.5px] font-semibold uppercase tracking-wider text-muted">
+              <p className="text-[11.5px] font-semibold text-muted">
                 Contexte
               </p>
               <p className="mt-1 font-serif text-[16px] font-semibold leading-snug">
@@ -505,7 +505,7 @@ function Summary({
     <Screen className="px-5">
       <div className="flex flex-1 flex-col items-center justify-center pb-16 text-center">
         <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-card bg-accent-soft text-accent">
-          <CheckCircle size={32} weight="duotone" />
+          <CircleCheck size={32} />
         </div>
         <h1 className="font-serif text-[26px] font-semibold">Séance terminée</h1>
         <p className="mt-2 max-w-[42ch] text-[15px] leading-[22px] text-muted">
@@ -543,7 +543,7 @@ function Summary({
           className="mt-1 flex h-11 items-center gap-1.5 text-[15px] font-medium text-accent"
         >
           Choisir une autre portée
-          <ArrowRight size={15} weight="bold" aria-hidden />
+          <ArrowRight size={15} aria-hidden />
         </button>
         <button
           type="button"

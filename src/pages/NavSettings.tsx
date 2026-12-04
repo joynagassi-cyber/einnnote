@@ -1,16 +1,16 @@
 import { useEffect } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import {
-  ArrowClockwise,
+  RotateCw,
   ArrowDown,
   ArrowUp,
   Check,
-  DeviceMobile,
+  Smartphone,
   Info,
   Monitor,
   Plus,
   X,
-} from "@phosphor-icons/react";
+} from "lucide-react";
 import { Screen } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { useRail } from "@/lib/useMediaQuery";
@@ -99,9 +99,9 @@ function MobileNavSettings() {
         <div className="mt-1 flex items-start gap-2.5">
         <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-field border border-line bg-surface text-accent">
           {surface === "mobile" ? (
-            <DeviceMobile size={18} weight="duotone" aria-hidden />
+            <Smartphone size={18} aria-hidden />
           ) : (
-            <Monitor size={18} weight="duotone" aria-hidden />
+            <Monitor size={18} aria-hidden />
           )}
         </span>
         <div className="min-w-0">
@@ -129,7 +129,7 @@ function MobileNavSettings() {
         {surface === "mobile" ? <MobilePreview items={items} /> : <DesktopPreview items={items} />}
 
         <p className="mt-2 flex items-start gap-1.5 text-[11.5px] leading-[17px] text-muted">
-          <Info size={13} weight="duotone" className="mt-0.5 shrink-0" aria-hidden />
+          <Info size={13} className="mt-0.5 shrink-0" aria-hidden />
           {surface === "mobile" ? (
             overflow.length > 0 ? (
               <>
@@ -167,7 +167,7 @@ function MobileNavSettings() {
             }}
             className="flex items-center gap-1 text-[12.5px] font-medium text-muted hover:text-ink"
           >
-            <ArrowClockwise size={14} weight="bold" aria-hidden />
+            <RotateCw size={14} aria-hidden />
             Rétablir
           </button>
         </div>
@@ -184,7 +184,7 @@ function MobileNavSettings() {
                 <span className="tabnum w-4 shrink-0 text-center text-[11.5px] font-bold text-muted">
                   {index + 1}
                 </span>
-                <Icon size={18} weight="duotone" className="shrink-0 text-accent" aria-hidden />
+                <Icon size={18} className="shrink-0 text-accent" aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14px] font-medium">{item.label}</span>
                   <span className="block truncate text-[11.5px] leading-[16px] text-muted">
@@ -199,7 +199,7 @@ function MobileNavSettings() {
                     onClick={() => move(surface, item.id, -1)}
                     className="flex h-8 w-8 items-center justify-center rounded-md border border-line bg-surface text-muted disabled:opacity-30"
                   >
-                    <ArrowUp size={13} weight="bold" />
+                    <ArrowUp size={13} />
                   </button>
                   <button
                     type="button"
@@ -208,7 +208,7 @@ function MobileNavSettings() {
                     onClick={() => move(surface, item.id, 1)}
                     className="flex h-8 w-8 items-center justify-center rounded-md border border-line bg-surface text-muted disabled:opacity-30"
                   >
-                    <ArrowDown size={13} weight="bold" />
+                    <ArrowDown size={13} />
                   </button>
                   {picker && (
                     <button
@@ -218,7 +218,7 @@ function MobileNavSettings() {
                       onClick={() => toggle(surface, item.id)}
                       className="flex h-8 w-8 items-center justify-center rounded-md border border-line bg-surface text-muted disabled:opacity-30"
                     >
-                      <X size={13} weight="bold" />
+                      <X size={13} />
                     </button>
                   )}
                 </span>
@@ -259,7 +259,7 @@ function MobileNavSettings() {
                   key={item.id}
                   className="flex items-center gap-2 rounded-field border border-dashed border-line-strong px-2.5 py-2"
                 >
-                  <Icon size={18} weight="duotone" className="shrink-0 text-muted" aria-hidden />
+                  <Icon size={18} className="shrink-0 text-muted" aria-hidden />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] text-muted">{item.label}</span>
                     <span className="block truncate text-[11.5px] leading-[16px] text-muted">
@@ -272,7 +272,7 @@ function MobileNavSettings() {
                     aria-label={`Afficher ${item.label}`}
                     className="flex h-8 shrink-0 items-center gap-1 rounded-md border border-line bg-bg px-2 text-[12.5px] font-medium"
                   >
-                    <Plus size={13} weight="bold" aria-hidden />
+                    <Plus size={13} aria-hidden />
                     Afficher
                   </button>
                 </li>
@@ -283,7 +283,7 @@ function MobileNavSettings() {
       )}
 
       <p className="mt-4 flex items-start gap-2 rounded-card bg-surface-2 px-3 py-2.5 text-[12px] leading-[18px] text-muted">
-        <Check size={14} weight="bold" className="mt-0.5 shrink-0 text-accent" aria-hidden />
+        <Check size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden />
         L’ordre se règle ici, et sur bureau aussi depuis le rail : bouton « Ordre », puis
         touchez la page à déplacer et celle devant laquelle la poser. Les deux gestes
         écrivent la même préférence.
@@ -329,13 +329,13 @@ function PreviewItem({
   icon: Icon,
   label,
 }: {
-  icon?: React.ComponentType<{ size?: number; weight?: "regular" | "fill"; className?: string }>;
+  icon?: React.ComponentType<{ size?: number; className?: string }>;
   label: string;
 }) {
   return (
     <span className="flex min-w-0 flex-1 flex-col items-center gap-0.5 py-1 text-muted">
       {Icon ? (
-        <Icon size={19} weight="regular" className="text-accent" />
+        <Icon size={19} className="text-accent" />
       ) : (
         <span className="text-[17px] leading-[19px] font-bold">···</span>
       )}
@@ -368,7 +368,7 @@ function DesktopPreview({ items }: { items: ReturnType<typeof useNavStore.getSta
                 key={item.id}
                 className="flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[11.5px] text-ink"
               >
-                <Icon size={13} weight="regular" className="shrink-0 text-muted" aria-hidden />
+                <Icon size={13} className="shrink-0 text-muted" aria-hidden />
                 <span className="truncate">{item.label}</span>
               </li>
             );

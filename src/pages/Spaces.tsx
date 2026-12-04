@@ -3,15 +3,15 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   FolderPlus,
-  FolderSimple,
-  Graph,
-  MagnifyingGlass,
-  NotePencil,
-  PencilSimple,
-  SquaresFour,
-  Stack,
+  Folder,
+  Waypoints,
+  Search,
+  SquarePen,
+  Pencil,
+  LayoutGrid,
+  Layers,
   X,
-} from "@phosphor-icons/react";
+} from "lucide-react";
 import { EmptyState, Screen } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { Hint } from "@/components/Hint";
@@ -139,7 +139,7 @@ export default function Spaces() {
           { label: "Einnote", to: "/" },
           {
             label: "Espaces",
-            icon: <SquaresFour size={14} weight="duotone" className="text-muted" aria-hidden />,
+            icon: <LayoutGrid size={14} className="text-muted" aria-hidden />,
           },
         ]}
         right={
@@ -148,7 +148,7 @@ export default function Spaces() {
             onClick={() => setSheetOpen(true)}
             className="notion-btn-primary"
           >
-            <FolderPlus size={14} weight="bold" aria-hidden />
+            <FolderPlus size={14} aria-hidden />
             Nouvel espace
           </button>
         }
@@ -158,7 +158,7 @@ export default function Spaces() {
         <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-card bg-surface-2 text-accent">
-              <SquaresFour size={26} weight="duotone" aria-hidden />
+              <LayoutGrid size={26} aria-hidden />
             </div>
             <h1 className="notion-h1">Espaces</h1>
           </div>
@@ -183,12 +183,12 @@ export default function Spaces() {
 
         {rows.length === 0 ? (
           <EmptyState
-            icon={SquaresFour}
+            icon={LayoutGrid}
             title="Aucun projet"
             description="Créez un projet : il délimite un travail, puis se découpe en vaults."
             action={
               <button type="button" className="notion-btn-primary" onClick={() => setSheetOpen(true)}>
-                <FolderPlus size={15} weight="bold" /> Créer un projet
+                <FolderPlus size={15} /> Créer un projet
               </button>
             }
           />
@@ -196,7 +196,7 @@ export default function Spaces() {
           <>
             <div className="mb-3 flex flex-wrap items-center gap-2" role="search">
               <div className="relative min-w-0 flex-1 sm:max-w-[260px]">
-                <MagnifyingGlass
+                <Search
                   size={15}
                   aria-hidden
                   className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
@@ -216,7 +216,7 @@ export default function Spaces() {
                     aria-label="Effacer la recherche"
                     className="absolute right-1 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-rect text-muted hover:bg-surface-2 hover:text-ink"
                   >
-                    <X size={13} weight="bold" />
+                    <X size={13} />
                   </button>
                 )}
               </div>
@@ -301,7 +301,7 @@ export default function Spaces() {
                             aria-label={`Ouvrir le projet ${row.project.name}`}
                             className="flex w-full items-center gap-2.5 text-left"
                           >
-                            <FolderSimple size={17} weight="duotone" className="shrink-0 text-accent" aria-hidden />
+                            <Folder size={17} className="shrink-0 text-accent" aria-hidden />
                             <span className="min-w-0">
                               <span className="block truncate font-medium text-ink hover:underline">
                                 {row.project.name}
@@ -343,7 +343,7 @@ export default function Spaces() {
                               aria-label={`Graphe du projet ${row.project.name}`}
                               className="notion-btn min-h-[28px] px-2 py-0.5 text-[12px] text-muted"
                             >
-                              <Graph size={14} weight="duotone" aria-hidden />
+                              <Waypoints size={14} aria-hidden />
                               Graphe
                             </button>
                             <button
@@ -352,7 +352,7 @@ export default function Spaces() {
                               aria-label={`Renommer le projet ${row.project.name}`}
                               className="notion-btn min-h-[28px] px-2 py-0.5 text-muted"
                             >
-                              <PencilSimple size={14} aria-hidden />
+                              <Pencil size={14} aria-hidden />
                             </button>
                           </div>
                         </td>

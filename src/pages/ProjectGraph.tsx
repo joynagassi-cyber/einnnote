@@ -12,7 +12,11 @@ import {
   type NodeProps,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { ArrowRight, Graph, Stack } from "@phosphor-icons/react";
+import {
+  ArrowRight,
+  Waypoints,
+  Layers,
+} from "lucide-react";
 import { AppBar, EmptyState, Screen } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { useContentStore } from "@/stores/useContentStore";
@@ -127,7 +131,7 @@ export default function ProjectGraph() {
       <Screen className="px-5">
         <AppBar back onBack={() => navigate("/spaces")} title="Graphe du projet" />
         <EmptyState
-          icon={Graph}
+          icon={Waypoints}
           title="Projet introuvable"
           description="Ce projet a peut-être été supprimé."
           action={
@@ -165,7 +169,7 @@ export default function ProjectGraph() {
 
         {model.nodes.length === 0 ? (
           <EmptyState
-            icon={Stack}
+            icon={Layers}
             title="Rien à relier"
             description="Ce projet n’a pas encore de vault, donc pas de fiches à relier."
             action={
@@ -202,7 +206,7 @@ export default function ProjectGraph() {
             </div>
 
             <aside className="rounded-card border border-line bg-surface p-3.5">
-              <h2 className="text-[11.5px] font-semibold uppercase tracking-wide text-muted">
+              <h2 className="text-[11.5px] font-semibold text-muted">
                 Vaults · {model.nodes.length}
               </h2>
               <ul className="notion-list mt-2">

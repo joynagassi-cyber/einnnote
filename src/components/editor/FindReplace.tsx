@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { CaretDown, CaretUp, MagnifyingGlass, X } from "@phosphor-icons/react";
+import {
+  ChevronDown,
+  ChevronUp,
+  Search,
+  X,
+} from "lucide-react";
 import type { EditorHost } from "@/lib/editor/host";
 import { findMatches, stepMatch } from "@/lib/editor/search";
 
@@ -91,7 +96,7 @@ export function FindReplace({
     <div className="find-bar" role="search" aria-label="Rechercher dans la note">
       <div className="flex min-w-[12rem] flex-1 items-center gap-0.5">
         <span className="flex h-9 w-8 shrink-0 items-center justify-center text-muted" aria-hidden>
-          <MagnifyingGlass size={17} />
+          <Search size={17} />
         </span>
 
         <input
@@ -131,7 +136,7 @@ export function FindReplace({
           disabled={!total}
           className="editor-tool h-8 w-8 disabled:opacity-40"
         >
-          <CaretUp size={15} weight="bold" />
+          <ChevronUp size={15} />
         </button>
         <button
           type="button"
@@ -140,7 +145,7 @@ export function FindReplace({
           disabled={!total}
           className="editor-tool h-8 w-8 disabled:opacity-40"
         >
-          <CaretDown size={15} weight="bold" />
+          <ChevronDown size={15} />
         </button>
       </div>
 
@@ -186,7 +191,7 @@ export function FindReplace({
           onClick={onClose}
           className="editor-tool h-8 w-8 shrink-0"
         >
-          <X size={15} weight="bold" />
+          <X size={15} />
         </button>
       </div>
     </div>

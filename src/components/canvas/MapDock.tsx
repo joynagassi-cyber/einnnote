@@ -1,15 +1,15 @@
 import { useState, type ReactNode } from "react";
 import {
-  CaretLeft,
-  CaretRight,
+  ChevronLeft,
+  ChevronRight,
   Circle,
   Diamond,
   Hexagon,
   Magnet,
   Palette,
-  Rectangle,
+  RectangleHorizontal,
   Square,
-} from "@phosphor-icons/react";
+} from "lucide-react";
 import type { EdgePaint, MindEdge, MindNode } from "@/types";
 import {
   ARROWS,
@@ -106,7 +106,7 @@ export function MapDock({
           open ? "bg-surface-2" : "bg-surface hover:text-accent",
         )}
       >
-        {open ? <CaretLeft size={14} weight="bold" /> : <CaretRight size={14} weight="bold" />}
+        {open ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
         <span className="text-[10px] font-bold leading-none">⋮</span>
       </button>
 
@@ -123,14 +123,14 @@ export function MapDock({
             bouton au même endroit pour le même geste obligerait à se demander
             lequel ferme quoi. */}
         <div className="flex items-center gap-2 border-b border-line px-3 py-2">
-          <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold uppercase tracking-[0.05em] text-muted">
+          <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-muted">
             {heading}
           </span>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3">
           {/* ------------------------------------------------- formes */}
-          <p className="px-1 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-muted">
+          <p className="px-1 pb-1 pt-2 text-[11px] font-semibold text-muted">
             {selected ? "Changer la forme" : "Poser une forme"}
           </p>
           <div className="grid grid-cols-6 gap-0.5">
@@ -138,7 +138,7 @@ export function MapDock({
               <Circle size={19} />
             </ToolTile>
             <ToolTile label="Rectangle" active={selected?.shape === "rect"} onClick={() => onShape("rect")}>
-              <Rectangle size={19} />
+              <RectangleHorizontal size={19} />
             </ToolTile>
             <ToolTile label="Carré" active={selected?.shape === "square"} onClick={() => onShape("square")}>
               <Square size={19} />
@@ -166,7 +166,7 @@ export function MapDock({
                 snap ? "text-accent" : "text-muted",
               )}
             >
-              <Magnet size={18} weight={snap ? "fill" : "regular"} aria-hidden />
+              <Magnet size={18} aria-hidden />
             </button>
             {onStyle && (
               <button
@@ -175,7 +175,7 @@ export function MapDock({
                 className="flex h-9 flex-1 items-center gap-1.5 rounded-rect px-2 text-[12.5px] font-semibold text-accent"
                 aria-label={`Style actuel : ${styleLabel ?? ""}`}
               >
-                <Palette size={16} weight="fill" aria-hidden />
+                <Palette size={16} aria-hidden />
                 Style
               </button>
             )}

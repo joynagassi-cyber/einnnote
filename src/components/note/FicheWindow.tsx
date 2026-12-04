@@ -1,6 +1,8 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { X } from "@phosphor-icons/react";
+import {
+  X,
+} from "lucide-react";
 
 /**
  * **Le panneau latéral de la fiche** (bureau ≥ 1024 px).
@@ -43,7 +45,7 @@ export function FicheWindow({
       className="fiche-panel"
     >
       <div className="flex items-center justify-between gap-2 pb-1">
-        <h2 className="text-[13px] font-semibold uppercase tracking-[0.13em] text-muted">
+        <h2 className="text-[13px] font-semibold text-muted">
           Fiche
         </h2>
         <button

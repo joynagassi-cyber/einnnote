@@ -95,7 +95,7 @@ describe("Einnote v2 — En-tête de note, icône, couverture & Synthèse Cornel
 
       await waitFor(() => {
         const note = useContentStore.getState().notes.find((n) => n.id === "n-plan");
-        expect(note?.icon).toEqual({ kind: "phosphor", value: "brain" });
+        expect(note?.icon).toEqual({ kind: "lucide", value: "brain" });
       });
 
       await user.click(await screen.findByRole("button", { name: "Ajouter une couverture" }));
@@ -155,7 +155,9 @@ describe("Einnote v2 — Panneau des questions inclusif & Mode test & Barre 3 ni
       const countBefore = useContentStore
         .getState()
         .questions.filter((q) => q.noteId === "n-contrats").length;
-      const deleteBtn = within(aside).getByRole("button", { name: "Supprimer Q1" });
+      const deleteBtn = within(aside).getByRole("button", {
+        name: "Supprimer la question 1",
+      });
       await user.click(deleteBtn);
 
       await waitFor(() => {
@@ -177,26 +179,101 @@ describe("Einnote v2 — Panneau des questions inclusif & Mode test & Barre 3 ni
           .questions.filter((q) => q.noteId === "n-contrats").length;
         expect(afterUndo).toBe(countBefore);
       });
+
+      // Navigation clavier dans le panneau : F2 ouvre l’édition, Échap rend le focus au bouton Questions
+      const firstRow = aside.querySelector<HTMLElement>("[data-q-row]")!;
+      expect(firstRow).toBeTruthy();
+      firstRow.focus();
+      await user.keyboard("{F2}");
+      expect(within(aside).getByLabelText("Modifier la question 1")).toBeTruthy();
+      await user.keyboard("{Escape}");
+      await waitFor(() => {
+        expect(document.activeElement).toBe(aside.querySelector("[data-q-row]"));
+      });
+      await user.keyboard("{Escape}");
+      await waitFor(() => {
+        expect(aside.getAttribute("data-open")).toBe("false");
+        expect(document.activeElement?.getAttribute("aria-controls")).toBe("questions-panel");
+      });
     });
   });
 
-  it("bascule le Mode test accessible et ouvre « Plus d’outils » avec 3 niveaux", async () => {
+  it("bascule le Mode test accessible (aria-hidden + inert + libellé « Réponse masquée ») et ouvre « Plus d’outils »", async () => {
     await withDesktop(async () => {
       const user = userEvent.setup();
+      // Ajoute un détail de niveau 3 à n-plan pour tester le masquage réel
+      useContentStore.setState((state) => ({
+        notes: state.notes.map((n) =>
+          n.id === "n-plan"
+            ? {
+                ...n,
+                blocks: [
+                  { id: "lvl1", html: "Niveau 1", kind: "p", bullet: true, indent: 0 },
+                  { id: "lvl2", html: "Niveau 2", kind: "p", bullet: true, indent: 1 },
+                  { id: "lvl3", html: "Détail secret niveau 3", kind: "p", bullet: true, indent: 2 },
+                ],
+              }
+            : n,
+        ),
+      }));
       open("/note/n-plan");
 
       const testBtn = await screen.findByRole("button", { name: /Mode test/ });
       await user.click(testBtn);
       expect(testBtn.getAttribute("aria-pressed")).toBe("true");
-      expect(
-        await screen.findByRole("button", { name: "Afficher la réponse" }),
-      ).toBeTruthy();
+      expect(testBtn.textContent).toContain("Mode test · activé");
+
+      await waitFor(() => {
+        const maskedNode = document.querySelector<HTMLElement>('[data-test-masked="true"]');
+        expect(maskedNode).toBeTruthy();
+        expect(maskedNode?.getAttribute("aria-hidden")).toBe("true");
+        expect(maskedNode?.inert).toBe(true);
+      });
+      expect(await screen.findByText("Réponse masquée")).toBeTruthy();
+      const revealBtns = await screen.findAllByRole("button", {
+        name: "Afficher la réponse",
+      });
+      expect(revealBtns.length).toBeGreaterThanOrEqual(1);
+      await user.click(revealBtns[revealBtns.length - 1]);
+      await waitFor(() => {
+        const maskedNode = document.querySelector<HTMLElement>('[data-test-masked="true"]');
+        expect(maskedNode?.getAttribute("aria-hidden")).toBeNull();
+        expect(maskedNode?.inert).toBe(false);
+      });
 
       const moreTools = await screen.findByRole("button", { name: "Plus d’outils" });
       await user.click(moreTools);
       expect(await screen.findByText("Essentiels — à chaque note")).toBeTruthy();
       expect(screen.getByText("Courants — selon le contenu")).toBeTruthy();
       expect(screen.getByText("Avancés — plus rarement")).toBeTruthy();
+      expect(screen.getByRole("button", { name: /Bloc de code/ })).toBeTruthy();
+      expect(screen.getByRole("button", { name: /Formule/ })).toBeTruthy();
+      expect(screen.getByRole("button", { name: /Note de bas de page/ })).toBeTruthy();
+      expect(screen.getByRole("button", { name: /Exporter la sélection/ })).toBeTruthy();
+    });
+  });
+
+  it("navigue au clavier dans la grille Emoji (role='grid') avec libellés français et replie TopBar (>3 niveaux)", async () => {
+    await withDesktop(async () => {
+      const user = userEvent.setup();
+      open("/note/n-superposition");
+
+      // TopBar avec 4 niveaux (Espaces > Ordinateur quantique > Superposition > Note) -> bouton « … »
+      const overflowBtn = await screen.findByRole("button", {
+        name: "Afficher les niveaux intermédiaires du fil d’Ariane",
+      });
+      await user.click(overflowBtn);
+      expect(await screen.findByRole("menu", { name: "Chemin parent" })).toBeTruthy();
+      await user.keyboard("{Escape}");
+
+      await user.click(await screen.findByRole("button", { name: "Ajouter une icône" }));
+      const grid = await screen.findByRole("grid", { name: "Catalogue d’emojis" });
+      const firstEmoji = within(grid).getByRole("button", { name: "Visage souriant" });
+      firstEmoji.focus();
+      await user.keyboard("{ArrowRight}");
+      expect((document.activeElement as HTMLElement)?.getAttribute("aria-label")).toBe(
+        "Visage souriant avec de grands yeux",
+      );
     });
   });
 });

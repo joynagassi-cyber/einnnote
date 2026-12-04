@@ -2,21 +2,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   BookOpen,
-  CaretRight,
-  ChatsCircle,
-  DownloadSimple,
+  ChevronsRight,
+  CreditCard,
+  Download,
   Eye,
-  EyeSlash,
-  IdentificationCard,
-  PencilSimple,
-} from "@phosphor-icons/react";
+  EyeOff,
+  MessageSquare,
+  Pencil,
+  PenLine,
+  Target,
+} from "lucide-react";
 import { AppBar, EmptyState, Screen, Sheet } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { NoteEditor, type NoteEditorHandle } from "@/components/editor/NoteEditor";
 import { Fiche } from "@/components/note/Fiche";
-import { MindCanvas } from "@/components/canvas/MindCanvas";
+import { WhiteboardCanvas } from "@/components/canvas/WhiteboardCanvas";
 import { FicheWindow } from "@/components/note/FicheWindow";
-import { NoteHeader } from "@/components/note/NoteHeader";
+import { NoteCoverBanner, NoteHeader } from "@/components/note/NoteHeader";
+import { NoteIconView } from "@/components/note/NoteIconView";
 import {
   QuestionsPanel,
   type QuestionEntry,
@@ -63,12 +66,6 @@ export default function Editor() {
   const allNotes = useContentStore((s) => s.notes);
   const createNote = useContentStore((s) => s.createNote);
   const allTags = useContentStore((s) => s.tags);
-  const allMaps = useContentStore((s) => s.mindmaps);
-  const boardMap = useMemo(
-    () =>
-      allMaps.find((m) => m.id === note?.mindmapId || m.noteId === note?.id),
-    [allMaps, note?.id, note?.mindmapId],
-  );
 
   const plainText = (blocks: Block[]) =>
     blocks.map((block) => block.html.replace(/<[^>]+>/g, " ")).join("\n");
@@ -111,6 +108,9 @@ export default function Editor() {
   const [liveStatus, setLiveStatus] = useState("");
   const [testMode, setTestMode] = useState(false);
   const [testRevealed, setTestRevealed] = useState(false);
+  const [testMaskCount, setTestMaskCount] = useState(0);
+  const lastAnnouncedQRef = useRef<string | null>(null);
+  const prevTestModeRef = useRef(false);
 
   const [boardMode, setBoardMode] = useState<"text" | "board" | "split">(
     desktop && wide ? "split" : "text",
@@ -157,6 +157,7 @@ export default function Editor() {
             passage: link?.passage ?? "",
             blockId: link?.blockId ?? "",
             status,
+            hasCard: Boolean(card),
             createdAt: q.createdAt,
           };
         })
@@ -227,7 +228,8 @@ export default function Editor() {
     el.scrollIntoView({ behavior: "smooth", block: "center" });
     el.classList.add("animate-mark-flash", "einnote-block-active");
     if (question) {
-      setLiveStatus(`Question Q${question.number} sélectionnée — passage mis en évidence.`);
+      lastAnnouncedQRef.current = question.id;
+      setLiveStatus(`Question ${question.number} : ${question.text}`);
     }
     window.setTimeout(() => el.classList.remove("animate-mark-flash"), 2600);
   }, []);
@@ -380,6 +382,19 @@ export default function Editor() {
     toast(`Sections « ${template.name} » ajoutées`, "accent");
   };
 
+  useEffect(() => {
+    if (testMode && !prevTestModeRef.current) {
+      setLiveStatus(
+        testMaskCount > 0
+          ? `Mode test activé, ${testMaskCount} ${testMaskCount > 1 ? "réponses masquées" : "réponse masquée"}.`
+          : "Mode test activé, aucune réponse de niveau 3 à masquer.",
+      );
+    } else if (!testMode && prevTestModeRef.current) {
+      setLiveStatus("Mode test désactivé.");
+    }
+    prevTestModeRef.current = testMode;
+  }, [testMode, testMaskCount]);
+
   /* Ctrl/⌘ . — la fiche */
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -494,12 +509,10 @@ export default function Editor() {
 
   const isBoard = note.method === "whiteboard";
   const showText = !isBoard || boardMode !== "board";
-  const showBoard = isBoard && boardMode !== "text" && Boolean(boardMap);
+  const showBoard = isBoard && boardMode !== "text";
   const showQuestions = !(showBoard && boardMode === "split");
   const supportsTestMode = note.method === "outline" || note.method === "cornell";
-  const summaryWords = (note.summary ?? "").trim()
-    ? (note.summary ?? "").trim().split(/\s+/).length
-    : 0;
+  const answeredCount = questions.filter((q) => q.status === "answered").length;
 
   const boardToggle = isBoard ? (
     <span
@@ -537,93 +550,99 @@ export default function Editor() {
       aria-label={reading ? "Revenir à l’écriture" : "Passer en lecture"}
       aria-pressed={reading}
       title={reading ? "Revenir à l’écriture" : "Présenter sans distraction"}
-      className="notion-btn"
+      className="notion-btn h-7 min-h-0 px-2 sm:px-2.5 text-[12.5px]"
     >
       {reading ? (
-        <PencilSimple size={14} weight="duotone" aria-hidden />
+        <Pencil size={14} aria-hidden />
       ) : (
-        <BookOpen size={14} weight="duotone" aria-hidden />
+        <BookOpen size={14} aria-hidden />
       )}
       {desktop && (reading ? "Écrire" : "Présenter")}
     </button>
   );
 
   const noteVault = allVaults.find((v) => v.id === note.vaultId);
+  const MethodIcon = METHODS[note.method].icon;
 
   return (
     <div
-      className="paper screen screen-editor"
+      className="paper screen screen-editor flex min-h-dvh flex-row items-stretch"
       data-sheet={notePaper}
       data-reading={reading ? "true" : undefined}
     >
-      <TopBar
-        backTo="/"
-        trail={[
-          { label: "Espaces", to: "/spaces" },
-          ...(activeProject
-            ? [{ label: activeProject.name, to: `/spaces/${activeProject.id}` }]
-            : []),
-          ...(noteVault
-            ? [{ label: noteVault.name, to: `/vault/${noteVault.id}` }]
-            : []),
-          { label: note.title || "Note sans titre" },
-        ]}
-        right={
-          <div className="flex shrink-0 items-center gap-1.5">
-            {boardToggle}
-            {supportsTestMode && !reading && (
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TopBar
+          backTo="/"
+          trail={[
+            { label: "Espaces", to: "/spaces" },
+            ...(activeProject
+              ? [{ label: activeProject.name, to: `/spaces/${activeProject.id}` }]
+              : []),
+            ...(noteVault
+              ? [{ label: noteVault.name, to: `/vault/${noteVault.id}` }]
+              : []),
+            {
+              label: note.title || "Note sans titre",
+              icon: note.icon ? (
+                <NoteIconView icon={note.icon} size={15} />
+              ) : (
+                <MethodIcon size={14} aria-hidden />
+              ),
+            },
+          ]}
+          right={
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+              {boardToggle}
+              {supportsTestMode && !reading && (
+                <button
+                  type="button"
+                  aria-pressed={testMode}
+                  aria-label={testMode ? "Mode test · activé" : "Mode test"}
+                  onClick={() => {
+                    setTestMode((v) => {
+                      const next = !v;
+                      setTestRevealed(false);
+                      return next;
+                    });
+                  }}
+                  className={cn(
+                    "notion-btn h-7 min-h-0 px-2 sm:px-2.5 text-[12.5px]",
+                    testMode && "border-accent bg-accent-soft text-accent-ink",
+                  )}
+                >
+                  {testMode ? <EyeOff size={14} aria-hidden /> : <Target size={14} aria-hidden />}
+                  <span className="hidden md:inline">
+                    {testMode ? "Mode test · activé" : "Mode test"}
+                  </span>
+                </button>
+              )}
+              {modeSwitch}
+              {desktop && (
+                <button
+                  type="button"
+                  onClick={exportMarkdown}
+                  aria-label="Exporter la note en Markdown"
+                  className="notion-btn-primary h-7 min-h-0 px-2.5 text-[12.5px]"
+                >
+                  <Download size={13} aria-hidden />
+                  Exporter
+                </button>
+              )}
               <button
                 type="button"
-                aria-pressed={testMode}
-                onClick={() => {
-                  setTestMode((v) => {
-                    const next = !v;
-                    setTestRevealed(false);
-                    setLiveStatus(
-                      next
-                        ? "Mode test activé : les détails de niveau 3 sont masqués."
-                        : "Mode test désactivé.",
-                    );
-                    return next;
-                  });
-                }}
-                className={cn(
-                  "notion-btn",
-                  testMode && "border-accent bg-accent-soft text-accent-ink",
-                )}
+                onClick={() => setSheet("menu")}
+                aria-label="Fiche de la note"
+                className="notion-btn h-7 min-h-0 px-2 sm:px-2.5 text-[12.5px]"
               >
-                {testMode ? <EyeSlash size={14} aria-hidden /> : <Eye size={14} aria-hidden />}
-                <span className="hidden md:inline">Mode test</span>
+                <CreditCard size={14} aria-hidden />
+                <span className="hidden sm:inline">Fiche</span>
+                {desktop && <kbd className="kbd-shortcut" aria-hidden>Ctrl .</kbd>}
               </button>
-            )}
-            {modeSwitch}
-            {desktop && (
-              <button
-                type="button"
-                onClick={exportMarkdown}
-                aria-label="Exporter la note en Markdown"
-                className="notion-btn"
-              >
-                <DownloadSimple size={14} aria-hidden />
-                Exporter
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setSheet("menu")}
-              aria-label="Fiche de la note"
-              className="notion-btn"
-            >
-              <IdentificationCard size={15} weight="duotone" aria-hidden />
-              <span className="hidden sm:inline">Fiche</span>
-              {desktop && <kbd className="kbd-shortcut" aria-hidden>Ctrl .</kbd>}
-            </button>
-          </div>
-        }
-      />
+            </div>
+          }
+        />
 
-      <div className="relative flex min-h-0 flex-1 items-start">
-        <main className={cn("min-w-0 flex-1", showBoard && boardMode === "split" && "flex items-stretch")}>
+        <main className={cn("min-w-0 flex-1", showBoard && boardMode === "split" && "flex flex-col lg:flex-row lg:items-stretch")}>
           <div className={cn("min-w-0", showBoard && boardMode === "split" && "flex-1")}>
             {showQuestions && !reading && (
               <a href="#questions-panel" className="skip-to-questions">
@@ -631,7 +650,13 @@ export default function Editor() {
               </a>
             )}
 
-            <div className="note-head">
+            <NoteCoverBanner
+              cover={note.cover}
+              reading={reading}
+              onCoverChange={(cover) => updateNote(note.id, { cover })}
+            />
+
+            <div className={cn("note-pg", !note.cover && "note-pg--nocov")}>
               <NoteHeader
                 note={note}
                 titleRef={titleRef}
@@ -660,237 +685,252 @@ export default function Editor() {
                           : `Ouvrir le panneau des questions (${questions.length})`
                       }
                       className={cn(
-                        "-ml-1 inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2 text-[12.5px] font-medium",
+                        "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-rect px-2 text-[12px] font-medium transition-colors",
                         questionsOpen
                           ? "bg-accent-soft text-accent-ink"
                           : "border border-line bg-surface text-ink hover:bg-surface-2",
                       )}
                     >
-                      <ChatsCircle size={15} weight={questionsOpen ? "fill" : "regular"} aria-hidden />
+                      <MessageSquare size={12} aria-hidden />
                       <span>Questions ({questions.length})</span>
                     </button>
                   ) : null
                 }
               />
-            </div>
 
-            {testMode && supportsTestMode && (
-              <div
-                role="region"
-                aria-label="Contrôle du mode test"
-                className="mx-auto mb-3 flex max-w-[min(1040px,100%)] items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 py-2.5 text-[13.5px]"
-              >
-                <span>
-                  {testRevealed
-                    ? "Réponses visibles pour vérification."
-                    : "Mode test actif — rappelez les détails avant d’afficher la réponse."}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTestRevealed((v) => {
-                      const next = !v;
-                      setLiveStatus(next ? "Réponse affichée." : "Réponse masquée.");
-                      return next;
-                    });
-                  }}
-                  aria-pressed={testRevealed}
-                  className="rounded-rect bg-accent px-3 py-1.5 text-[12.5px] font-semibold text-on-accent"
+              {testMode && supportsTestMode && (
+                <div
+                  role="region"
+                  aria-label="Contrôle du mode test"
+                  className="notion-callout mb-3 justify-between gap-3"
                 >
-                  {testRevealed ? "Masquer les réponses" : "Afficher la réponse"}
-                </button>
-              </div>
-            )}
-
-            {showText && (
-              <NoteEditor
-                key={`${note.id}:${editorEpoch}`}
-                ref={editorRef}
-                blocks={note.blocks}
-                reading={reading}
-                testMode={testMode}
-                testRevealed={testRevealed}
-                activeBlockId={activeBlockId}
-                noteId={note.id}
-                notes={liveNotes}
-                tags={tagIndex}
-                onOpenNote={(target) => navigate(`/note/${target.id}`)}
-                onCreateNote={(title) => {
-                  const created = createNote(note.method, {
-                    title,
-                    projectId: note.projectId,
-                    ...(note.vaultId ? { vaultId: note.vaultId } : {}),
-                  });
-                  toast(`Note « ${title} » créée`, "accent");
-                  return { id: created.id, title: created.title };
-                }}
-                onFiche={() => setSheet("menu")}
-                onToggleReading={() => setReading((value) => !value)}
-                onChange={(blocks: Block[]) => replaceBlocks(note.id, blocks)}
-                onBlockFocus={(blockId) => {
-                  setActiveBlockId(blockId);
-                  const linked = questions.find((q) => q.blockId === blockId);
-                  if (linked) setActiveQuestionId(linked.id);
-                }}
-                markers={markers}
-                onBadgeClick={(blockId) => {
-                  setQuestionsOpen(true);
-                  const linked = questions.find((q) => q.blockId === blockId);
-                  if (linked) setActiveQuestionId(linked.id);
-                  window.setTimeout(() => jumpTo(blockId, linked), 150);
-                }}
-                onAsk={(payload) => {
-                  setPending(payload);
-                  setDraft("");
-                  setSheet("ask");
-                }}
-              />
-            )}
-
-            {/* Section Synthèse Cornell en bas de page */}
-            {note.method === "cornell" && (
-              <section
-                aria-label="Synthèse de la note"
-                className="mx-auto mt-4 max-w-[min(1040px,100%)] px-3 pb-10"
-              >
-                <div className="rounded-card border border-line bg-surface p-4">
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <label htmlFor="cornell-summary" className="text-[14px] font-semibold text-ink">
-                      Synthèse
-                    </label>
-                    <span className="text-[12px] text-muted">
-                      {summaryWords} {summaryWords > 1 ? "mots" : "mot"} · 2 phrases conseillées
+                  <div className="flex items-center gap-2.5 text-[13.5px]">
+                    <Eye size={15} className="shrink-0 text-accent" aria-hidden />
+                    <span>
+                      {testRevealed
+                        ? "Réponses visibles pour vérification."
+                        : "Mode test actif — rappelez les détails avant d’afficher la réponse."}
                     </span>
                   </div>
-                  <textarea
-                    id="cornell-summary"
-                    rows={3}
-                    readOnly={reading}
-                    value={note.summary ?? ""}
-                    onChange={(e) => updateNote(note.id, { summary: e.target.value })}
-                    placeholder="Résumez l’essentiel de cette page en deux phrases avec vos propres mots…"
-                    className="field min-h-[84px] w-full resize-y py-2.5 text-[14.5px] leading-[1.55]"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTestRevealed((v) => {
+                        const next = !v;
+                        setLiveStatus(next ? "Réponse affichée." : "Réponse masquée.");
+                        return next;
+                      });
+                    }}
+                    aria-pressed={testRevealed}
+                    className="notion-btn-primary h-7 min-h-0 shrink-0 px-2.5 text-[12px]"
+                  >
+                    {testRevealed ? "Masquer les réponses" : "Afficher la réponse"}
+                  </button>
                 </div>
-              </section>
-            )}
+              )}
+
+              {showText && (
+                <NoteEditor
+                  key={`${note.id}:${editorEpoch}`}
+                  ref={editorRef}
+                  blocks={note.blocks}
+                  reading={reading}
+                  testMode={testMode}
+                  testRevealed={testRevealed}
+                  onTestMaskCountChange={setTestMaskCount}
+                  activeBlockId={activeBlockId}
+                  noteId={note.id}
+                  notes={liveNotes}
+                  tags={tagIndex}
+                  onOpenNote={(target) => navigate(`/note/${target.id}`)}
+                  onCreateNote={(title) => {
+                    const created = createNote(note.method, {
+                      title,
+                      projectId: note.projectId,
+                      ...(note.vaultId ? { vaultId: note.vaultId } : {}),
+                    });
+                    toast(`Note « ${title} » créée`, "accent");
+                    return { id: created.id, title: created.title };
+                  }}
+                  onFiche={() => setSheet("menu")}
+                  onToggleReading={() => setReading((value) => !value)}
+                  onChange={(blocks: Block[]) => replaceBlocks(note.id, blocks)}
+                  onBlockFocus={(blockId) => {
+                    setActiveBlockId(blockId);
+                    const linked = questions.find((q) => q.blockId === blockId);
+                    if (linked) {
+                      setActiveQuestionId(linked.id);
+                      if (lastAnnouncedQRef.current !== linked.id) {
+                        lastAnnouncedQRef.current = linked.id;
+                        setLiveStatus(`Question ${linked.number} : ${linked.text}`);
+                      }
+                    }
+                  }}
+                  markers={markers}
+                  onBadgeClick={(blockId) => {
+                    setQuestionsOpen(true);
+                    const linked = questions.find((q) => q.blockId === blockId);
+                    if (linked) setActiveQuestionId(linked.id);
+                    window.setTimeout(() => jumpTo(blockId, linked), 150);
+                  }}
+                  onAsk={(payload) => {
+                    setPending(payload);
+                    setDraft("");
+                    setSheet("ask");
+                  }}
+                />
+              )}
+
+              {/* Section Synthèse Cornell en bas de page (v10 h2 + .callout) */}
+              {note.method === "cornell" && (
+                <section aria-label="Synthèse de la note" className="mt-7">
+                  <h2 className="mb-2 font-note text-[20px] font-semibold leading-[1.35] text-ink">
+                    Synthèse
+                  </h2>
+                  <div className="notion-callout items-start">
+                    <PenLine size={16} className="mt-1 shrink-0 text-muted" aria-hidden />
+                    <textarea
+                      id="cornell-summary"
+                      aria-label="Synthèse"
+                      rows={2}
+                      readOnly={reading}
+                      value={note.summary ?? ""}
+                      onChange={(e) => updateNote(note.id, { summary: e.target.value })}
+                      placeholder="Résumez l’essentiel de cette page en deux phrases avec vos propres mots…"
+                      className="min-h-[44px] w-full flex-1 resize-y border-0 bg-transparent p-0 text-[15px] leading-[1.6] text-ink outline-none placeholder:text-muted"
+                    />
+                  </div>
+                </section>
+              )}
+            </div>
           </div>
 
           {showBoard && (
             <div
               className={cn(
                 "board-pane relative min-w-0",
-                boardMode === "split" ? "w-[46%] min-w-[380px] shrink-0" : "flex-1",
+                boardMode === "split" ? "w-full lg:w-[46%] lg:min-w-[340px] shrink-0" : "flex-1",
               )}
             >
-              <MindCanvas
-                mapId={boardMap?.id ?? ""}
-                onOpenFull={() => navigate(`/mindmap/${boardMap?.id ?? ""}`)}
+              <WhiteboardCanvas
+                elements={note.whiteboard ?? []}
+                onChange={(whiteboard) => updateNote(note.id, { whiteboard })}
+                readOnly={reading}
               />
             </div>
           )}
         </main>
+      </div>
 
-        {/* Panneau des questions inclusif : après le texte dans le DOM */}
-        {showQuestions && (
-          <aside
-            id="questions-panel"
-            className="editor-aside"
-            role="complementary"
-            aria-label="Questions de la note"
-            data-open={questionsOpen ? "true" : "false"}
-            aria-hidden={!questionsOpen}
-            inert={!questionsOpen}
-            style={{
-              ["--panel-drag" as string]: `${panelDrag}px`,
-              ["--questions-width" as string]: `${questionsWidth}px`,
-            }}
-            onPointerDown={(event) => {
-              if (desktop) return;
-              swipeFrom.current = event.clientX;
-            }}
-            onPointerMove={(event) => {
-              if (desktop || swipeFrom.current === null) return;
-              const dx = event.clientX - swipeFrom.current;
-              if (dx > 0) setPanelDrag(dx);
-            }}
-            onPointerUp={() => {
-              if (desktop) return;
-              if (panelDrag > 64) setQuestionsOpen(false);
-              setPanelDrag(0);
-              swipeFrom.current = null;
-            }}
-            onPointerCancel={() => {
-              setPanelDrag(0);
-              swipeFrom.current = null;
-            }}
-          >
-            {desktop && questionsOpen && (
-              <div
-                role="separator"
-                tabIndex={0}
-                aria-orientation="vertical"
-                aria-label="Redimensionner le panneau des questions"
-                aria-valuemin={260}
-                aria-valuemax={460}
-                aria-valuenow={questionsWidth}
-                onKeyDown={(e) => {
-                  if (e.key === "ArrowLeft") {
-                    e.preventDefault();
-                    updateQuestionsWidth(questionsWidth + 16);
-                  } else if (e.key === "ArrowRight") {
-                    e.preventDefault();
-                    updateQuestionsWidth(questionsWidth - 16);
-                  } else if (e.key === "Home") {
-                    e.preventDefault();
-                    updateQuestionsWidth(260);
-                  } else if (e.key === "End") {
-                    e.preventDefault();
-                    updateQuestionsWidth(460);
-                  }
-                }}
-                onPointerDown={(e) => {
+      {/* Panneau des questions inclusif : après le texte dans le DOM, pleine hauteur v10 #qs */}
+      {showQuestions && (
+        <aside
+          id="questions-panel"
+          className="editor-aside"
+          role="complementary"
+          aria-labelledby="questions-titre"
+          data-open={questionsOpen ? "true" : "false"}
+          aria-hidden={!questionsOpen}
+          inert={!questionsOpen}
+          style={{
+            ["--panel-drag" as string]: `${panelDrag}px`,
+            ["--questions-width" as string]: `${questionsWidth}px`,
+          }}
+          onPointerDown={(event) => {
+            if (desktop) return;
+            swipeFrom.current = event.clientX;
+          }}
+          onPointerMove={(event) => {
+            if (desktop || swipeFrom.current === null) return;
+            const dx = event.clientX - swipeFrom.current;
+            if (dx > 0) setPanelDrag(dx);
+          }}
+          onPointerUp={() => {
+            if (desktop) return;
+            if (panelDrag > 64) setQuestionsOpen(false);
+            setPanelDrag(0);
+            swipeFrom.current = null;
+          }}
+          onPointerCancel={() => {
+            setPanelDrag(0);
+            swipeFrom.current = null;
+          }}
+        >
+          {desktop && questionsOpen && (
+            <div
+              role="separator"
+              tabIndex={0}
+              aria-orientation="vertical"
+              aria-label="Redimensionner le panneau des questions"
+              aria-valuemin={260}
+              aria-valuemax={460}
+              aria-valuenow={questionsWidth}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowLeft") {
                   e.preventDefault();
-                  const startX = e.clientX;
-                  const startW = questionsWidth;
-                  const onMove = (ev: PointerEvent) => {
-                    updateQuestionsWidth(startW + (startX - ev.clientX));
-                  };
-                  const onUp = () => {
-                    window.removeEventListener("pointermove", onMove);
-                    window.removeEventListener("pointerup", onUp);
-                  };
-                  window.addEventListener("pointermove", onMove);
-                  window.addEventListener("pointerup", onUp);
-                }}
-                className="absolute inset-y-0 left-0 w-1.5 cursor-col-resize hover:bg-accent/40 focus-visible:bg-accent focus-visible:outline-none"
-              />
-            )}
+                  updateQuestionsWidth(questionsWidth + 16);
+                } else if (e.key === "ArrowRight") {
+                  e.preventDefault();
+                  updateQuestionsWidth(questionsWidth - 16);
+                } else if (e.key === "Home") {
+                  e.preventDefault();
+                  updateQuestionsWidth(260);
+                } else if (e.key === "End") {
+                  e.preventDefault();
+                  updateQuestionsWidth(460);
+                }
+              }}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                const startX = e.clientX;
+                const startW = questionsWidth;
+                const onMove = (ev: PointerEvent) => {
+                  updateQuestionsWidth(startW + (startX - ev.clientX));
+                };
+                const onUp = () => {
+                  window.removeEventListener("pointermove", onMove);
+                  window.removeEventListener("pointerup", onUp);
+                };
+                window.addEventListener("pointermove", onMove);
+                window.addEventListener("pointerup", onUp);
+              }}
+              className="absolute inset-y-0 left-0 w-1.5 cursor-col-resize hover:bg-accent/40 focus-visible:bg-accent focus-visible:outline-none"
+            />
+          )}
 
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-[14px] font-semibold text-ink">
-                Questions ({questions.length})
+          <div className="flex h-[45px] shrink-0 items-center justify-between gap-2 px-4 pt-1">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <h2 id="questions-titre" className="text-[13px] font-semibold text-ink">
+                Questions de la note
               </h2>
-              <button
-                type="button"
-                onClick={() => {
-                  setQuestionsOpen(false);
-                  window.requestAnimationFrame(() => questionsTriggerRef.current?.focus());
-                }}
-                aria-label="Replier le panneau des questions"
-                title="Replier (Échap)"
-                className="icon-btn h-9 w-9"
-              >
-                <CaretRight size={17} weight="bold" aria-hidden />
-              </button>
+              <span className="text-[12px] text-muted tabular-nums">
+                · {answeredCount}/{questions.length}
+              </span>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                setQuestionsOpen(false);
+                window.requestAnimationFrame(() => questionsTriggerRef.current?.focus());
+              }}
+              aria-label="Replier le panneau des questions"
+              title="Replier (Échap)"
+              className="icon-btn h-8 w-8 text-muted hover:text-ink"
+            >
+              <ChevronsRight size={16} aria-hidden />
+            </button>
+          </div>
 
-            <QuestionsPanel
+          <QuestionsPanel
               questions={questions}
               groups={questionGroups}
               display={display}
               activeQuestionId={activeQuestionId}
-              onSelectQuestion={(q) => setActiveQuestionId(q.id)}
+              onSelectQuestion={(q) => {
+                setActiveQuestionId(q.id);
+                lastAnnouncedQRef.current = q.id;
+                setLiveStatus(`Question ${q.number} : ${q.text}`);
+              }}
               onJump={(blockId, q) => {
                 jumpTo(blockId, q);
                 if (!desktop) setQuestionsOpen(false);
@@ -910,6 +950,47 @@ export default function Editor() {
                 setLiveStatus(`Question « ${created.text} » ajoutée.`);
                 toast("Question ajoutée", "accent");
               }}
+              onCreateCard={(q) => {
+                const cardId = `card-${Date.now().toString(36)}`;
+                const linkId = `l-${Date.now().toString(36)}`;
+                restoreQuestionSnapshot({
+                  question: {
+                    id: q.id,
+                    noteId: note.id,
+                    text: q.text,
+                    createdAt: q.createdAt,
+                  },
+                  link: {
+                    id: linkId,
+                    questionId: q.id,
+                    blockId: q.blockId,
+                    passage: q.passage,
+                    cardId,
+                  },
+                  card: {
+                    id: cardId,
+                    linkId,
+                    questionId: q.id,
+                    noteId: note.id,
+                    due: new Date().toISOString(),
+                    stability: 1.5,
+                    difficulty: 3,
+                    reps: 0,
+                    lapses: 0,
+                  },
+                });
+                toast("1 carte créée", "accent");
+              }}
+              onEmptyAction={() => {
+                const sel = window.getSelection()?.toString().trim();
+                if (sel && activeBlockId) {
+                  setPending({ blockId: activeBlockId, text: sel });
+                  setDraft("");
+                  setSheet("ask");
+                } else {
+                  document.getElementById("new-question-input")?.focus();
+                }
+              }}
               onUpdate={(questionId, text) => {
                 updateQuestion(questionId, text);
                 toast("Question mise à jour", "accent");
@@ -919,7 +1000,6 @@ export default function Editor() {
             />
           </aside>
         )}
-      </div>
 
       {/* Poignée de bord persistante quand le panneau est fermé */}
       {showQuestions && !questionsOpen && !reading && (
@@ -927,9 +1007,9 @@ export default function Editor() {
           type="button"
           onClick={() => setQuestionsOpen(true)}
           aria-label={`Ouvrir les questions (${questions.length})`}
-          className="fixed right-3 top-20 z-[24] flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-[12.5px] font-medium text-ink hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="fixed bottom-[calc(72px+var(--safe-bottom))] right-3 z-[24] flex h-8 items-center gap-1.5 rounded-full border border-line bg-bg/95 px-3 text-[12.5px] font-medium text-ink shadow-xs hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:bottom-auto md:top-[54px]"
         >
-          <ChatsCircle size={15} aria-hidden />
+          <MessageSquare size={14} aria-hidden />
           <span>Questions ({questions.length})</span>
         </button>
       )}
@@ -1017,7 +1097,7 @@ export default function Editor() {
           className="lecture-sortie"
           aria-label="Quitter la lecture"
         >
-          <BookOpen size={16} weight="duotone" aria-hidden />
+          <BookOpen size={16} aria-hidden />
           Quitter la lecture
           <kbd aria-hidden>Échap</kbd>
         </button>

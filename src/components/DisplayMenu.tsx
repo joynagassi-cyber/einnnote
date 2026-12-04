@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  ArrowsDownUp,
-  CardsThree,
-  CaretDown,
+  ArrowUpDown,
+  Layers,
+  ChevronDown,
   Check,
-  Cube,
-  Faders,
-  ListBullets,
-  SquaresFour,
-  Stack,
-  Table,
+  Box,
+  SlidersHorizontal,
+  List,
+  LayoutGrid,
+  Table2,
   X,
-} from "@phosphor-icons/react";
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useIsDesktop } from "@/lib/useMediaQuery";
 import { columnsLabel, type DisplayView } from "@/lib/display";
@@ -130,7 +129,7 @@ export function DisplayMenu({
             aria-label="Fermer le menu d’affichage"
             className="display-icon"
           >
-            <X size={17} weight="bold" />
+            <X size={17} />
           </button>
         </div>
       </header>
@@ -146,16 +145,16 @@ export function DisplayMenu({
               const active = prefs.view === view.value;
               const Icon =
                 view.value === "grid"
-                  ? SquaresFour
+                  ? LayoutGrid
                   : view.value === "table"
-                    ? Table
+                    ? Table2
                     : view.value === "fan"
-                      ? CardsThree
+                      ? Layers
                       : view.value === "relief"
-                        ? Cube
+                        ? Box
                         : view.value === "stack"
-                          ? Stack
-                          : ListBullets;
+                          ? Layers
+                          : List;
               return (
                 <button
                   key={view.value}
@@ -164,7 +163,7 @@ export function DisplayMenu({
                   aria-pressed={active}
                   className={cn("display-tile", active && "display-tile-active")}
                 >
-                  <Icon size={19} weight={active ? "fill" : "regular"} aria-hidden />
+                  <Icon size={19} aria-hidden />
                   <span className="min-w-0 flex-1 text-left">
                     <span className="block text-[13.5px] font-semibold">
                       {view.label}
@@ -175,7 +174,7 @@ export function DisplayMenu({
                       </span>
                     )}
                   </span>
-                  {active && <Check size={15} weight="bold" aria-hidden />}
+                  {active && <Check size={15} aria-hidden />}
                 </button>
               );
             })}
@@ -275,9 +274,8 @@ export function DisplayMenu({
             <span id="display-group">Grouper par…</span>
             <span className="flex items-center gap-1.5 text-[12px] text-white/55">
               {groupLabel}
-              <CaretDown
+              <ChevronDown
                 size={13}
-                weight="bold"
                 aria-hidden
                 className={cn("transition-transform", groupOpen && "rotate-180")}
               />
@@ -296,7 +294,7 @@ export function DisplayMenu({
                       className={cn("display-row", active && "display-row-active")}
                     >
                       <span className="display-radio" aria-hidden>
-                        {active && <Check size={11} weight="bold" />}
+                        {active && <Check size={11} />}
                       </span>
                       {option.label}
                     </button>
@@ -313,7 +311,7 @@ export function DisplayMenu({
             Trier par…
           </h3>
           <label className="display-field">
-            <ArrowsDownUp size={15} aria-hidden />
+            <ArrowUpDown size={15} aria-hidden />
             <select
               value={prefs.sortBy}
               onChange={(event) => {
@@ -341,7 +339,7 @@ export function DisplayMenu({
           </label>
 
           <label className="display-field mt-2">
-            <span className="text-[11.5px] uppercase tracking-wide text-white/45">
+            <span className="text-[11.5px] text-white/45">
               Puis
             </span>
             <select
@@ -374,7 +372,7 @@ export function DisplayMenu({
         aria-expanded={open}
         className="notion-btn shrink-0 gap-1.5 text-[12.5px]"
       >
-        <Faders size={14} weight="bold" aria-hidden />
+        <SlidersHorizontal size={14} aria-hidden />
         {label}
         <span className="text-[11.5px] text-muted">{groupLabel === "Aucun" ? sortLabel : groupLabel}</span>
       </button>

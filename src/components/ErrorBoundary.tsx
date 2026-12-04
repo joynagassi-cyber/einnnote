@@ -1,5 +1,9 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { ArrowClockwise, ArrowLeft, WarningDiamond } from "@phosphor-icons/react";
+import {
+  RotateCw,
+  ArrowLeft,
+  AlertOctagon,
+} from "lucide-react";
 
 /**
  * Un écran qui plante ne doit pas emporter l’application entière : chaque
@@ -48,7 +52,7 @@ export class ErrorBoundary extends Component<
           className="flex h-14 w-14 items-center justify-center rounded-full bg-danger-soft text-danger"
           aria-hidden
         >
-          <WarningDiamond size={28} weight="duotone" />
+          <AlertOctagon size={28} />
         </span>
         <h1 className="mt-4 font-serif text-[22px] font-semibold">
           Cet écran n’a pas pu s’afficher
@@ -62,7 +66,7 @@ export class ErrorBoundary extends Component<
         </p>
         <div className="mt-5 flex w-full max-w-[320px] flex-col gap-2">
           <button type="button" className="btn-primary" onClick={this.reset}>
-            <ArrowClockwise size={18} weight="bold" />
+            <RotateCw size={18} />
             Réessayer
           </button>
           <a href="/" className="btn-secondary">

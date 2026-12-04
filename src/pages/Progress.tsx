@@ -1,7 +1,9 @@
 import { useNavigate } from "react-router-dom";
 import { EmptyState, Screen } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
-import { ChartLineUp } from "@phosphor-icons/react";
+import {
+  ChartColumn,
+} from "lucide-react";
 import { useContentStore } from "@/stores/useContentStore";
 import { RATINGS } from "@/lib/scheduler";
 import { dueReviewCount } from "@/lib/review";
@@ -146,7 +148,7 @@ export default function Progress() {
       {logs.length === 0 ? (
         <div className="rounded-card border border-line bg-surface">
           <EmptyState
-            icon={ChartLineUp}
+            icon={ChartColumn}
             title="Pas encore de séance"
             description="Vos évaluations apparaîtront ici, sans quitter l’appareil."
           />

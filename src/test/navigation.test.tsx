@@ -8,7 +8,10 @@ import { useContentStore } from "@/stores/useContentStore";
 import { useDisplayStore } from "@/stores/useDisplayStore";
 import { useNavStore } from "@/stores/useNavStore";
 import { NavMoreMenu } from "@/components/Fab";
-import { ClockCounterClockwise, GraduationCap } from "@phosphor-icons/react";
+import {
+  Repeat,
+  GraduationCap,
+} from "lucide-react";
 
 /**
  * Navigation configurable — ce qui se voit et ce qui se règle.
@@ -363,7 +366,7 @@ describe("Menu des pages en trop", () => {
     render(
       <NavMoreMenu
         items={[
-          { id: "review", label: "Réviser", icon: ClockCounterClockwise, to: "/review" },
+          { id: "review", label: "Réviser", icon: Repeat, to: "/review" },
           { id: "learn", label: "Apprendre", icon: GraduationCap, to: "/learn" },
         ]}
         onPick={() => undefined}
@@ -385,7 +388,7 @@ describe("Menu des pages en trop", () => {
     const onPick = vi.fn();
     const { rerender } = render(
       <NavMoreMenu
-        items={[{ id: "review", label: "Réviser", icon: ClockCounterClockwise, to: "/review" }]}
+        items={[{ id: "review", label: "Réviser", icon: Repeat, to: "/review" }]}
         onPick={onPick}
         onClose={onClose}
         active={() => false}
@@ -397,7 +400,7 @@ describe("Menu des pages en trop", () => {
 
     rerender(
       <NavMoreMenu
-        items={[{ id: "review", label: "Réviser", icon: ClockCounterClockwise, to: "/review" }]}
+        items={[{ id: "review", label: "Réviser", icon: Repeat, to: "/review" }]}
         onPick={onPick}
         onClose={onClose}
         active={() => false}

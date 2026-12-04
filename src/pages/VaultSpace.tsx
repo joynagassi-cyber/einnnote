@@ -1,15 +1,14 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-  ArrowsClockwise,
+  RefreshCw,
   ArrowRight,
-  Cards,
-  Graph,
-  NotePencil,
-  PencilSimple,
+  Layers,
+  Waypoints,
+  SquarePen,
+  Pencil,
   Plus,
-  Stack,
-} from "@phosphor-icons/react";
+} from "lucide-react";
 import { AppBar, EmptyState, Screen } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { VaultSheet } from "@/components/spaces/VaultSheet";
@@ -80,7 +79,7 @@ export default function VaultSpace() {
       <Screen className="px-5">
         <AppBar back onBack={() => navigate("/spaces")} title="Vault" />
         <EmptyState
-          icon={Stack}
+          icon={Layers}
           title="Vault introuvable"
           description="Cette catégorie a peut-être été supprimée. Les projets restent accessibles."
           action={
@@ -112,7 +111,6 @@ export default function VaultSpace() {
       <TopBar
         backTo={project ? `/spaces/${project.id}` : "/spaces"}
         trail={[
-          { label: "Einnote", to: "/" },
           { label: "Espaces", to: "/spaces" },
           ...(project ? [{ label: project.name, to: `/spaces/${project.id}` }] : []),
           { label: vault.name },
@@ -125,7 +123,7 @@ export default function VaultSpace() {
               aria-label={`Renommer le vault ${vault.name}`}
               className="notion-btn min-h-[28px] px-2 text-muted"
             >
-              <PencilSimple size={14} aria-hidden />
+              <Pencil size={14} aria-hidden />
             </button>
             <button
               type="button"
@@ -133,7 +131,7 @@ export default function VaultSpace() {
               aria-label={`Graphe du vault ${vault.name}`}
               className="notion-btn"
             >
-              <Graph size={14} weight="duotone" aria-hidden />
+              <Waypoints size={14} aria-hidden />
               Graphe
             </button>
           </div>
@@ -178,7 +176,7 @@ export default function VaultSpace() {
               className="notion-btn-primary"
               onClick={() => navigate(`/new?vault=${id}`)}
             >
-              <Plus size={14} weight="bold" aria-hidden />
+              <Plus size={14} aria-hidden />
               Nouvelle note
             </button>
             <button
@@ -186,7 +184,7 @@ export default function VaultSpace() {
               className="notion-btn"
               onClick={() => navigate(`/vault/${id}/fiches`)}
             >
-              <Cards size={14} weight="duotone" aria-hidden />
+              <Layers size={14} aria-hidden />
               Fiches
               <span className="text-muted">{fiches.length}</span>
             </button>
@@ -195,7 +193,7 @@ export default function VaultSpace() {
               className="notion-btn"
               onClick={() => navigate(`/review/session?scope=vault&id=${id}&mode=all`)}
             >
-              <ArrowsClockwise size={14} weight="duotone" aria-hidden />
+              <RefreshCw size={14} aria-hidden />
               Réviser
             </button>
           </div>
@@ -204,7 +202,7 @@ export default function VaultSpace() {
         {/* ------------------------------------------------ notes */}
         <section className="mt-6 border-t border-line pt-5">
           <h2 className="flex items-baseline gap-2 text-[14px] font-semibold text-ink">
-            <NotePencil size={16} weight="duotone" className="text-accent" aria-hidden />
+            <SquarePen size={16} className="text-accent" aria-hidden />
             Notes
             <span className="notion-tag text-[11.5px]" data-tone="muted">{notes.length}</span>
           </h2>
@@ -216,7 +214,7 @@ export default function VaultSpace() {
           {notes.length === 0 ? (
             <div className="mt-3">
               <EmptyState
-                icon={NotePencil}
+                icon={SquarePen}
                 title="Aucune note dans cette catégorie"
                 description="Écrivez la première note de ce vault."
                 action={
@@ -225,7 +223,7 @@ export default function VaultSpace() {
                     className="notion-btn-primary"
                     onClick={() => navigate(`/new?vault=${id}`)}
                   >
-                    <Plus size={15} weight="bold" /> Écrire la première note
+                    <Plus size={15} /> Écrire la première note
                   </button>
                 }
               />
@@ -242,7 +240,7 @@ export default function VaultSpace() {
                       onClick={() => openNote(note)}
                       className="notion-list-row"
                     >
-                      <Icon size={16} weight="duotone" className="shrink-0 text-accent" aria-hidden />
+                      <Icon size={16} className="shrink-0 text-accent" aria-hidden />
                       <span className="min-w-0 flex-1 truncate font-medium text-[14px] text-ink">
                         {note.title}
                       </span>
@@ -264,7 +262,7 @@ export default function VaultSpace() {
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="flex items-baseline gap-2 text-[14px] font-semibold text-ink">
-                <Cards size={16} weight="duotone" className="text-accent" aria-hidden />
+                <Layers size={16} className="text-accent" aria-hidden />
                 Fiches de révision
                 <span className="notion-tag text-[11.5px]" data-tone="muted">{fiches.length}</span>
               </h2>

@@ -1,16 +1,20 @@
 import { useNavigate } from "react-router-dom";
-import { Fingerprint, LockKey, WifiSlash } from "@phosphor-icons/react";
+import {
+  Fingerprint,
+  Lock,
+  WifiOff,
+} from "lucide-react";
 import { Screen } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 
 const PROMISES = [
   {
-    icon: WifiSlash,
+    icon: WifiOff,
     title: "Hors ligne par défaut",
     text: "Aucun compte, aucun serveur, aucune télémétrie. L’application fonctionne sans réseau.",
   },
   {
-    icon: LockKey,
+    icon: Lock,
     title: "Vos notes vous appartiennent",
     text: "Sauvegarde complète en fichier chiffré, export JSON lisible, formats ouverts.",
   },

@@ -1,14 +1,14 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  CheckCircle,
-  DownloadSimple,
+  CircleCheck,
+  Download,
   FileText,
-  LockKey,
+  Lock,
   ShieldCheck,
-  UploadSimple,
-  WarningCircle,
-} from "@phosphor-icons/react";
+  Upload,
+  AlertCircle,
+} from "lucide-react";
 import { Screen, Sheet } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { useContentStore } from "@/stores/useContentStore";
@@ -223,7 +223,7 @@ export default function DataBackup() {
       {report && (
         <section className="mt-4 rounded-card border border-accent bg-accent-soft p-4">
           <div className="mb-1 flex items-center gap-2 text-[15px] font-semibold text-accent-ink">
-            <CheckCircle size={18} weight="fill" />
+            <CircleCheck size={18} />
             Restauration terminée
           </div>
           <p className="text-[14px] leading-[21px] text-accent-ink">
@@ -266,11 +266,11 @@ export default function DataBackup() {
           disabled={busy}
           className="btn-primary mt-4 w-full"
         >
-          <LockKey size={18} weight="bold" />
+          <Lock size={18} />
           Exporter (chiffré)
         </button>
         <button type="button" onClick={exportReadable} className="btn-secondary mt-2 w-full">
-          <DownloadSimple size={18} />
+          <Download size={18} />
           Exporter en JSON lisible
         </button>
         <p className="mt-2.5 flex items-start gap-1.5 text-[13px] leading-[19px] text-muted">
@@ -342,13 +342,13 @@ export default function DataBackup() {
           onClick={() => fileInput.current?.click()}
           className="btn-secondary mt-3 w-full"
         >
-          <UploadSimple size={18} />
+          <Upload size={18} />
           Choisir un fichier
         </button>
       </div>
 
       <p className="mt-4 flex items-start gap-2 rounded-card border border-line bg-surface-2 p-3 text-[13px] leading-[19px] text-muted">
-        <WarningCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+        <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
         Aucune récupération en ligne n’existe. Si le mot de passe est perdu, la
         sauvegarde reste chiffrée pour toujours.
       </p>

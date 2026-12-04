@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Sparkle, X } from "@phosphor-icons/react";
+import { Sparkles, X } from "lucide-react";
 import type { Editor } from "@domternal/core";
 import { IconGridShared } from "@/components/note/IconGridShared";
 import { cn } from "@/lib/utils";
@@ -50,7 +50,7 @@ export function IconPickerModal({
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-accent-ink">
-              <Sparkle size={18} weight="duotone" />
+              <Sparkles size={18} strokeWidth={1.75} />
             </span>
             <h2 className="text-[15.5px] font-semibold">Choisir une icône</h2>
           </div>

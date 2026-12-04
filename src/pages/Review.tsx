@@ -2,15 +2,14 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
-  Books,
-  Cards,
-  ClockCounterClockwise,
-  FolderSimple,
-  Notepad,
+  Library,
+  Layers,
+  Repeat,
+  Folder,
+  NotebookPen,
   SlidersHorizontal,
-  Sparkle,
-  Stack,
-} from "@phosphor-icons/react";
+  Sparkles,
+} from "lucide-react";
 import { Screen } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { Hint } from "@/components/Hint";
@@ -141,7 +140,7 @@ export default function Review() {
           { label: "Einnote", to: "/" },
           {
             label: "Révision",
-            icon: <Cards size={14} weight="duotone" className="text-muted" aria-hidden />,
+            icon: <Layers size={14} className="text-muted" aria-hidden />,
           },
         ]}
         right={
@@ -159,7 +158,7 @@ export default function Review() {
       <div className="notion-pg">
         <header className="mb-5">
           <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-card bg-surface-2 text-accent">
-            <Cards size={26} weight="duotone" aria-hidden />
+            <Layers size={26} aria-hidden />
           </div>
           <h1 className="notion-h1">Réviser</h1>
           <p className="mt-1.5 max-w-[58ch] text-[14.5px] leading-[22px] text-muted">
@@ -182,7 +181,7 @@ export default function Review() {
             onClick={() => start({ kind: "all" }, overall.due > 0 ? "due" : "all")}
             className="notion-btn-primary shrink-0"
           >
-            <Sparkle size={15} weight="duotone" aria-hidden />
+            <Sparkles size={15} aria-hidden />
             {overall.due > 0
               ? `Réviser les ${overall.due} cartes dues`
               : `Réviser les ${overall.total} cartes`}
@@ -283,7 +282,7 @@ export default function Review() {
         {scope === "project" && (
           <ScopeList
             rows={byProject}
-            icon={FolderSimple}
+            icon={Folder}
             emptyLabel="Aucun projet ne contient encore de carte révisable."
             onStart={start}
           />
@@ -291,7 +290,7 @@ export default function Review() {
         {scope === "vault" && (
           <ScopeList
             rows={byVault}
-            icon={Stack}
+            icon={Layers}
             emptyLabel="Aucun vault ne contient de fiche à réviser."
             onStart={start}
           />
@@ -299,7 +298,7 @@ export default function Review() {
         {scope === "note" && (
           <ScopeList
             rows={byNote}
-            icon={Notepad}
+            icon={NotebookPen}
             emptyLabel="Aucune note ne contient encore de question."
             onStart={start}
           />
@@ -308,15 +307,15 @@ export default function Review() {
         {overall.total > 0 && (
           <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-3 text-[12.5px] text-muted">
             <span className="flex items-center gap-1.5">
-              <Cards size={14} weight="duotone" aria-hidden />
+              <Layers size={14} aria-hidden />
               {items.filter((item) => item.kind === "question").length} questions de notes
             </span>
             <span className="flex items-center gap-1.5">
-              <Books size={14} weight="duotone" aria-hidden />
+              <Library size={14} aria-hidden />
               {items.filter((item) => item.kind === "fiche").length} fiches de vault
             </span>
             <span className="flex items-center gap-1.5">
-              <ClockCounterClockwise size={14} weight="duotone" aria-hidden />
+              <Repeat size={14} aria-hidden />
               rétention visée {Math.round(settings.retention * 100)} %
             </span>
           </div>
@@ -338,7 +337,7 @@ function ScopeList({
     hint?: string;
     summary: { total: number; due: number; fresh: number };
   }[];
-  icon: typeof Cards;
+  icon: typeof Layers;
   emptyLabel: string;
   onStart: (target: ReviewTarget, mode?: "due" | "all") => void;
 }) {
@@ -363,7 +362,7 @@ function ScopeList({
               <tr key={`${row.target.kind}-${row.target.kind === "all" ? "all" : row.target.id}`}>
                 <td>
                   <span className="flex items-center gap-2 font-medium text-ink">
-                    <Icon size={16} weight="duotone" className="shrink-0 text-accent" aria-hidden />
+                    <Icon size={16} className="shrink-0 text-accent" aria-hidden />
                     <span className="truncate">{row.label}</span>
                   </span>
                 </td>

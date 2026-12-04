@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowCounterClockwise, Trash as TrashIcon } from "@phosphor-icons/react";
+import {
+  RotateCcw,
+  Trash2 as TrashIcon,
+} from "lucide-react";
 import { EmptyState, Screen, Sheet } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { DisplayMenu } from "@/components/DisplayMenu";
@@ -63,7 +66,7 @@ export default function Trash() {
       {/* Un en-tête de colonnes, seulement quand il y a de quoi lire une
           colonne : deux notes ou plus, et la place d’un bureau. */}
       {deleted.length > 1 && (
-        <div className="mt-4 hidden items-center gap-4 px-3.5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-muted sm:flex">
+        <div className="mt-4 hidden items-center gap-4 px-3.5 text-[11.5px] font-semibold text-muted sm:flex">
           <span className="flex-1">Note</span>
           <span className="w-[130px] shrink-0">Méthode</span>
           <span className="w-[136px] shrink-0">Supprimée</span>
@@ -106,7 +109,7 @@ export default function Trash() {
         groups.map((group) => (
           <div key={group.key} className="mt-4">
             {group.label && (
-              <h3 className="mb-1.5 flex items-center gap-2 text-[11.5px] font-semibold uppercase tracking-wide text-muted">
+              <h3 className="mb-1.5 flex items-center gap-2 text-[11.5px] font-semibold text-muted">
                 {group.label}
                 <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[10.5px] font-bold">
                   {group.items.length}
@@ -160,7 +163,7 @@ export default function Trash() {
                     }}
                     className="btn-secondary h-11 flex-1 text-[14px] sm:h-9 sm:flex-none sm:px-3 sm:text-[13px]"
                   >
-                    <ArrowCounterClockwise size={16} />
+                    <RotateCcw size={16} />
                     Restaurer
                   </button>
                   <button

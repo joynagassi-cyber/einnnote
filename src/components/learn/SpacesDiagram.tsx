@@ -25,7 +25,7 @@ export function SpacesDiagram({
     <div className="rounded-card border border-line-strong bg-bg p-3">
       {/* Le projet : le cadre qui contient tout le reste. */}
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted">
+        <span className="text-[10.5px] font-semibold text-muted">
           Projet
         </span>
         <span className="truncate font-serif text-[14px] font-semibold">{projectName}</span>
@@ -42,7 +42,7 @@ export function SpacesDiagram({
         </div>
 
         {/* Niveau 2 : les vaults, chacun avec ses fiches. */}
-        <p className="mt-2.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted">
+        <p className="mt-2.5 text-[10.5px] font-semibold text-muted">
           Vaults · {vaults.length}
         </p>
         <ul className="mt-1 flex flex-col gap-1">

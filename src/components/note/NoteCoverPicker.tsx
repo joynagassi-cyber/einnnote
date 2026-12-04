@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Check, LinkSimple, Trash, UploadSimple } from "@phosphor-icons/react";
+import { Check, Link, Trash2, Upload } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet } from "@/components/Layout";
@@ -14,6 +14,11 @@ import type { NoteCover } from "@/types";
  * aucune couleur écrite en dur.
  */
 export const COVER_COLOR_TOKENS: { id: string; label: string; css: string }[] = [
+  {
+    id: "v10-pastel",
+    label: "Pastel aquarelle",
+    css: "radial-gradient(120% 140% at 15% 0%, #f3d9b1, transparent 60%), radial-gradient(100% 160% at 90% 20%, #a9d3c9, transparent 65%), #d9cdea",
+  },
   { id: "accent", label: "Couleur d’accent", css: "var(--accent)" },
   { id: "accent-soft", label: "Accent doux", css: "var(--accent-soft)" },
   { id: "surface-2", label: "Surface neutre", css: "var(--surface-2)" },
@@ -129,7 +134,7 @@ function NoteCoverPickerBody({
 
   const submitUrl = () => {
     const check = validateCoverUrl(urlInput);
-    if (!check.ok) {
+    if (check.ok === false) {
       setUrlError(check.error);
       return;
     }
@@ -147,7 +152,7 @@ function NoteCoverPickerBody({
             onClick={onRemove}
             className="flex items-center gap-1 rounded-md px-2 py-1 text-[12px] text-muted hover:bg-surface-2 hover:text-danger"
           >
-            <Trash size={13} aria-hidden />
+            <Trash2 size={13} strokeWidth={1.75} aria-hidden />
             Retirer
           </button>
         )}
@@ -181,7 +186,7 @@ function NoteCoverPickerBody({
                 >
                   {active && (
                     <span className="flex h-5 w-5 items-center justify-center rounded-full bg-surface text-ink">
-                      <Check size={12} weight="bold" aria-hidden />
+                      <Check size={12} strokeWidth={2.2} aria-hidden />
                     </span>
                   )}
                 </button>
@@ -220,7 +225,7 @@ function NoteCoverPickerBody({
                   </span>
                   {active && (
                     <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-accent text-on-accent">
-                      <Check size={10} weight="bold" aria-hidden />
+                      <Check size={10} strokeWidth={2.2} aria-hidden />
                     </span>
                   )}
                 </button>
@@ -234,7 +239,7 @@ function NoteCoverPickerBody({
             Largeur plafonnée à 1600 px et compressée sous 300 Ko sur cet appareil.
           </p>
           <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-surface-2/50 p-5 text-center transition-colors hover:border-accent">
-            <UploadSimple size={22} className="text-accent-ink" aria-hidden />
+            <Upload size={22} strokeWidth={1.75} className="text-accent-ink" aria-hidden />
             <span className="text-[13px] font-medium text-ink">
               {uploading ? "Compression en cours…" : "Importer une image"}
             </span>
@@ -258,8 +263,9 @@ function NoteCoverPickerBody({
           </label>
           <div className="flex gap-1.5">
             <div className="relative flex-1">
-              <LinkSimple
+              <Link
                 size={14}
+                strokeWidth={1.75}
                 className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted"
                 aria-hidden
               />

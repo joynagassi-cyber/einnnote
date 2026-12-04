@@ -263,7 +263,7 @@ export function RhythmChart({ rhythm }: { rhythm: WeekdayRhythm[] }) {
               style={{ height: `${Math.max((entry.reviews / max) * 100, entry.reviews > 0 ? 4 : 1)}%` }}
               title={`${WEEKDAY_LABELS[entry.weekday]} · ${entry.reviews} révisions`}
             />
-            <span className="text-[10px] uppercase tracking-wide text-muted">
+            <span className="text-[10px] text-muted">
               {WEEKDAY_LABELS[entry.weekday]}
             </span>
           </span>

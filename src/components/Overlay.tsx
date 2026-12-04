@@ -8,7 +8,10 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { ArrowsOutCardinal, X } from "@phosphor-icons/react";
+import {
+  Move,
+  X,
+} from "lucide-react";
 import { useRail } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
 
@@ -288,7 +291,7 @@ export function Overlay({
             title="Glisser pour déplacer · double-clic pour recentrer · flèches au clavier"
           >
             <span className="overlay-grip" aria-hidden>
-              <ArrowsOutCardinal size={13} weight="bold" />
+              <Move size={13} />
             </span>
             <span className="min-w-0 flex-1">
               {title && (
@@ -308,7 +311,7 @@ export function Overlay({
               onClick={onClose}
               aria-label={title ? `Fermer ${title}` : "Fermer"}
             >
-              <X size={15} weight="bold" aria-hidden />
+              <X size={15} aria-hidden />
             </button>
           </div>
         ) : (
@@ -327,7 +330,7 @@ export function Overlay({
                 onClick={onClose}
                 aria-label={`Fermer ${title}`}
               >
-                <X size={20} weight="bold" aria-hidden />
+                <X size={20} aria-hidden />
               </button>
             </div>
           )}
