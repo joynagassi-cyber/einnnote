@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Cards, CaretRight, Graph, PencilSimple, Plus } from "@phosphor-icons/react";
 import { AppBar, EmptyState, Screen } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
 import { Hint } from "@/components/Hint";
 import { CardFan } from "@/components/ui/card-fan-carousel";
 import { TiltCard } from "@/components/ui/3d-card";
@@ -309,28 +310,28 @@ export default function Zettelkasten() {
      à la souris — il n’existe donc plus sur cette taille d’écran. */
   if (desktop && display.view !== "stack") {
     return (
-      <div className="paper screen screen-wide px-6" data-canvas="dots">
-        <div className="sticky top-0 z-20 glass">
-          <AppBar
-            back
-            onBack={() => navigate(`/vault/${id}`)}
-            center={false}
-            title={`Fiches · ${vault.name}`}
-            action={
-              <div className="flex items-center gap-1.5">
-                {menu}
-                <button
-                  type="button"
-                  className="pill h-10 px-3 text-[13.5px]"
-                  onClick={() => navigate(`/vault/${id}/graph`)}
-                >
-                  <Graph size={16} aria-hidden /> Graphe
-                </button>
-              </div>
-            }
-          />
-        </div>
-        {renderCollection()}
+      <div className="screen screen-wide">
+        <TopBar
+          backTo={`/vault/${id}`}
+          trail={[
+            { label: "Einnote", to: "/" },
+            { label: vault.name, to: `/vault/${id}` },
+            { label: "Fiches" },
+          ]}
+          right={
+            <div className="flex items-center gap-1.5">
+              {menu}
+              <button
+                type="button"
+                className="notion-btn"
+                onClick={() => navigate(`/vault/${id}/graph`)}
+              >
+                <Graph size={14} aria-hidden /> Graphe
+              </button>
+            </div>
+          }
+        />
+        <div className="notion-pg">{renderCollection()}</div>
       </div>
     );
   }
@@ -348,43 +349,47 @@ export default function Zettelkasten() {
     const current = matching.includes(card) ? card : matching[0];
 
     return (
-      <div className="paper screen screen-wide px-6" data-canvas="dots">
-        <div className="sticky top-0 z-20 glass">
-          <AppBar
-            back
-            onBack={() => navigate(`/vault/${id}`)}
-            center={false}
-            title={`Fiches · ${vault.name}`}
-            action={
-              <div className="flex items-center gap-1.5">
-                {menu}
-                <button type="button" className="pill h-10 px-3 text-[13.5px]" onClick={() => navigate(`/vault/${id}/graph`)}>
-                  <Graph size={16} aria-hidden /> Graphe
-                </button>
-                <button
-                  type="button"
-                  className="pill h-10 px-3 text-[13.5px]"
-                  onClick={() => navigate(`/review/session?scope=vault&id=${id}&mode=all`)}
-                >
-                  <Cards size={16} aria-hidden /> Réviser
-                </button>
-              </div>
-            }
-          />
-        </div>
+      <div className="screen screen-wide">
+        <TopBar
+          backTo={`/vault/${id}`}
+          trail={[
+            { label: "Einnote", to: "/" },
+            { label: vault.name, to: `/vault/${id}` },
+            { label: `Fiches (${cards.length})` },
+          ]}
+          right={
+            <div className="flex items-center gap-1.5">
+              {menu}
+              <button
+                type="button"
+                className="notion-btn"
+                onClick={() => navigate(`/vault/${id}/graph`)}
+              >
+                <Graph size={14} aria-hidden /> Graphe
+              </button>
+              <button
+                type="button"
+                className="notion-btn-primary"
+                onClick={() => navigate(`/review/session?scope=vault&id=${id}&mode=all`)}
+              >
+                <Cards size={14} aria-hidden /> Réviser
+              </button>
+            </div>
+          }
+        />
 
-        <div className="mt-4 grid min-h-0 flex-1 grid-cols-[320px_minmax(0,1fr)] gap-5 pb-6">
-          <section className="flex min-h-0 flex-col">
-            <label className="field flex h-10 items-center gap-2 px-3">
+        <div className="mx-auto grid min-h-0 w-full max-w-[1100px] flex-1 grid-cols-[300px_minmax(0,1fr)] gap-6 px-6 py-5">
+          <section className="flex min-h-0 flex-col border-r border-line pr-4">
+            <label className="field flex h-9 items-center gap-2 px-2.5">
               <span className="sr-only">Chercher une fiche</span>
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={`Chercher dans ${cards.length} fiches`}
-                className="w-full bg-transparent text-[13.5px] outline-none"
+                className="w-full bg-transparent text-[13px] outline-none"
               />
             </label>
-            <ul className="mt-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-1">
+            <ul className="notion-list mt-2.5 min-h-0 flex-1 overflow-y-auto pr-1">
               {matching.map((entry) => (
                 <li key={entry.id}>
                   <button
@@ -392,15 +397,17 @@ export default function Zettelkasten() {
                     onClick={() => openCard(entry.code)}
                     aria-current={current?.id === entry.id}
                     className={cn(
-                      "flex w-full items-start gap-2 rounded-field border px-3 py-2 text-left transition-colors",
-                      current?.id === entry.id
-                        ? "border-accent bg-accent-soft"
-                        : "border-transparent hover:border-line hover:bg-surface",
+                      "notion-list-row items-start py-2",
+                      current?.id === entry.id && "bg-surface-2",
                     )}
                   >
-                    <span className="mt-0.5 shrink-0 text-[11.5px] font-bold text-accent">{entry.code}</span>
+                    <span className="mt-0.5 shrink-0 font-mono text-[11.5px] font-semibold text-accent">
+                      {entry.code}
+                    </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-serif text-[14.5px] font-semibold">{entry.title}</span>
+                      <span className="block truncate font-serif text-[14px] font-semibold text-ink">
+                        {entry.title}
+                      </span>
                       <span className="mt-0.5 block truncate text-[11.5px] text-muted">
                         {entry.refs.length} renvoi{entry.refs.length > 1 ? "s" : ""} · {entry.source || "sans source"}
                       </span>
@@ -415,8 +422,8 @@ export default function Zettelkasten() {
           </section>
 
           {current && (
-            <article className="flex min-h-0 flex-col overflow-hidden rounded-sheet border border-line bg-surface shadow-lift">
-              <div className="flex min-h-0 flex-1 flex-col px-6 py-4">
+            <article className="flex min-h-0 flex-col overflow-hidden rounded-card border border-line bg-bg">
+              <div className="flex min-h-0 flex-1 flex-col px-6 py-5">
                 <ZettelSheet
                   card={current}
                   cards={cards}
@@ -426,14 +433,14 @@ export default function Zettelkasten() {
                     <div className="flex shrink-0 gap-1.5">
                       <button
                         type="button"
-                        className="pill h-9 px-3 text-[13px]"
+                        className="notion-btn"
                         onClick={() => navigate(`/vault/${id}/new?edit=${current.id}`)}
                       >
                         Modifier
                       </button>
                       <button
                         type="button"
-                        className="pill h-9 px-3 text-[13px]"
+                        className="notion-btn"
                         onClick={() =>
                           navigate(`/vault/${id}/graph?card=${encodeURIComponent(current.code)}`)
                         }

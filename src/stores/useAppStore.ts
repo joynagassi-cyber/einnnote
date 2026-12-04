@@ -69,6 +69,7 @@ interface AppState {
   setMotion: (motion: AppSettings["motion"]) => void;
   setTransparency: (transparency: AppSettings["transparency"]) => void;
   setLanguage: (language: "fr" | "en") => void;
+  setNotebookName: (name: string) => void;
   /** personnalisation fine : une clé à la fois */
   setPersonalization: (patch: Partial<Personalization>) => void;
   resetPersonalization: () => void;
@@ -111,6 +112,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   motion: "system",
   transparency: "system",
   language: "fr",
+  notebookName: "Mon carnet",
   onboarded: false,
   personalization: DEFAULT_PERSONALIZATION,
   review: DEFAULT_REVIEW_SETTINGS,
@@ -158,8 +160,12 @@ export function effectiveMode(settings: AppSettings): "light" | "dark" {
 export function applySettingsToDom(settings: AppSettings) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
-  const palette = paletteByKey(settings.paletteKey);
+  const basePalette = paletteByKey(settings.paletteKey);
   const resolved = effectiveMode(settings);
+  const palette =
+    basePalette.key === DEFAULT_PALETTE_KEY && resolved === "dark"
+      ? paletteByKey("noir-oled")
+      : basePalette;
   root.dataset.theme = resolved;
   root.dataset.accent = settings.accent;
   root.dataset.palette = palette.key;
@@ -418,6 +424,13 @@ export const useAppStore = create<AppState>()(
         set((s) => ({ settings: { ...s.settings, transparency } })),
       setLanguage: (language) =>
         set((s) => ({ settings: { ...s.settings, language } })),
+      setNotebookName: (notebookName) =>
+        set((s) => ({
+          settings: {
+            ...s.settings,
+            notebookName: notebookName.trim() || "Mon carnet",
+          },
+        })),
       setPersonalization: (patch) =>
         set((s) => ({
           settings: {

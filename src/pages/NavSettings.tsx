@@ -11,7 +11,8 @@ import {
   Plus,
   X,
 } from "@phosphor-icons/react";
-import { AppBar, Screen } from "@/components/Layout";
+import { Screen } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
 import { useRail } from "@/lib/useMediaQuery";
 import { useNavStore } from "@/stores/useNavStore";
 import { useToast } from "@/stores/useToast";
@@ -83,10 +84,19 @@ function MobileNavSettings() {
   }, [picker, stored.length, items, setItems, surface]);
 
   return (
-    <Screen className="screen-narrow px-5">
-      <AppBar back onBack={() => navigate("/settings")} title="Navigation" />
+    <Screen>
+      <TopBar
+        backTo="/settings"
+        trail={[
+          { label: "Einnote", to: "/" },
+          { label: "Réglages", to: "/settings" },
+          { label: "Navigation" },
+        ]}
+      />
 
-      <div className="mt-1 flex items-start gap-2.5">
+      <div className="notion-pg max-w-[680px]">
+        <h1 className="notion-h1 mb-2">Navigation</h1>
+        <div className="mt-1 flex items-start gap-2.5">
         <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-field border border-line bg-surface text-accent">
           {surface === "mobile" ? (
             <DeviceMobile size={18} weight="duotone" aria-hidden />
@@ -279,7 +289,7 @@ function MobileNavSettings() {
         écrivent la même préférence.
       </p>
 
-      <div className="h-16" />
+      </div>
     </Screen>
   );
 }

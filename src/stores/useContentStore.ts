@@ -9,6 +9,8 @@ import type {
   MindMap,
   MindNode,
   Note,
+  NoteCover,
+  NoteIcon,
   Project,
   Question,
   QuestionLink,
@@ -85,6 +87,8 @@ interface ContentState {
        * ne peut pas vivre dans la catégorie d'un autre projet.
        */
       vaultId?: string;
+      icon?: NoteIcon;
+      cover?: NoteCover;
     },
   ) => Note;
   updateNote: (id: string, patch: Partial<Note>) => void;
@@ -107,6 +111,11 @@ interface ContentState {
   }) => Question;
   updateQuestion: (questionId: string, text: string) => void;
   deleteQuestion: (questionId: string) => void;
+  restoreQuestionSnapshot: (snapshot: {
+    question: Question;
+    link?: QuestionLink;
+    card?: ReviewCard;
+  }) => void;
   rateCard: (cardId: string, rating: Rating, options?: { retention?: number }) => void;
   /** Une fiche de vault se planifie comme une carte (verso = corps). */
   rateZettel: (cardId: string, rating: Rating, options?: { retention?: number }) => void;
@@ -368,6 +377,8 @@ export const useContentStore = create<ContentState>()(
           status: "draft",
           createdAt: now,
           updatedAt: now,
+          ...(options?.icon ? { icon: options.icon } : {}),
+          ...(options?.cover ? { cover: options.cover } : {}),
         };
 
         if (method === "mindmap" || method === "whiteboard") {
@@ -614,6 +625,21 @@ export const useContentStore = create<ContentState>()(
             cards: s.cards.filter((c) => !cardIds.has(c.id)),
           };
         }),
+
+      restoreQuestionSnapshot: ({ question, link, card }) =>
+        set((s) => ({
+          questions: s.questions.some((q) => q.id === question.id)
+            ? s.questions
+            : [question, ...s.questions],
+          links:
+            link && !s.links.some((l) => l.id === link.id)
+              ? [link, ...s.links]
+              : s.links,
+          cards:
+            card && !s.cards.some((c) => c.id === card.id)
+              ? [card, ...s.cards]
+              : s.cards,
+        })),
 
       rateCard: (cardId, rating, options) => {
         const card = get().cards.find((c) => c.id === cardId);

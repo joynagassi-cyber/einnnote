@@ -11,7 +11,8 @@ import {
   Sparkle,
   Stack,
 } from "@phosphor-icons/react";
-import { Screen, Segmented } from "@/components/Layout";
+import { Screen } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
 import { Hint } from "@/components/Hint";
 import { useContentStore } from "@/stores/useContentStore";
 import { useAppStore } from "@/stores/useAppStore";
@@ -134,146 +135,193 @@ export default function Review() {
   ];
 
   return (
-    <Screen withNav className="screen-wide px-5 lg:px-8">
-      <header className="pb-4 pt-7">
-        <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-muted">
-          Révision espacée · FSRS-5
-        </p>
-        <h1 className="mt-1 font-serif text-[32px] font-semibold leading-tight">
-          Réviser
-        </h1>
-        <p className="mt-1.5 max-w-[56ch] text-[15px] leading-[22px] text-muted">
-          {overall.due > 0
-            ? `${overall.due} carte${overall.due > 1 ? "s" : ""} à revoir aujourd’hui, dont ${overall.fresh} jamais vue${overall.fresh > 1 ? "s" : ""}. Choisissez ce que vous voulez travailler.`
-            : "Rien n’est échu aujourd’hui. Vous pouvez tout de même réviser un projet, un vault ou une note — les intervalles seront recalculés normalement."}
-        </p>
-      </header>
-
-      <div
-        className={cn(
-          "gap-6",
-          desktop
-            ? "grid grid-cols-[minmax(0,1fr)_minmax(0,320px)] items-start"
-            : "flex flex-col",
-        )}
-      >
-        <div className="min-w-0">
-          {/* Portée */}
-          <div className="rounded-big border border-line bg-surface p-4 lg:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="font-serif text-[19px] font-semibold">
-                  Portée de la séance
-                </h2>
-                <p className="mt-0.5 text-[13px] leading-[19px] text-muted">
-                  Un projet, un vault, une note — ou toutes les cartes dues.
-                </p>
-              </div>
-              <div className="w-full sm:w-auto">
-                <Segmented
-                  value={scope}
-                  onChange={(value) => setScope(value)}
-                  options={scopeOptions}
-                  label="Portée de la révision"
-                />
-              </div>
-            </div>
-
-            <div className="mt-4">
-              {scope === "all" && (
-                <button
-                  type="button"
-                  onClick={() => start({ kind: "all" }, overall.due > 0 ? "due" : "all")}
-                  className="btn-primary h-14 w-full justify-between rounded-big px-5 text-[16px]"
-                >
-                  <span className="flex items-center gap-2">
-                    <Sparkle size={20} weight="duotone" aria-hidden />
-                    {overall.due > 0
-                      ? `Réviser les ${overall.due} cartes dues`
-                      : `Réviser les ${overall.total} cartes`}
-                  </span>
-                  <ArrowRight size={18} weight="bold" aria-hidden />
-                </button>
-              )}
-
-              {scope === "project" && (
-                <ScopeList
-                  rows={byProject}
-                  icon={FolderSimple}
-                  emptyLabel="Aucun projet ne contient encore de carte révisable."
-                  onStart={start}
-                />
-              )}
-              {scope === "vault" && (
-                <ScopeList
-                  rows={byVault}
-                  icon={Stack}
-                  emptyLabel="Aucun vault ne contient de fiche à réviser."
-                  onStart={start}
-                />
-              )}
-              {scope === "note" && (
-                <ScopeList
-                  rows={byNote}
-                  icon={Notepad}
-                  emptyLabel="Aucune note ne contient encore de question."
-                  onStart={start}
-                />
-              )}
-            </div>
-          </div>
-
-          {overall.total > 0 && (
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[12.5px] text-muted">
-              <span className="flex items-center gap-1.5">
-                <Cards size={15} weight="duotone" aria-hidden />
-                {items.filter((item) => item.kind === "question").length} questions de notes
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Books size={15} weight="duotone" aria-hidden />
-                {items.filter((item) => item.kind === "fiche").length} fiches de vault
-              </span>
-              <span className="flex items-center gap-1.5">
-                <ClockCounterClockwise size={15} weight="duotone" aria-hidden />
-                rétention visée {Math.round(settings.retention * 100)} %
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Colonne de droite : ce qui va se passer, et le réglage */}
-        <aside className={cn("flex flex-col gap-3", !desktop && "mt-1")}>
-          <Hint
-            hintId="reviser-deroule"
-            href="/learn/t-reviser"
-            hrefLabel="La leçon"
-          >
-            Répondez de mémoire, retournez la carte, notez votre réponse : FSRS
-            recalcule la date de retour.
-          </Hint>
-
+    <Screen withNav className="screen-wide">
+      <TopBar
+        trail={[
+          { label: "Einnote", to: "/" },
+          {
+            label: "Révision",
+            icon: <Cards size={14} weight="duotone" className="text-muted" aria-hidden />,
+          },
+        ]}
+        right={
           <button
             type="button"
             onClick={() => navigate("/settings/review")}
-            className="flex items-center gap-3 rounded-big border border-line bg-surface p-4 text-left transition-colors hover:border-line-strong"
+            className="notion-btn"
           >
-            <span className="tile h-10 w-10 shrink-0" aria-hidden>
-              <SlidersHorizontal size={19} weight="duotone" className="text-accent" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[14.5px] font-semibold">
-                Réglages de la révision
-              </span>
-              <span className="block text-[12.5px] text-muted">
-                Rétention, plafonds quotidiens, rappel du soir
-              </span>
-            </span>
-            <ArrowRight size={16} weight="bold" className="text-muted" aria-hidden />
+            <SlidersHorizontal size={14} aria-hidden />
+            Réglages
           </button>
-        </aside>
-      </div>
+        }
+      />
 
-      <div className="h-8" aria-hidden="true" />
+      <div className="notion-pg">
+        <header className="mb-5">
+          <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-card bg-surface-2 text-accent">
+            <Cards size={26} weight="duotone" aria-hidden />
+          </div>
+          <h1 className="notion-h1">Réviser</h1>
+          <p className="mt-1.5 max-w-[58ch] text-[14.5px] leading-[22px] text-muted">
+            {overall.due > 0
+              ? `${overall.due} carte${overall.due > 1 ? "s" : ""} à revoir aujourd’hui, dont ${overall.fresh} jamais vue${overall.fresh > 1 ? "s" : ""}. Choisissez ce que vous voulez travailler.`
+              : "Rien n’est échu aujourd’hui. Vous pouvez tout de même réviser un projet, un vault ou une note — les intervalles seront recalculés normalement."}
+          </p>
+        </header>
+
+        {/* Callout hero */}
+        <section className="notion-callout mb-5 flex-wrap justify-between">
+          <div className="min-w-0">
+            <h2 className="text-[14.5px] font-semibold">Portée de la séance</h2>
+            <p className="mt-0.5 text-[13px] text-muted">
+              Un projet, un vault, une note — ou toutes les cartes dues.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => start({ kind: "all" }, overall.due > 0 ? "due" : "all")}
+            className="notion-btn-primary shrink-0"
+          >
+            <Sparkle size={15} weight="duotone" aria-hidden />
+            {overall.due > 0
+              ? `Réviser les ${overall.due} cartes dues`
+              : `Réviser les ${overall.total} cartes`}
+          </button>
+        </section>
+
+        <Hint
+          hintId="reviser-deroule"
+          href="/learn/t-reviser"
+          hrefLabel="La leçon"
+          className="mb-5"
+        >
+          Répondez de mémoire, retournez la carte, notez votre réponse : FSRS
+          recalcule la date de retour.
+        </Hint>
+
+        {/* Onglets Notion de portée */}
+        <div
+          className="notion-views mb-4"
+          role="group"
+          aria-label="Portée de la révision"
+        >
+          {scopeOptions.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => setScope(option.value)}
+              aria-pressed={scope === option.value}
+              data-active={scope === option.value}
+              className="notion-view-tab"
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+
+        {scope === "all" && (
+          <div className="overflow-x-auto">
+            {byNote.length === 0 && byVault.length === 0 ? (
+              <p className="py-6 text-center text-[13.5px] text-muted">
+                Aucune carte ou question enregistrée pour l’instant.
+              </p>
+            ) : (
+              <table className="notion-tbl">
+                <thead>
+                  <tr>
+                    <th>Cible</th>
+                    <th>Type</th>
+                    <th>Cartes</th>
+                    <th>Maîtrise</th>
+                    <th className="text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {byNote.map((row) => {
+                    const hasDue = row.summary.due > 0;
+                    const pct = row.summary.total
+                      ? Math.max(0, Math.round(((row.summary.total - row.summary.due) / row.summary.total) * 100))
+                      : 100;
+                    return (
+                      <tr key={row.target.kind === "note" ? row.target.id : row.label}>
+                        <td className="font-medium text-ink">{row.label}</td>
+                        <td>
+                          <span className="notion-tag" data-tone="muted">
+                            {row.hint || "Note"}
+                          </span>
+                        </td>
+                        <td className="tabular-nums text-muted">
+                          {row.summary.total}
+                          {hasDue ? ` · ${row.summary.due} due${row.summary.due > 1 ? "s" : ""}` : ""}
+                        </td>
+                        <td>
+                          <div className="flex items-center gap-2">
+                            <div className="notion-bar w-20">
+                              <div className="notion-bar-fill" style={{ width: `${pct}%` }} />
+                            </div>
+                            <span className="text-[12px] tabular-nums text-muted">{pct} %</span>
+                          </div>
+                        </td>
+                        <td className="text-right">
+                          <button
+                            type="button"
+                            onClick={() => start(row.target, hasDue ? "due" : "all")}
+                            className="notion-btn"
+                          >
+                            {hasDue ? "Réviser" : "Tout revoir"}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
+
+        {scope === "project" && (
+          <ScopeList
+            rows={byProject}
+            icon={FolderSimple}
+            emptyLabel="Aucun projet ne contient encore de carte révisable."
+            onStart={start}
+          />
+        )}
+        {scope === "vault" && (
+          <ScopeList
+            rows={byVault}
+            icon={Stack}
+            emptyLabel="Aucun vault ne contient de fiche à réviser."
+            onStart={start}
+          />
+        )}
+        {scope === "note" && (
+          <ScopeList
+            rows={byNote}
+            icon={Notepad}
+            emptyLabel="Aucune note ne contient encore de question."
+            onStart={start}
+          />
+        )}
+
+        {overall.total > 0 && (
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-3 text-[12.5px] text-muted">
+            <span className="flex items-center gap-1.5">
+              <Cards size={14} weight="duotone" aria-hidden />
+              {items.filter((item) => item.kind === "question").length} questions de notes
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Books size={14} weight="duotone" aria-hidden />
+              {items.filter((item) => item.kind === "fiche").length} fiches de vault
+            </span>
+            <span className="flex items-center gap-1.5">
+              <ClockCounterClockwise size={14} weight="duotone" aria-hidden />
+              rétention visée {Math.round(settings.retention * 100)} %
+            </span>
+          </div>
+        )}
+      </div>
     </Screen>
   );
 }
@@ -295,39 +343,56 @@ function ScopeList({
   onStart: (target: ReviewTarget, mode?: "due" | "all") => void;
 }) {
   if (rows.length === 0) {
-    return <p className="py-6 text-center text-[14px] text-muted">{emptyLabel}</p>;
+    return <p className="py-6 text-center text-[13.5px] text-muted">{emptyLabel}</p>;
   }
   return (
-    <ul className="flex flex-col gap-2">
-      {rows.map((row) => {
-        const hasDue = row.summary.due > 0;
-        return (
-          <li key={`${row.target.kind}-${row.target.kind === "all" ? "all" : row.target.id}`}>
-            <div className="flex items-center gap-3 rounded-card border border-line bg-bg px-3 py-2.5">
-              <span className="tile h-9 w-9 shrink-0" aria-hidden>
-                <Icon size={17} weight="duotone" className="text-accent" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-serif text-[15px] font-semibold">
-                  {row.label}
-                </span>
-                <span className="block truncate text-[12.5px] text-muted">
+    <div className="overflow-x-auto">
+      <table className="notion-tbl">
+        <thead>
+          <tr>
+            <th>Nom</th>
+            <th>Cartes</th>
+            <th>Échéances</th>
+            <th className="text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => {
+            const hasDue = row.summary.due > 0;
+            return (
+              <tr key={`${row.target.kind}-${row.target.kind === "all" ? "all" : row.target.id}`}>
+                <td>
+                  <span className="flex items-center gap-2 font-medium text-ink">
+                    <Icon size={16} weight="duotone" className="shrink-0 text-accent" aria-hidden />
+                    <span className="truncate">{row.label}</span>
+                  </span>
+                </td>
+                <td className="tabular-nums text-muted">
                   {row.summary.total} carte{row.summary.total > 1 ? "s" : ""}
-                  {hasDue ? ` · ${row.summary.due} due${row.summary.due > 1 ? "s" : ""}` : " · aucune due"}
-                  {row.summary.fresh > 0 ? ` · ${row.summary.fresh} nouvelle${row.summary.fresh > 1 ? "s" : ""}` : ""}
-                </span>
-              </span>
-              <button
-                type="button"
-                onClick={() => onStart(row.target, hasDue ? "due" : "all")}
-                className="shrink-0 rounded-rect bg-accent px-3 py-2 text-[13px] font-semibold text-on-accent active:opacity-90"
-              >
-                {hasDue ? "Réviser" : "Tout revoir"}
-              </button>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+                </td>
+                <td>
+                  {hasDue ? (
+                    <span className="notion-tag font-semibold" data-tone="accent">
+                      {row.summary.due} due{row.summary.due > 1 ? "s" : ""}
+                    </span>
+                  ) : (
+                    <span className="text-[12.5px] text-muted">Aucune due</span>
+                  )}
+                </td>
+                <td className="text-right">
+                  <button
+                    type="button"
+                    onClick={() => onStart(row.target, hasDue ? "due" : "all")}
+                    className="notion-btn-primary"
+                  >
+                    {hasDue ? "Réviser" : "Tout revoir"}
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }

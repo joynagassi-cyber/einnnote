@@ -9,6 +9,7 @@ import {
   ListBullets,
   SquaresFour,
   Stack,
+  Table,
   X,
 } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
@@ -146,13 +147,15 @@ export function DisplayMenu({
               const Icon =
                 view.value === "grid"
                   ? SquaresFour
-                  : view.value === "fan"
-                    ? CardsThree
-                    : view.value === "relief"
-                      ? Cube
-                      : view.value === "stack"
-                        ? Stack
-                        : ListBullets;
+                  : view.value === "table"
+                    ? Table
+                    : view.value === "fan"
+                      ? CardsThree
+                      : view.value === "relief"
+                        ? Cube
+                        : view.value === "stack"
+                          ? Stack
+                          : ListBullets;
               return (
                 <button
                   key={view.value}
@@ -369,9 +372,9 @@ export function DisplayMenu({
         onClick={() => setOpen((value) => !value)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="pill h-10 shrink-0 gap-1.5 pl-3 pr-2.5"
+        className="notion-btn shrink-0 gap-1.5 text-[12.5px]"
       >
-        <Faders size={16} weight="bold" aria-hidden />
+        <Faders size={14} weight="bold" aria-hidden />
         {label}
         <span className="text-[11.5px] text-muted">{groupLabel === "Aucun" ? sortLabel : groupLabel}</span>
       </button>

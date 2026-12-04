@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   ArrowClockwise,
   CheckCircle,
@@ -14,7 +13,8 @@ import {
   Sparkle,
   WarningCircle,
 } from "@phosphor-icons/react";
-import { AppBar, Screen } from "@/components/Layout";
+import { Screen } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
 import { useToast } from "@/stores/useToast";
 import { useContentStore } from "@/stores/useContentStore";
 import { CLOUD_PRICE, isCloudConfigured } from "@/lib/cloud/config";
@@ -47,7 +47,6 @@ import { cn } from "@/lib/utils";
  * horodatage réel, les appareils de `engram.list_devices()`.
  */
 export default function CloudSettingsPage() {
-  const navigate = useNavigate();
   const showToast = useToast((s) => s.show);
 
   const configured = isCloudConfigured();
@@ -184,15 +183,24 @@ export default function CloudSettingsPage() {
   const active = entitlement?.active === true;
 
   return (
-    <Screen className="screen-narrow px-5">
-      <AppBar back onBack={() => navigate("/settings")} title="Cloud" />
+    <Screen>
+      <TopBar
+        backTo="/settings"
+        trail={[
+          { label: "Einnote", to: "/" },
+          { label: "Réglages", to: "/settings" },
+          { label: "Cloud" },
+        ]}
+      />
 
-      <p className="mt-1 text-[13.5px] leading-[20px] text-muted">
-        Synchroniser vos notes entre appareils, avec un serveur que vous pouvez
-        inspecter.{" "}
-        <strong className="text-ink">Optionnel et payant</strong> : sans abonnement,
-        l’application reste entièrement utilisable, hors ligne, comme aujourd’hui.
-      </p>
+      <div className="notion-pg max-w-[680px]">
+        <h1 className="notion-h1 mb-2">Cloud</h1>
+        <p className="text-[13.5px] leading-[20px] text-muted">
+          Synchroniser vos notes entre appareils, avec un serveur que vous pouvez
+          inspecter.{" "}
+          <strong className="text-ink">Optionnel et payant</strong> : sans abonnement,
+          l’application reste entièrement utilisable, hors ligne, comme aujourd’hui.
+        </p>
 
       {/* ------------------------------------------------ non configuré */}
       {!configured && (
@@ -574,6 +582,7 @@ supabase functions deploy stripe-webhook --no-verify-jwt`}
           </section>
         </>
       )}
+      </div>
     </Screen>
   );
 }

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ImageSquare, LinkSimple, Sparkle, X } from "@phosphor-icons/react";
 import { Screen, Sheet } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
 import { useContentStore } from "@/stores/useContentStore";
 import { useToast } from "@/stores/useToast";
 import { cn } from "@/lib/utils";
@@ -34,6 +35,40 @@ export default function ZettelForm() {
   const [image, setImage] = useState(editing?.image ?? false);
   const [refs, setRefs] = useState<string[]>(editing?.refs ?? []);
   const [refsOpen, setRefsOpen] = useState(false);
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+  const [mentionCursor, setMentionCursor] = useState(0);
+
+  const wordCount = useMemo(() => {
+    const clean = body.trim();
+    return clean ? clean.split(/\s+/).length : 0;
+  }, [body]);
+
+  const backlinks = useMemo(() => {
+    if (!editing) return [];
+    return vaultCards.filter(
+      (c) => c.id !== editing.id && c.refs.includes(editing.code),
+    );
+  }, [editing, vaultCards]);
+
+  const mentionMatches = useMemo(() => {
+    if (mentionQuery === null) return [];
+    const q = mentionQuery.trim().toLowerCase();
+    return vaultCards
+      .filter(
+        (c) =>
+          c.id !== editing?.id &&
+          (!q || c.title.toLowerCase().includes(q) || c.code.toLowerCase().includes(q)),
+      )
+      .slice(0, 6);
+  }, [mentionQuery, vaultCards, editing?.id]);
+
+  const insertCardMention = (code: string, titleText: string) => {
+    const replaced = body.replace(/\[\[[^[\]\n]*$/, `[[${code} ${titleText}]] `);
+    setBody(replaced);
+    if (!refs.includes(code)) setRefs((list) => [...list, code]);
+    setMentionQuery(null);
+    setMentionCursor(0);
+  };
 
   const nextCode = useMemo(() => {
     if (editing) return editing.code;
@@ -85,198 +120,344 @@ export default function ZettelForm() {
   }
 
   return (
-    <Screen className="px-5">
-      <header className="flex h-14 items-center justify-between">
-        <button
-          type="button"
-          onClick={() => navigate(`/vault/${id}/fiches`)}
-          className="-ml-0 h-11 text-[16px] font-medium"
-        >
-          Annuler
-        </button>
-        <h1 className="font-serif text-[17px] font-semibold">
-          {editing ? "Modifier la carte" : "Nouvelle carte"}
-        </h1>
-        <button
-          type="button"
-          onClick={save}
-          disabled={!canSave}
-          className="h-10 rounded-[20px] bg-accent px-4 text-[15px] font-semibold text-on-accent disabled:opacity-40"
-        >
-          Enregistrer
-        </button>
-      </header>
-
-      {/* Un modèle ne crée pas la carte : il en pose la charpente, que
-          l’utilisateur réécrit. Les six fiches couvrent lecture, idée,
-          question, concept, méthode, argument. */}
-      {!editing && (
-        <div className="mt-2">
-          <p className="flex items-center gap-1.5 text-[13px] font-semibold text-muted">
-            <Sparkle size={14} weight="fill" className="text-accent" aria-hidden />
-            Partir d’un modèle
-          </p>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {ZETTEL_TEMPLATES.map((template) => {
-              const active = title === titleFromTemplate(template.title);
-              return (
-                <button
-                  key={template.id}
-                  type="button"
-                  aria-pressed={active}
-                  title={template.intent}
-                  onClick={() => {
-                    setTitle(titleFromTemplate(template.title));
-                    setBody(template.body);
-                    if (template.source) setSource(template.source);
-                    setRefs(template.refs);
-                    toast(`Modèle « ${template.name} » chargé`);
-                  }}
-                  className={cn(
-                    "h-9 rounded-[18px] border px-3 text-[12.5px] font-medium",
-                    active
-                      ? "border-accent bg-accent-soft text-accent-ink"
-                      : "border-line bg-surface text-ink",
-                  )}
-                >
-                  {template.name}
-                </button>
-              );
-            })}
+    <Screen>
+      <TopBar
+        backTo={() => navigate(`/vault/${id}/fiches`)}
+        trail={[
+          { label: "Einnote", to: "/" },
+          { label: vault.name, to: `/vault/${id}` },
+          { label: editing ? editing.code : nextCode },
+        ]}
+        right={
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => navigate(`/vault/${id}/fiches`)}
+              className="notion-btn"
+            >
+              Annuler
+            </button>
+            <button
+              type="button"
+              onClick={save}
+              disabled={!canSave}
+              className="notion-btn-primary disabled:opacity-40"
+            >
+              Enregistrer
+            </button>
           </div>
+        }
+      />
+
+      <div className="notion-pg-note">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h1 className="font-serif text-[18px] font-semibold text-ink">
+            {editing ? "Modifier la carte" : "Nouvelle carte"}
+          </h1>
+          <button
+            type="button"
+            onClick={() => navigate(`/vault/${id}`)}
+            className="notion-btn text-[12.5px] text-accent"
+          >
+            Voir dans le graphe
+          </button>
         </div>
-      )}
 
-      <div className="mt-3 rounded-sheet border border-line bg-surface p-[22px] shadow-lift">
-        <div className="text-[14px] font-semibold text-accent">
-          {nextCode} · Vault {vault.name}
-        </div>
+        {/* Modèles Zettelkasten conservés et stylisés Notion */}
+        {!editing && (
+          <div className="mb-5">
+            <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-muted">
+              <Sparkle size={13} weight="fill" className="text-accent" aria-hidden />
+              Partir d’un modèle
+            </p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {ZETTEL_TEMPLATES.map((template) => {
+                const active = title === titleFromTemplate(template.title);
+                return (
+                  <button
+                    key={template.id}
+                    type="button"
+                    aria-pressed={active}
+                    title={template.intent}
+                    onClick={() => {
+                      setTitle(titleFromTemplate(template.title));
+                      setBody(template.body);
+                      if (template.source) setSource(template.source);
+                      setRefs(template.refs);
+                      toast(`Modèle « ${template.name} » chargé`);
+                    }}
+                    className={cn(
+                      "notion-btn text-[12.5px]",
+                      active && "border-accent bg-accent-soft text-accent-ink",
+                    )}
+                  >
+                    {template.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
-        <label
-          htmlFor="zettel-title"
-          className="mt-4 block text-[14px] text-muted"
-        >
-          Titre de l’idée
-        </label>
-        <input
-          id="zettel-title"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          placeholder="Une idée, en quelques mots"
-          className="field-line font-serif text-[22px] font-semibold"
-          style={{ lineHeight: 1.35 }}
-        />
-
-        <label
-          htmlFor="zettel-body"
-          className="mt-4 block text-[14px] text-muted"
-        >
-          Dans vos propres mots
-        </label>
-        <textarea
-          id="zettel-body"
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
-          rows={5}
-          placeholder="Reformulez l’idée sans copier la source."
-          className="field-line resize-none text-[16px] leading-[28px]"
-          style={{ fontFamily: "Literata, Georgia, serif" }}
-        />
-
-        <label
-          htmlFor="zettel-source"
-          className="mt-4 block text-[14px] text-muted"
-        >
-          Source ou référence
-        </label>
-        <input
-          id="zettel-source"
-          value={source}
-          onChange={(event) => setSource(event.target.value)}
-          placeholder="Auteur, ouvrage, page"
-          className="field-line text-[16px]"
-        />
-
-        {showLink && (
+        {/* Corps façon page Notion + table de propriétés */}
+        <div>
+          <label htmlFor="zettel-title" className="sr-only">
+            Titre de l’idée
+          </label>
           <input
-            value={link}
-            onChange={(event) => setLink(event.target.value)}
-            placeholder="https://…"
-            inputMode="url"
-            aria-label="Lien"
-            className="field-line mt-3 text-[15px]"
+            id="zettel-title"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder="Une idée, en quelques mots"
+            className="notion-h1 w-full border-0 bg-transparent outline-none placeholder:text-muted/50"
           />
-        )}
 
-        <div className="mt-5 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setImage((value) => !value)}
-            aria-pressed={image}
-            className={cn(
-              "flex h-11 items-center gap-1.5 rounded-[22px] border px-3.5 text-[14px] font-medium",
-              image
-                ? "border-accent bg-accent-soft text-accent-ink"
-                : "border-line bg-surface",
-            )}
-          >
-            <ImageSquare size={18} /> Image
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowLink((value) => !value)}
-            aria-pressed={showLink}
-            className={cn(
-              "flex h-11 items-center gap-1.5 rounded-[22px] border px-3.5 text-[14px] font-medium",
-              showLink
-                ? "border-accent bg-accent-soft text-accent-ink"
-                : "border-line bg-surface",
-            )}
-          >
-            <LinkSimple size={18} /> Lien
-          </button>
-          <button
-            type="button"
-            onClick={() => setRefsOpen(true)}
-            className="flex h-11 items-center gap-1.5 rounded-[22px] border border-line bg-surface px-3.5 text-[14px] font-medium"
-          >
-            <LinkSimple size={18} /> Référence
-          </button>
-        </div>
+          <dl className="notion-props mt-3">
+            <dt className="text-muted">Identifiant</dt>
+            <dd>
+              <span className="notion-tag font-mono" data-tone="accent">{nextCode}</span>
+            </dd>
+            <dt className="text-muted">Coffre</dt>
+            <dd>
+              <span className="notion-tag" data-tone="muted">Vault {vault.name}</span>
+            </dd>
+            <dt className="text-muted">
+              <label htmlFor="zettel-source">Source ou référence</label>
+            </dt>
+            <dd>
+              <input
+                id="zettel-source"
+                value={source}
+                onChange={(event) => setSource(event.target.value)}
+                placeholder="Auteur, ouvrage, page"
+                className="w-full border-0 bg-transparent text-[13.5px] text-ink outline-none placeholder:text-muted/60"
+              />
+            </dd>
+          </dl>
 
-        {image && (
-          <div className="mt-3 flex h-24 items-center justify-center rounded-card border border-dashed border-line-strong text-[14px] text-muted">
-            Image jointe (prototype)
+          {showLink && (
+            <input
+              value={link}
+              onChange={(event) => setLink(event.target.value)}
+              placeholder="https://…"
+              inputMode="url"
+              aria-label="Lien"
+              className="field-line mt-3 text-[14px]"
+            />
+          )}
+
+          <div className="mt-5 flex items-center justify-between gap-2">
+            <label htmlFor="zettel-body" className="text-[12.5px] font-medium text-muted">
+              Dans vos propres mots
+            </label>
+            <span
+              aria-live="polite"
+              className={cn(
+                "text-[12px] font-medium",
+                wordCount > 150 ? "text-danger" : "text-muted",
+              )}
+            >
+              {wordCount} mot{wordCount > 1 ? "s" : ""} sur 150
+              {wordCount > 150 ? " — une idée par fiche conseillée" : ""}
+            </span>
           </div>
-        )}
-
-        <div className="mt-4 flex flex-wrap gap-2">
-          {refs.map((ref) => {
-            const target = vaultCards.find((c) => c.code === ref);
-            return (
-              <span
-                key={ref}
-                className="inline-flex items-center gap-1.5 rounded-rect bg-accent-soft px-2.5 py-1 text-[14px] font-medium text-accent-ink"
+          <div className="relative mt-1.5">
+            <textarea
+              id="zettel-body"
+              value={body}
+              onChange={(event) => {
+                const nextVal = event.target.value;
+                setBody(nextVal);
+                const match = nextVal.match(/\[\[([^[\]\n]*)$/);
+                if (match) {
+                  setMentionQuery(match[1]);
+                  setMentionCursor(0);
+                } else {
+                  setMentionQuery(null);
+                }
+              }}
+              onKeyDown={(event) => {
+                if (mentionQuery === null) return;
+                const total = mentionMatches.length + (mentionQuery.trim() ? 1 : 0);
+                if (total === 0) return;
+                if (event.key === "ArrowDown") {
+                  event.preventDefault();
+                  setMentionCursor((c) => (c + 1) % total);
+                } else if (event.key === "ArrowUp") {
+                  event.preventDefault();
+                  setMentionCursor((c) => (c - 1 + total) % total);
+                } else if (event.key === "Enter") {
+                  event.preventDefault();
+                  if (mentionCursor < mentionMatches.length) {
+                    const chosen = mentionMatches[mentionCursor];
+                    insertCardMention(chosen.code, chosen.title);
+                  } else if (mentionQuery.trim()) {
+                    const created = addZettelCard({
+                      vaultId: id,
+                      title: mentionQuery.trim(),
+                      body: "À compléter.",
+                      source: vault.name,
+                      refs: [],
+                    });
+                    insertCardMention(created.code, created.title);
+                    toast(`Fiche « ${created.title} » créée`, "accent");
+                  }
+                } else if (event.key === "Escape") {
+                  event.preventDefault();
+                  setMentionQuery(null);
+                }
+              }}
+              rows={7}
+              placeholder="Reformulez l’idée sans copier la source. Tapez [[ pour lier une fiche."
+              className="note-text w-full resize-none border-0 bg-transparent py-1 text-ink outline-none placeholder:text-muted/60"
+            />
+            {mentionQuery !== null && (
+              <div
+                role="listbox"
+                aria-label="Fiches à lier"
+                className="mt-1 rounded-card border border-line bg-surface p-1.5"
               >
-                Voir {ref}
-                {target ? ` · ${target.title}` : ""}
-                <button
-                  type="button"
-                  aria-label={`Retirer la référence ${ref}`}
-                  onClick={() => setRefs((list) => list.filter((r) => r !== ref))}
-                >
-                  <X size={14} weight="bold" />
-                </button>
-              </span>
-            );
-          })}
-        </div>
-      </div>
+                {mentionMatches.map((card, idx) => (
+                  <button
+                    key={card.id}
+                    type="button"
+                    role="option"
+                    aria-selected={idx === mentionCursor}
+                    onClick={() => insertCardMention(card.code, card.title)}
+                    className={cn(
+                      "notion-list-row min-h-[32px] py-1 text-[13px]",
+                      idx === mentionCursor && "bg-accent-soft text-accent-ink",
+                    )}
+                  >
+                    <span className="font-mono text-[12px] font-semibold text-accent">
+                      {card.code}
+                    </span>
+                    <span className="truncate">{card.title}</span>
+                  </button>
+                ))}
+                {mentionQuery.trim() && (
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={mentionCursor === mentionMatches.length}
+                    onClick={() => {
+                      const created = addZettelCard({
+                        vaultId: id,
+                        title: mentionQuery.trim(),
+                        body: "À compléter.",
+                        source: vault.name,
+                        refs: [],
+                      });
+                      insertCardMention(created.code, created.title);
+                      toast(`Fiche « ${created.title} » créée`, "accent");
+                    }}
+                    className={cn(
+                      "notion-list-row min-h-[32px] py-1 text-[13px] font-medium",
+                      mentionCursor === mentionMatches.length &&
+                        "bg-accent-soft text-accent-ink",
+                    )}
+                  >
+                    Créer la fiche « {mentionQuery.trim()} »
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
 
-      <p className="mx-1 mt-4 text-[14px] leading-[21px] text-muted">
-        Une carte, une seule idée, écrite avec vos mots. Notez toujours la
-        source : sans elle, la carte n’est qu’une rumeur.
-      </p>
+          <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">
+            <button
+              type="button"
+              onClick={() => setImage((value) => !value)}
+              aria-pressed={image}
+              className={cn(
+                "notion-btn",
+                image && "border-accent bg-accent-soft text-accent-ink",
+              )}
+            >
+              <ImageSquare size={15} /> Image
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowLink((value) => !value)}
+              aria-pressed={showLink}
+              className={cn(
+                "notion-btn",
+                showLink && "border-accent bg-accent-soft text-accent-ink",
+              )}
+            >
+              <LinkSimple size={15} /> Lien
+            </button>
+            <button
+              type="button"
+              onClick={() => setRefsOpen(true)}
+              className="notion-btn"
+            >
+              <LinkSimple size={15} /> Référence
+            </button>
+          </div>
+
+          {image && (
+            <div className="mt-3 flex h-24 items-center justify-center rounded-card border border-dashed border-line-strong text-[13px] text-muted">
+              Image jointe (prototype)
+            </div>
+          )}
+
+          {refs.length > 0 && (
+            <div className="mt-5 border-t border-line pt-4">
+              <h2 className="mb-2 text-[12.5px] font-semibold text-muted">
+                Références sortantes
+              </h2>
+              <div className="flex flex-wrap gap-1.5">
+                {refs.map((ref) => {
+                  const target = vaultCards.find((c) => c.code === ref);
+                  return (
+                    <span key={ref} className="notion-tag" data-tone="accent">
+                      Voir {ref}
+                      {target ? ` · ${target.title}` : ""}
+                      <button
+                        type="button"
+                        aria-label={`Retirer la référence ${ref}`}
+                        onClick={() => setRefs((list) => list.filter((r) => r !== ref))}
+                      >
+                        <X size={12} weight="bold" />
+                      </button>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {backlinks.length > 0 && (
+            <div className="mt-5 border-t border-line pt-4">
+              <h2 className="mb-2 text-[12.5px] font-semibold text-muted">
+                Cité par ({backlinks.length})
+              </h2>
+              <ul className="notion-list">
+                {backlinks.map((sourceCard) => (
+                  <li key={sourceCard.id}>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/vault/${id}/new?edit=${sourceCard.id}`)}
+                      className="notion-list-row"
+                    >
+                      <span className="notion-tag font-mono" data-tone="muted">
+                        {sourceCard.code}
+                      </span>
+                      <span className="truncate text-[13.5px] text-ink">{sourceCard.title}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        <p className="mt-6 text-[13px] leading-[20px] text-muted">
+          Une carte, une seule idée, écrite avec vos mots. Notez toujours la
+          source : sans elle, la carte n’est qu’une rumeur.
+        </p>
+      </div>
 
       <Sheet
         open={refsOpen}

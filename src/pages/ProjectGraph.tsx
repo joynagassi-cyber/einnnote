@@ -14,6 +14,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import { ArrowRight, Graph, Stack } from "@phosphor-icons/react";
 import { AppBar, EmptyState, Screen } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
 import { useContentStore } from "@/stores/useContentStore";
 import { useIsDesktop } from "@/lib/useMediaQuery";
 import { projectGraphModel, projectLayout } from "@/lib/graph/project";
@@ -142,104 +143,108 @@ export default function ProjectGraph() {
   const isolated = model.nodes.filter((node) => model.isolated.includes(node.id));
 
   return (
-    <Screen className="px-5 lg:px-8" withNav>
-      <AppBar
-        back
-        onBack={() => navigate(`/spaces/${project.id}`)}
-        title={`Graphe · ${project.name}`}
+    <Screen withNav>
+      <TopBar
+        backTo={`/spaces/${project.id}`}
+        trail={[
+          { label: "Einnote", to: "/" },
+          { label: "Espaces", to: "/spaces" },
+          { label: project.name, to: `/spaces/${project.id}` },
+          { label: `Graphe · ${project.name}` },
+        ]}
       />
 
-      <header className="mt-1">
-        <h1 className="font-serif text-[26px] font-semibold leading-tight">Graphe du projet</h1>
-        <p className="mt-1 max-w-[62ch] text-[13.5px] leading-[20px] text-muted">
-          Un nœud par vault, une flèche par renvoi croisé — une fiche de ce vault cite une
-          fiche de celui-là. L’épaisseur compte les renvois.
-        </p>
-      </header>
+      <div className="notion-pg">
+        <header className="mb-4">
+          <h1 className="notion-h1">Graphe du projet</h1>
+          <p className="mt-1 max-w-[62ch] text-[13.5px] leading-[20px] text-muted">
+            Un nœud par vault, une flèche par renvoi croisé — une fiche de ce vault cite une
+            fiche de celui-là. L’épaisseur compte les renvois.
+          </p>
+        </header>
 
-      {model.nodes.length === 0 ? (
-        <EmptyState
-          icon={Stack}
-          title="Rien à relier"
-          description="Ce projet n’a pas encore de vault, donc pas de fiches à relier."
-          action={
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => navigate(`/spaces/${project.id}`)}
-            >
-              Ouvrir le projet
-            </button>
-          }
-        />
-      ) : (
-        <div
-          className={cn(
-            "mt-4 grid gap-3",
-            desktop ? "grid-cols-[minmax(0,1fr)_260px]" : "grid-cols-1",
-          )}
-        >
-          <div className="h-[58vh] min-h-[320px] overflow-hidden rounded-card border border-line bg-surface">
-            <ReactFlow
-              nodes={nodes}
-              edges={edges}
-              nodeTypes={nodeTypes}
-              fitView
-              minZoom={0.4}
-              maxZoom={1.4}
-              proOptions={{ hideAttribution: true }}
-              aria-label={`Graphe du projet ${project.name}`}
-            >
-              <Background variant={BackgroundVariant.Dots} gap={20} size={1} />
-              <Controls showInteractive={false} />
-            </ReactFlow>
-          </div>
-
-          <aside className="rounded-card border border-line bg-surface p-3">
-            <h2 className="text-[12px] font-semibold uppercase tracking-wide text-muted">
-              Vaults · {model.nodes.length}
-            </h2>
-            <ul className="mt-2 flex flex-col gap-1">
-              {model.nodes.map((node) => (
-                <li key={node.id}>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      navigate(
-                        node.kind === "loose"
-                          ? `/spaces/${project.id}`
-                          : `/vault/${node.id}/graph`,
-                      )
-                    }
-                    className="flex w-full items-center gap-2 rounded-field px-2 py-1.5 text-left hover:bg-surface-2"
-                  >
-                    <span className="min-w-0 flex-1 truncate text-[13px]">{node.label}</span>
-                    <span className="shrink-0 text-[11px] text-muted">
-                      {node.count} fiche{node.count > 1 ? "s" : ""}
-                    </span>
-                    <ArrowRight size={13} className="shrink-0 text-muted" aria-hidden />
-                  </button>
-                </li>
-              ))}
-            </ul>
-
-            {isolated.length > 0 && (
-              <p className="mt-3 rounded-field bg-surface-2 px-2 py-1.5 text-[11.5px] leading-[16px] text-muted">
-                {isolated.length} nœud{isolated.length > 1 ? "s" : ""} sans renvoi croisé :{" "}
-                {isolated.map((node) => node.label).join(", ")}
-                . Rien d’anormal s’ils traitent d’un sujet à part — sinon, un renvoi manque.
-              </p>
+        {model.nodes.length === 0 ? (
+          <EmptyState
+            icon={Stack}
+            title="Rien à relier"
+            description="Ce projet n’a pas encore de vault, donc pas de fiches à relier."
+            action={
+              <button
+                type="button"
+                className="notion-btn-primary"
+                onClick={() => navigate(`/spaces/${project.id}`)}
+              >
+                Ouvrir le projet
+              </button>
+            }
+          />
+        ) : (
+          <div
+            className={cn(
+              "mt-4 grid gap-4",
+              desktop ? "grid-cols-[minmax(0,1fr)_260px]" : "grid-cols-1",
             )}
+          >
+            <div className="h-[58vh] min-h-[320px] overflow-hidden rounded-card border border-line bg-bg">
+              <ReactFlow
+                nodes={nodes}
+                edges={edges}
+                nodeTypes={nodeTypes}
+                fitView
+                minZoom={0.4}
+                maxZoom={1.4}
+                proOptions={{ hideAttribution: true }}
+                aria-label={`Graphe du projet ${project.name}`}
+              >
+                <Background variant={BackgroundVariant.Dots} gap={20} size={1} />
+                <Controls showInteractive={false} />
+              </ReactFlow>
+            </div>
 
-            <p className="mt-3 text-[11.5px] leading-[16px] text-muted">
-              S’il reste des fiches hors vault, elles apparaissent en pointillés — c’est le
-              signe qu’elles n’ont pas encore trouvé leur question.
-            </p>
-          </aside>
-        </div>
-      )}
+            <aside className="rounded-card border border-line bg-surface p-3.5">
+              <h2 className="text-[11.5px] font-semibold uppercase tracking-wide text-muted">
+                Vaults · {model.nodes.length}
+              </h2>
+              <ul className="notion-list mt-2">
+                {model.nodes.map((node) => (
+                  <li key={node.id}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(
+                          node.kind === "loose"
+                            ? `/spaces/${project.id}`
+                            : `/vault/${node.id}/graph`,
+                        )
+                      }
+                      className="notion-list-row min-h-[32px] py-1.5"
+                    >
+                      <span className="min-w-0 flex-1 truncate text-[13px] text-ink">{node.label}</span>
+                      <span className="shrink-0 text-[11px] text-muted">
+                        {node.count} fiche{node.count > 1 ? "s" : ""}
+                      </span>
+                      <ArrowRight size={13} className="shrink-0 text-muted" aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ul>
 
-      <div className="h-24" />
+              {isolated.length > 0 && (
+                <p className="mt-3 rounded-field bg-surface-2 px-2.5 py-2 text-[11.5px] leading-[16px] text-muted">
+                  {isolated.length} nœud{isolated.length > 1 ? "s" : ""} sans renvoi croisé :{" "}
+                  {isolated.map((node) => node.label).join(", ")}
+                  . Rien d’anormal s’ils traitent d’un sujet à part — sinon, un renvoi manque.
+                </p>
+              )}
+
+              <p className="mt-3 text-[11.5px] leading-[16px] text-muted">
+                S’il reste des fiches hors vault, elles apparaissent en pointillés — c’est le
+                signe qu’elles n’ont pas encore trouvé leur question.
+              </p>
+            </aside>
+          </div>
+        )}
+      </div>
     </Screen>
   );
 }

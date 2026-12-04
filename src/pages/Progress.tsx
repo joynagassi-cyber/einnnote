@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
-import { AppBar, EmptyState, Screen } from "@/components/Layout";
+import { EmptyState, Screen } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
 import { ChartLineUp } from "@phosphor-icons/react";
 import { useContentStore } from "@/stores/useContentStore";
 import { RATINGS } from "@/lib/scheduler";
@@ -43,10 +44,19 @@ export default function Progress() {
   ];
 
   return (
-    <Screen className="screen-wide px-5 lg:px-8">
-      <AppBar back onBack={() => navigate("/settings")} title="Mes progrès" center={false} />
+    <Screen className="screen-wide">
+      <TopBar
+        backTo="/settings"
+        trail={[
+          { label: "Einnote", to: "/" },
+          { label: "Réglages", to: "/settings" },
+          { label: "Mes progrès" },
+        ]}
+      />
 
-      <p className="mt-1 text-[14px] leading-[21px] text-muted">
+      <div className="notion-pg">
+        <h1 className="notion-h1 mb-2">Mes progrès</h1>
+        <p className="text-[13.5px] leading-[21px] text-muted">
         Indicateurs calculés sur cet appareil. Ils ne sont jamais envoyés
         ailleurs.
       </p>
@@ -169,7 +179,7 @@ export default function Progress() {
         </ul>
       )}
 
-      <div className="h-10" aria-hidden="true" />
+      </div>
     </Screen>
   );
 }

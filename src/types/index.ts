@@ -96,6 +96,18 @@ export interface Project {
   createdAt: string;
 }
 
+export interface NoteIcon {
+  kind: "emoji" | "phosphor" | "image";
+  value: string;
+}
+
+export interface NoteCover {
+  kind: "color" | "wall" | "image" | "url";
+  value: string;
+  /** Position verticale en pourcentage (0–100, défaut 50). */
+  y?: number;
+}
+
 export interface Note {
   id: string;
   /** projet auquel la note appartient (un seul) */
@@ -111,6 +123,12 @@ export interface Note {
   /** identifiants liés (mindmap / vault) */
   mindmapId?: string;
   vaultId?: string;
+  /** icône de page (emoji, icône Phosphor, ou image locale) */
+  icon?: NoteIcon;
+  /** couverture de page (couleur token, fond Einnote, image locale ou lien https) */
+  cover?: NoteCover;
+  /** synthèse Cornell en bas de page */
+  summary?: string;
 }
 
 /**
@@ -393,6 +411,8 @@ export interface AppSettings {
   motion: "system" | "reduced";
   transparency: "system" | "reduced";
   language: "fr" | "en";
+  /** nom du carnet affiché en haut de la barre latérale */
+  notebookName?: string;
   /** mise en page : suivre l’écran, ou forcer bureau / mobile */
   layout?: "auto" | "desktop" | "mobile";
   /** largeur choisie pour la barre latérale ; « auto » suit la place */

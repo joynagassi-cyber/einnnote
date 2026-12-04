@@ -9,7 +9,8 @@ import {
   Info,
   SlidersHorizontal,
 } from "@phosphor-icons/react";
-import { AppBar, Screen, Segmented } from "@/components/Layout";
+import { Screen, Segmented } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
 import { useAppStore } from "@/stores/useAppStore";
 import { useContentStore } from "@/stores/useContentStore";
 import {
@@ -93,10 +94,19 @@ export default function ReviewSettingsPage() {
   };
 
   return (
-    <Screen className="screen-narrow px-5">
-      <AppBar back onBack={() => navigate("/settings")} title="Révision" />
+    <Screen>
+      <TopBar
+        backTo="/settings"
+        trail={[
+          { label: "Einnote", to: "/" },
+          { label: "Réglages", to: "/settings" },
+          { label: "Révision" },
+        ]}
+      />
 
-      <p className="mt-1 text-[13.5px] leading-[20px] text-muted">
+      <div className="notion-pg max-w-[680px]">
+        <h1 className="notion-h1 mb-2">Révision et rappels</h1>
+        <p className="text-[13.5px] leading-[20px] text-muted">
         L’algorithme est <strong className="text-ink">FSRS-5</strong> (via{" "}
         <code className="font-mono text-[12.5px]">ts-fsrs</code>, poids par défaut).
         Il estime la probabilité que vous retrouviez une carte, puis choisit
@@ -327,6 +337,7 @@ export default function ReviewSettingsPage() {
           {DEFAULT_REVIEW_SETTINGS.dailyNew} nouvelles ·{" "}
           {DEFAULT_REVIEW_SETTINGS.dailyReview} révisions
         </p>
+      </div>
       </div>
     </Screen>
   );

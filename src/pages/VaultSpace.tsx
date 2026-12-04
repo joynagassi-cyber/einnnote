@@ -11,6 +11,7 @@ import {
   Stack,
 } from "@phosphor-icons/react";
 import { AppBar, EmptyState, Screen } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
 import { VaultSheet } from "@/components/spaces/VaultSheet";
 import { useContentStore } from "@/stores/useContentStore";
 import { METHODS } from "@/lib/methods";
@@ -107,221 +108,218 @@ export default function VaultSpace() {
   };
 
   return (
-    <Screen withNav className="screen-wide px-5 lg:px-8">
-      <AppBar
-        back
-        onBack={() => navigate(project ? `/spaces/${project.id}` : "/spaces")}
-        title="Vault"
-        action={
+    <Screen withNav className="screen-wide">
+      <TopBar
+        backTo={project ? `/spaces/${project.id}` : "/spaces"}
+        trail={[
+          { label: "Einnote", to: "/" },
+          { label: "Espaces", to: "/spaces" },
+          ...(project ? [{ label: project.name, to: `/spaces/${project.id}` }] : []),
+          { label: vault.name },
+        ]}
+        right={
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setEditOpen(true)}
               aria-label={`Renommer le vault ${vault.name}`}
-              className="icon-btn h-9 w-9 text-muted"
+              className="notion-btn min-h-[28px] px-2 text-muted"
             >
-              <PencilSimple size={16} aria-hidden />
+              <PencilSimple size={14} aria-hidden />
             </button>
             <button
               type="button"
               onClick={() => navigate(`/vault/${id}/graph`)}
               aria-label={`Graphe du vault ${vault.name}`}
-              className="pill h-9 px-3 text-[13px]"
+              className="notion-btn"
             >
-              <Graph size={15} weight="duotone" aria-hidden />
+              <Graph size={14} weight="duotone" aria-hidden />
               Graphe
             </button>
           </div>
         }
       />
 
-      {/* ------------------------------------------------ en-tête */}
-      <header className="mt-1">
-        {project && (
-          <button
-            type="button"
-            onClick={() => navigate(`/spaces/${project.id}`)}
-            className="flex items-center gap-1.5 text-[12.5px] font-medium text-muted hover:text-ink"
-          >
-            <span className="truncate">{project.name}</span>
-            <ArrowRight size={12} aria-hidden />
-            <span className="text-ink">Catégorie</span>
-          </button>
-        )}
-        <h1 className="mt-1 font-serif text-[30px] font-semibold leading-tight">{vault.name}</h1>
-        <p className="mt-1 text-[13.5px] leading-[20px] text-muted">
-          {vault.note || "Aucune description — dites à quoi sert cette catégorie."}
-        </p>
-        <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-muted">
-          {created && <span>Créée le {formatDate(created)}</span>}
-          <span aria-hidden>·</span>
-          <span>
-            {notes.length} note{notes.length > 1 ? "s" : ""}
-          </span>
-          <span aria-hidden>·</span>
-          <span>
-            {fiches.length} fiche{fiches.length > 1 ? "s" : ""}
-          </span>
-          {methods.length > 0 && (
-            <>
-              <span aria-hidden>·</span>
-              <span>{methods.join(" · ")}</span>
-            </>
+      <div className="notion-pg">
+        {/* ------------------------------------------------ en-tête */}
+        <header className="mb-6">
+          {project && (
+            <p className="mb-2 flex items-center gap-1.5 text-[12.5px] font-medium text-muted">
+              <span className="truncate">{project.name}</span>
+              <ArrowRight size={12} aria-hidden />
+              <span className="text-ink">Catégorie</span>
+            </p>
           )}
-        </p>
+          <h1 className="notion-h1">{vault.name}</h1>
+          <p className="mt-1.5 text-[14px] leading-[20px] text-muted">
+            {vault.note || "Aucune description — dites à quoi sert cette catégorie."}
+          </p>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-muted">
+            {created && <span>Créée le {formatDate(created)}</span>}
+            <span aria-hidden>·</span>
+            <span>
+              {notes.length} note{notes.length > 1 ? "s" : ""}
+            </span>
+            <span aria-hidden>·</span>
+            <span>
+              {fiches.length} fiche{fiches.length > 1 ? "s" : ""}
+            </span>
+            {methods.length > 0 && (
+              <>
+                <span aria-hidden>·</span>
+                <span>{methods.join(" · ")}</span>
+              </>
+            )}
+          </p>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            className="btn-primary h-11 px-4"
-            onClick={() => navigate(`/new?vault=${id}`)}
-          >
-            <Plus size={17} weight="bold" aria-hidden />
-            Nouvelle note
-          </button>
-          <button
-            type="button"
-            className="pill h-11 gap-1.5 px-3.5 text-[13.5px]"
-            onClick={() => navigate(`/vault/${id}/fiches`)}
-          >
-            <Cards size={16} weight="duotone" aria-hidden />
-            Fiches
-            <span className="text-muted">{fiches.length}</span>
-          </button>
-          <button
-            type="button"
-            className="pill h-11 gap-1.5 px-3.5 text-[13.5px]"
-            onClick={() => navigate(`/review/session?scope=vault&id=${id}&mode=all`)}
-          >
-            <ArrowsClockwise size={16} weight="duotone" aria-hidden />
-            Réviser
-          </button>
-        </div>
-      </header>
-
-      {/* ------------------------------------------------ notes */}
-      <section className="mt-6">
-        <h2 className="flex items-baseline gap-2 font-serif text-[19px] font-semibold">
-          <NotePencil size={18} weight="duotone" className="text-accent" aria-hidden />
-          Notes
-          <span className="text-[13px] font-normal text-muted">{notes.length}</span>
-        </h2>
-        <p className="mt-0.5 text-[12.5px] leading-[18px] text-muted">
-          Chaque note traite un concept de cette catégorie. Elle garde sa méthode —
-          plan, Cornell, carte mentale — et reste révisable.
-        </p>
-
-        {notes.length === 0 ? (
-          <div className="mt-3">
-            <EmptyState
-              icon={NotePencil}
-              title="Aucune note dans cette catégorie"
-              description="Écrivez la première note de ce vault."
-              action={
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={() => navigate(`/new?vault=${id}`)}
-                >
-                  <Plus size={18} weight="bold" /> Écrire la première note
-                </button>
-              }
-            />
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className="notion-btn-primary"
+              onClick={() => navigate(`/new?vault=${id}`)}
+            >
+              <Plus size={14} weight="bold" aria-hidden />
+              Nouvelle note
+            </button>
+            <button
+              type="button"
+              className="notion-btn"
+              onClick={() => navigate(`/vault/${id}/fiches`)}
+            >
+              <Cards size={14} weight="duotone" aria-hidden />
+              Fiches
+              <span className="text-muted">{fiches.length}</span>
+            </button>
+            <button
+              type="button"
+              className="notion-btn"
+              onClick={() => navigate(`/review/session?scope=vault&id=${id}&mode=all`)}
+            >
+              <ArrowsClockwise size={14} weight="duotone" aria-hidden />
+              Réviser
+            </button>
           </div>
-        ) : (
-          <ul className="mt-3 flex flex-col gap-1.5">
-            {notes.map((note) => {
-              const meta = METHODS[note.method];
-              const Icon = meta.icon;
-              return (
-                <li key={note.id}>
+        </header>
+
+        {/* ------------------------------------------------ notes */}
+        <section className="mt-6 border-t border-line pt-5">
+          <h2 className="flex items-baseline gap-2 text-[14px] font-semibold text-ink">
+            <NotePencil size={16} weight="duotone" className="text-accent" aria-hidden />
+            Notes
+            <span className="notion-tag text-[11.5px]" data-tone="muted">{notes.length}</span>
+          </h2>
+          <p className="mt-1 text-[12.5px] leading-[18px] text-muted">
+            Chaque note traite un concept de cette catégorie. Elle garde sa méthode —
+            plan, Cornell, carte mentale — et reste révisable.
+          </p>
+
+          {notes.length === 0 ? (
+            <div className="mt-3">
+              <EmptyState
+                icon={NotePencil}
+                title="Aucune note dans cette catégorie"
+                description="Écrivez la première note de ce vault."
+                action={
                   <button
                     type="button"
-                    onClick={() => openNote(note)}
-                    className="flex w-full items-center gap-3 rounded-card border border-line bg-surface px-3.5 py-3 text-left transition-colors hover:border-line-strong"
+                    className="notion-btn-primary"
+                    onClick={() => navigate(`/new?vault=${id}`)}
                   >
-                    <span className="tile h-9 w-9" aria-hidden>
-                      <Icon size={17} weight="duotone" className="text-accent" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-serif text-[15.5px] font-semibold">
+                    <Plus size={15} weight="bold" /> Écrire la première note
+                  </button>
+                }
+              />
+            </div>
+          ) : (
+            <ul className="notion-list mt-3">
+              {notes.map((note) => {
+                const meta = METHODS[note.method];
+                const Icon = meta.icon;
+                return (
+                  <li key={note.id}>
+                    <button
+                      type="button"
+                      onClick={() => openNote(note)}
+                      className="notion-list-row"
+                    >
+                      <Icon size={16} weight="duotone" className="shrink-0 text-accent" aria-hidden />
+                      <span className="min-w-0 flex-1 truncate font-medium text-[14px] text-ink">
                         {note.title}
                       </span>
-                      <span className="block truncate text-[11.5px] text-muted">
-                        {meta.label} · modifiée {timeAgo(note.updatedAt)}
+                      <span className="notion-tag" data-tone="muted">{meta.label}</span>
+                      <span className="hidden text-[12px] text-muted sm:inline">
+                        {timeAgo(note.updatedAt)}
                       </span>
+                      <ArrowRight size={14} className="shrink-0 text-muted" aria-hidden />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        {/* ------------------------------------------------ fiches */}
+        <section className="mt-7 border-t border-line pt-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="flex items-baseline gap-2 text-[14px] font-semibold text-ink">
+                <Cards size={16} weight="duotone" className="text-accent" aria-hidden />
+                Fiches de révision
+                <span className="notion-tag text-[11.5px]" data-tone="muted">{fiches.length}</span>
+              </h2>
+              <p className="mt-1 text-[12.5px] leading-[18px] text-muted">
+                Une idée par fiche, avec sa source : c’est ce qui part en révision et
+                ce que le graphe relie.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="notion-btn shrink-0"
+              onClick={() => navigate(`/vault/${id}/fiches`)}
+            >
+              Ouvrir
+              <ArrowRight size={13} aria-hidden />
+            </button>
+          </div>
+
+          {fiches.length === 0 ? (
+            <p className="mt-2 text-[12.5px] leading-[18px] text-muted">
+              Aucune fiche. Elles se créent depuis la page Fiches, ou en écrivant une
+              note Zettelkasten dans cette catégorie.
+            </p>
+          ) : (
+            <ul className="notion-list mt-3">
+              {fiches.slice(0, 4).map((card) => (
+                <li key={card.id}>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/vault/${id}/fiches?card=${encodeURIComponent(card.code)}`)}
+                    className="notion-list-row"
+                  >
+                    <span className="notion-tag shrink-0 font-mono" data-tone="accent">
+                      {card.code}
                     </span>
-                    <ArrowRight size={15} className="shrink-0 text-muted" aria-hidden />
+                    <span className="min-w-0 flex-1 truncate text-[13.5px] text-ink">{card.title}</span>
+                    <span className="hidden shrink-0 text-[11.5px] text-muted sm:block">
+                      {card.refs.length} renvoi{card.refs.length > 1 ? "s" : ""}
+                    </span>
                   </button>
                 </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      {/* ------------------------------------------------ fiches */}
-      <section className="mt-6 rounded-card border border-line bg-surface p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="flex items-baseline gap-2 font-serif text-[19px] font-semibold">
-              <Cards size={18} weight="duotone" className="text-accent" aria-hidden />
-              Fiches de révision
-              <span className="text-[13px] font-normal text-muted">{fiches.length}</span>
-            </h2>
-            <p className="mt-0.5 text-[12.5px] leading-[18px] text-muted">
-              Une idée par fiche, avec sa source : c’est ce qui part en révision et
-              ce que le graphe relie.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="pill h-9 shrink-0 px-3 text-[13px]"
-            onClick={() => navigate(`/vault/${id}/fiches`)}
-          >
-            Ouvrir
-            <ArrowRight size={14} aria-hidden />
-          </button>
-        </div>
-
-        {fiches.length === 0 ? (
-          <p className="mt-2 text-[12.5px] leading-[18px] text-muted">
-            Aucune fiche. Elles se créent depuis la page Fiches, ou en écrivant une
-            note Zettelkasten dans cette catégorie.
-          </p>
-        ) : (
-          <ul className="mt-2.5 flex flex-col gap-1">
-            {fiches.slice(0, 4).map((card) => (
-              <li key={card.id}>
-                <button
-                  type="button"
-                  onClick={() => navigate(`/vault/${id}/fiches?card=${encodeURIComponent(card.code)}`)}
-                  className="flex w-full items-center gap-2.5 rounded-field px-2 py-2 text-left hover:bg-surface-2"
-                >
-                  <span className="shrink-0 text-[12px] font-semibold text-accent">
-                    {card.code}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-[13.5px]">{card.title}</span>
-                  <span className="hidden shrink-0 text-[11.5px] text-muted sm:block">
-                    {card.refs.length} renvoi{card.refs.length > 1 ? "s" : ""}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {fiches.length > 4 && (
-          <button
-            type="button"
-            onClick={() => navigate(`/vault/${id}/fiches`)}
-            className="mt-2 text-[12.5px] font-semibold text-accent"
-          >
-            Voir les {fiches.length} fiches
-          </button>
-        )}
-      </section>
-
-      <div className="h-24" />
+              ))}
+            </ul>
+          )}
+          {fiches.length > 4 && (
+            <button
+              type="button"
+              onClick={() => navigate(`/vault/${id}/fiches`)}
+              className="mt-2 text-[12.5px] font-semibold text-accent hover:underline"
+            >
+              Voir les {fiches.length} fiches
+            </button>
+          )}
+        </section>
+      </div>
 
       <VaultSheet
         open={editOpen}

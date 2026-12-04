@@ -15,6 +15,7 @@ import {
   WifiSlash,
 } from "@phosphor-icons/react";
 import { Screen } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
 import { useRail } from "@/lib/useMediaQuery";
 import { useContentStore } from "@/stores/useContentStore";
 
@@ -96,50 +97,62 @@ export default function Settings() {
   ].filter((row) => !(railVisible && row.to === "/settings/navigation"));
 
   return (
-    <Screen withNav className="screen-wide px-5 lg:px-8">
-      <header className="pb-4 pt-7">
-        <h1 className="font-serif text-[30px] font-semibold leading-tight">
-          Réglages
-        </h1>
-      </header>
+    <Screen withNav className="screen-wide">
+      <TopBar
+        trail={[
+          { label: "Einnote", to: "/" },
+          { label: "Réglages" },
+        ]}
+      />
 
-      <div className="flex items-center gap-3 rounded-card bg-accent-soft p-4">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-rect bg-surface text-accent">
-          <ShieldCheck size={22} weight="duotone" />
-        </span>
-        <div>
-          <div className="text-[15px] font-semibold">Tout reste ici</div>
-          <div className="mt-0.5 text-[13px] leading-[19px] text-accent-ink">
-            Aucun compte obligatoire, aucun suivi, fonctionne hors ligne. La
-            synchronisation cloud est optionnelle et payante.
+      <div className="notion-pg max-w-[820px]">
+        <header className="mb-5">
+          <h1 className="notion-h1">Réglages</h1>
+          <p className="mt-1 text-[13.5px] text-muted">
+            Préférences locales, apparence, révision et sauvegarde.
+          </p>
+        </header>
+
+        <div className="notion-callout mb-6" data-tone="accent">
+          <ShieldCheck size={19} weight="duotone" className="mt-0.5 shrink-0 text-accent" aria-hidden />
+          <div>
+            <div className="text-[14px] font-semibold text-ink">Tout reste ici</div>
+            <div className="mt-0.5 text-[13px] leading-[19px] text-muted">
+              Aucun compte obligatoire, aucun suivi, fonctionne hors ligne. La
+              synchronisation cloud est optionnelle et payante.
+            </div>
           </div>
         </div>
-      </div>
 
-      <ul className="mt-5 flex flex-col gap-2 lg:grid lg:grid-cols-2">
-        {rows.map(({ to, icon: Icon, title, hint }) => (
-          <li key={to}>
-            <button type="button" onClick={() => navigate(to)} className="row">
-              <span className="tile" aria-hidden="true">
-                <Icon size={22} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[16px] font-semibold">{title}</span>
-                <span className="mt-0.5 block truncate text-[14px] text-muted">
-                  {hint}
+        <ul className="divide-y divide-line border-y border-line">
+          {rows.map(({ to, icon: Icon, title, hint }) => (
+            <li key={to}>
+              <button
+                type="button"
+                onClick={() => navigate(to)}
+                className="notion-set-row w-full text-left"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-rect bg-surface-2 text-accent" aria-hidden="true">
+                  <Icon size={17} weight="duotone" />
                 </span>
-              </span>
-              <CaretRight size={16} className="text-muted" aria-hidden="true" />
-            </button>
-          </li>
-        ))}
-      </ul>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[14px] font-semibold text-ink">{title}</span>
+                  <span className="mt-0.5 block truncate text-[12.5px] text-muted">
+                    {hint}
+                  </span>
+                </span>
+                <CaretRight size={14} className="shrink-0 text-muted" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
 
-      <p className="mt-6 flex items-start gap-2 px-1 text-[13px] leading-[19px] text-muted">
-        <WifiSlash size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-        L’application n’émet aucune requête réseau pendant l’usage normal. Les
-        sauvegardes sont des fichiers que vous gardez.
-      </p>
+        <p className="mt-6 flex items-start gap-2 text-[12.5px] leading-[18px] text-muted">
+          <WifiSlash size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
+          L’application n’émet aucune requête réseau pendant l’usage normal. Les
+          sauvegardes sont des fichiers que vous gardez.
+        </p>
+      </div>
     </Screen>
   );
 }

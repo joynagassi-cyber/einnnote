@@ -9,7 +9,8 @@ import {
   Info,
   Stack,
 } from "@phosphor-icons/react";
-import { AppBar, Screen } from "@/components/Layout";
+import { Screen } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
 import { CardFan } from "@/components/ui/card-fan-carousel";
 import { ImageCard3D, TiltCard } from "@/components/ui/3d-card";
 import { ZettelLeaf } from "@/components/zettel/ZettelLeaf";
@@ -71,10 +72,19 @@ export default function CardStudio() {
   };
 
   return (
-    <Screen className="screen-wide px-5 lg:px-8">
-      <AppBar back onBack={() => navigate("/settings")} title="Studio des cartes" />
+    <Screen className="screen-wide">
+      <TopBar
+        backTo="/settings"
+        trail={[
+          { label: "Einnote", to: "/" },
+          { label: "Réglages", to: "/settings" },
+          { label: "Cartes" },
+        ]}
+      />
 
-      <p className="mt-1 max-w-[62ch] text-[13.5px] leading-[20px] text-muted">
+      <div className="notion-pg">
+        <h1 className="notion-h1 mb-2">Studio des cartes</h1>
+        <p className="max-w-[62ch] text-[13.5px] leading-[20px] text-muted">
         Cinq présentations possibles pour les fiches
         {vault ? ` du vault ${vault.name}` : ""} — chaque bouton écrit le réglage
         du vault.
@@ -213,7 +223,7 @@ export default function CardStudio() {
         (Accessibilité → mouvement) ou par la préférence système.
       </p>
 
-      <div className="h-16" />
+      </div>
     </Screen>
   );
 }

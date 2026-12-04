@@ -73,6 +73,7 @@ import "@/lib/editor/domternal/domternal.css";
 import { Palette } from "@/components/commands/Palette";
 import { FindReplace } from "@/components/editor/FindReplace";
 import { IconPickerModal } from "@/components/editor/IconPickerModal";
+import { MoreToolsPopover } from "@/components/editor/MoreToolsPopover";
 import { NotePicker } from "@/components/note/NotePicker";
 import type { Command, CommandContext } from "@/lib/commands/registry";
 import { normalizeTitle, resolveLink, type NoteRef } from "@/lib/links/notes";
@@ -91,45 +92,28 @@ const MERGED_ICONS: IconSet = {
 };
 
 /**
- * Disposition épurée et alignée sur une seule rangée bureau :
- * historique · type de bloc (H1–H4) · marques · couleur/surlignage ·
- * alignement · listes · blocs riches (citation, encadré, accordéon, tableau) ·
- * médias (lien, image, émoji, icône) · outils Einnote (renvoi, question, recherche).
+ * Barre d’outils à trois niveaux (Essentiels + Courants visibles, Avancés
+ * dans « Plus d’outils »).
  */
 const EINNOTE_TOOLBAR_LAYOUT: ToolbarLayoutEntry[] = [
-  "undo",
-  "redo",
-  " | ",
-  "heading",
+  "askQuestion",
   " | ",
   "bold",
   "italic",
   "underline",
-  "strike",
-  "code",
-  " | ",
   "textColor",
   "highlight",
   " | ",
-  "textAlign",
-  " | ",
   "bulletList",
-  "orderedList",
   "taskList",
   " | ",
-  "blockquote",
-  "callout",
-  "details",
-  "table",
-  " | ",
+  "heading",
   "link",
   "image",
-  "emoji",
-  "inlineIcon",
+  "table",
   " | ",
-  "noteLink",
-  "askQuestion",
-  "findReplace",
+  "undo",
+  "redo",
 ];
 
 const BUBBLE_CONTEXTS = {
@@ -165,6 +149,10 @@ export function NoteEditor({
   onFiche,
   onToggleReading,
   reading = false,
+  testMode = false,
+  testRevealed = false,
+  activeBlockId,
+  onBlockFocus,
   notes = [],
   noteId,
   tags = [],
@@ -180,6 +168,10 @@ export function NoteEditor({
   onFiche?: () => void;
   onToggleReading?: () => void;
   reading?: boolean;
+  testMode?: boolean;
+  testRevealed?: boolean;
+  activeBlockId?: string | null;
+  onBlockFocus?: (blockId: string) => void;
   notes?: NoteRef[];
   noteId?: string;
   tags?: TagCount[];
@@ -220,6 +212,8 @@ export function NoteEditor({
   onBadgeClickRef.current = onBadgeClick;
   const onAskRef = useRef(onAsk);
   onAskRef.current = onAsk;
+  const onBlockFocusRef = useRef(onBlockFocus);
+  onBlockFocusRef.current = onBlockFocus;
   const onOpenNoteRef = useRef(onOpenNote);
   onOpenNoteRef.current = onOpenNote;
   const notesRef = useRef(notes);
@@ -388,6 +382,8 @@ export function NoteEditor({
     },
     onSelectionChange: ({ editor: updated }) => {
       computeTagMenuFromEditor(updated);
+      const id = hostRef.current?.attrs().id;
+      if (id) onBlockFocusRef.current?.(id);
       setTick((value) => value + 1);
     },
     onDestroy: () => {
@@ -455,7 +451,36 @@ export function NoteEditor({
     };
   }, [editor, askFromSelection]);
 
-  /* Raccourcis clavier globaux dans la note (Ctrl+F, Ctrl+K, Shift+Ctrl+V) */
+  /* Mode test accessible : masque les détails de niveau 3 (aria-hidden + inert)
+     tant que l’utilisateur n’a pas choisi « Afficher la réponse ». */
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    const dom = editor.view.dom;
+    const detailNodes = dom.querySelectorAll<HTMLElement>(
+      '[data-indent="2"], [data-indent="3"], li li li',
+    );
+    detailNodes.forEach((node) => {
+      if (!testMode) {
+        node.removeAttribute("data-test-masked");
+        node.removeAttribute("data-test-revealed");
+        node.removeAttribute("aria-hidden");
+        node.inert = false;
+        return;
+      }
+      node.setAttribute("data-test-masked", "true");
+      if (testRevealed) {
+        node.setAttribute("data-test-revealed", "true");
+        node.removeAttribute("aria-hidden");
+        node.inert = false;
+      } else {
+        node.removeAttribute("data-test-revealed");
+        node.setAttribute("aria-hidden", "true");
+        node.inert = true;
+      }
+    });
+  }, [editor, testMode, testRevealed, tick]);
+
+  /* Raccourcis clavier globaux dans la note (Ctrl+F, Ctrl+K, Shift+Ctrl+V, Alt+Q, Ctrl+Shift+H) */
   useEffect(() => {
     if (!editor) return;
     const dom = editor.view.dom;
@@ -465,6 +490,16 @@ export function NoteEditor({
         event.preventDefault();
         setFindMode("find");
         setFindOpen(true);
+        return;
+      }
+      if ((event.altKey || (event.shiftKey && (event.metaKey || event.ctrlKey))) && event.key.toLowerCase() === "q") {
+        event.preventDefault();
+        askFromSelection();
+        return;
+      }
+      if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === "h") {
+        event.preventDefault();
+        hostRef.current?.highlight("#f6e3a1");
         return;
       }
       if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === "v") {
@@ -766,6 +801,35 @@ export function NoteEditor({
               icons={MERGED_ICONS}
               layout={EINNOTE_TOOLBAR_LAYOUT}
             />
+            <MoreToolsPopover
+              host={host}
+              onAskQuestion={askFromSelection}
+              onOpenFind={() => {
+                setFindMode("find");
+                setFindOpen(true);
+              }}
+              onOpenLink={() => {
+                linkInsertAtRef.current = hostRef.current?.selectionOffsets().from ?? null;
+                setLinkOpen(true);
+              }}
+              onOpenIconPicker={() => setIconPickerOpen(true)}
+              onInsertTable={() =>
+                editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+              }
+              onInsertImage={() => editor?.emit("insertImage", {})}
+              onInsertLink={() => {
+                const href = window.prompt("Adresse du lien (https://)");
+                if (href && /^https?:\/\//i.test(href.trim())) {
+                  editor?.chain().focus().setLink({ href: href.trim() }).run();
+                }
+              }}
+              onToggleCallout={() => editor?.chain().focus().toggleCallout().run()}
+              onToggleAccordion={() => {
+                if (!editor) return;
+                if (editor.isActive("details")) editor.chain().focus().unsetDetails().run();
+                else editor.chain().focus().setDetails().run();
+              }}
+            />
           </div>
         )}
 
@@ -825,7 +889,11 @@ export function NoteEditor({
         </p>
 
         <div className="note-sheet einnote-editor-surface" ref={sheetRef}>
-          <div className="note-prose">
+          <div
+            className="note-prose"
+            data-test-mode={testMode ? "true" : undefined}
+            data-active-block={activeBlockId ?? undefined}
+          >
             <EditorContent editor={editor} />
           </div>
 
@@ -943,7 +1011,7 @@ export function NoteEditor({
                   </button>
                 </div>
               )}
-              <span className="hidden sm:inline">Tapez / pour insérer · [[ pour lier</span>
+              <span className="hidden sm:inline">Tab / Maj+Tab : niveau · Ctrl+↑↓ : déplacer · / : insérer</span>
             </div>
           </div>
         )}

@@ -51,21 +51,32 @@ describe("Barre de mise en forme Domternal", () => {
       "Gras",
       "Italique",
       "Souligné",
-      "Barré",
-      "Code en ligne",
+      "Couleur du texte",
+      "Surligner",
       "Liste à puces",
-      "Liste numérotée",
       "Case à cocher",
-      "Citation",
-      "Encadré",
-      "Accordéon",
-      "Tableau",
+      "Lien web",
       "Insérer une image",
-      "Émoji",
-      "Icône",
+      "Tableau",
+      "Créer une question",
     ]) {
       expect(within(barre).getByRole("button", { name: label })).toBeTruthy();
     }
+
+    await user.click(await screen.findByRole("button", { name: "Plus d’outils" }));
+    const moreMenu = await screen.findByRole("dialog", { name: "Plus d’outils" });
+    for (const label of [
+      "Barré",
+      "Code en ligne",
+      "Liste numérotée",
+      "Citation",
+      "Encadré",
+      "Accordéon",
+      "Icône",
+    ]) {
+      expect(within(moreMenu).getByRole("button", { name: label })).toBeTruthy();
+    }
+    await user.click(screen.getByRole("button", { name: "Plus d’outils" }));
 
     await user.click(within(barre).getByRole("button", { name: /Type de bloc/ }));
     const menu = await screen.findByRole("menu");
@@ -103,8 +114,10 @@ describe("Barre de mise en forme Domternal", () => {
     caretAtEndOfNote();
     typeInNote("\nUne idée importante à encadrer.");
 
-    const barre = await screen.findByRole("toolbar", { name: "Mise en forme" });
-    await user.click(await within(barre).findByRole("button", { name: "Encadré" }));
+    await screen.findByRole("toolbar", { name: "Mise en forme" });
+    await user.click(await screen.findByRole("button", { name: "Plus d’outils" }));
+    const moreMenu = await screen.findByRole("dialog", { name: "Plus d’outils" });
+    await user.click(within(moreMenu).getByRole("button", { name: "Encadré" }));
 
     await waitFor(() => {
       expect(document.querySelector('.ProseMirror [data-type="callout"]')).not.toBeNull();
@@ -139,8 +152,10 @@ describe("Barre de mise en forme Domternal", () => {
     open("/note/n-plan");
     caretAtEndOfNote();
 
-    const barre = await screen.findByRole("toolbar", { name: "Mise en forme" });
-    await user.click(await within(barre).findByRole("button", { name: "Icône" }));
+    await screen.findByRole("toolbar", { name: "Mise en forme" });
+    await user.click(await screen.findByRole("button", { name: "Plus d’outils" }));
+    const moreMenu = await screen.findByRole("dialog", { name: "Plus d’outils" });
+    await user.click(within(moreMenu).getByRole("button", { name: "Icône" }));
 
     const dialog = await screen.findByRole("dialog", { name: "Sélecteur d’icône" });
     await user.click(within(dialog).getByRole("button", { name: /Idée/i }));
@@ -208,10 +223,10 @@ describe("Barre de mise en forme Domternal", () => {
     open("/note/n-plan");
     caretAtEndOfNote();
 
-    const barre = await screen.findByRole("toolbar", { name: "Mise en forme" });
-    await user.click(await within(barre).findByRole("button", { name: "Alignement" }));
-    const menu = await screen.findByRole("menu");
-    await user.click(within(menu).getByRole("menuitem", { name: "Aligner à droite" }));
+    await screen.findByRole("toolbar", { name: "Mise en forme" });
+    await user.click(await screen.findByRole("button", { name: "Plus d’outils" }));
+    const moreMenu = await screen.findByRole("dialog", { name: "Plus d’outils" });
+    await user.click(within(moreMenu).getByRole("button", { name: "Aligner à droite" }));
 
     await waitFor(() => {
       expect(blocksOf("n-plan").some((block) => block.align === "right")).toBe(true);

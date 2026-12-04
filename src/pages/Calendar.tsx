@@ -13,6 +13,7 @@ import {
   GraduationCap,
 } from "@phosphor-icons/react";
 import { Screen } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
 import { useContentStore } from "@/stores/useContentStore";
 import {
   calendarEvents,
@@ -133,358 +134,357 @@ export default function Calendar() {
   };
 
   return (
-    <Screen withNav className="screen-wide px-5 lg:px-8">
-      <header className="flex flex-wrap items-end justify-between gap-3 pb-4 pt-7">
-        <div>
-          <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-muted">
-            Journal · échéances
-          </p>
-          <h1 className="mt-1 font-serif text-[30px] font-semibold leading-tight">
-            Calendrier
-          </h1>
-          <p className="mt-1 max-w-[62ch] text-[13px] leading-[19px] text-muted">
-            {monthCounts.notes} notes créées · {monthCounts.reviews} révisions ·{" "}
-            {monthCounts.due} cartes à échéance ce mois-ci.
-          </p>
-        </div>
+    <Screen withNav className="screen-wide">
+      <TopBar
+        trail={[
+          { label: "Einnote", to: "/" },
+          {
+            label: "Calendrier",
+            icon: <CalendarBlank size={14} weight="duotone" className="text-muted" aria-hidden />,
+          },
+        ]}
+        right={
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => shift(-1)}
+              aria-label="Mois précédent"
+              className="notion-btn min-h-[28px] px-2"
+            >
+              <CaretLeft size={14} weight="bold" aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCursor(new Date(now.getFullYear(), now.getMonth(), 1));
+                setSelected(now);
+              }}
+              className="notion-btn min-h-[28px] px-2.5 text-[12.5px]"
+            >
+              Aujourd’hui
+            </button>
+            <button
+              type="button"
+              onClick={() => shift(1)}
+              aria-label="Mois suivant"
+              className="notion-btn min-h-[28px] px-2"
+            >
+              <CaretRight size={14} weight="bold" aria-hidden />
+            </button>
+          </div>
+        }
+      />
 
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => shift(-1)}
-            aria-label="Mois précédent"
-            className="icon-btn h-9 w-9 border border-line bg-surface"
-          >
-            <CaretLeft size={16} weight="bold" aria-hidden />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setCursor(new Date(now.getFullYear(), now.getMonth(), 1));
-              setSelected(now);
-            }}
-            className="h-9 rounded-full border border-line bg-surface px-3 text-[12.5px] font-semibold"
-          >
-            Aujourd’hui
-          </button>
-          <button
-            type="button"
-            onClick={() => shift(1)}
-            aria-label="Mois suivant"
-            className="icon-btn h-9 w-9 border border-line bg-surface"
-          >
-            <CaretRight size={16} weight="bold" aria-hidden />
-          </button>
-        </div>
-      </header>
+      <div className="notion-pg">
+        <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-card bg-surface-2 text-accent">
+              <CalendarBlank size={26} weight="duotone" aria-hidden />
+            </div>
+            <h1 className="notion-h1">Calendrier</h1>
+            <p className="mt-1 max-w-[62ch] text-[13.5px] leading-[19px] text-muted">
+              {monthCounts.notes} notes créées · {monthCounts.reviews} révisions ·{" "}
+              {monthCounts.due} cartes à échéance ce mois-ci.
+            </p>
+          </div>
+        </header>
 
-      <div className="mb-3 flex flex-wrap items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => setProjectId(null)}
-          aria-pressed={projectId === null}
-          className={cn(
-            "h-8 rounded-full border px-3 text-[12.5px] font-medium",
-            projectId === null
-              ? "border-accent bg-accent-soft text-accent-ink"
-              : "border-line bg-surface text-ink",
-          )}
-        >
-          Tous les projets
-        </button>
-        {projects.slice(0, 4).map((project) => (
+        <div className="mb-4 flex flex-wrap items-center gap-1.5">
           <button
-            key={project.id}
             type="button"
-            onClick={() => setProjectId(project.id === projectId ? null : project.id)}
-            aria-pressed={projectId === project.id}
+            onClick={() => setProjectId(null)}
+            aria-pressed={projectId === null}
             className={cn(
-              "h-8 max-w-[180px] truncate rounded-full border px-3 text-[12.5px] font-medium",
-              projectId === project.id
-                ? "border-accent bg-accent-soft text-accent-ink"
-                : "border-line bg-surface text-ink",
+              "notion-btn text-[12.5px]",
+              projectId === null && "border-accent bg-accent-soft text-accent-ink",
             )}
           >
-            {project.name}
+            Tous les projets
           </button>
-        ))}
-
-        <span className="mx-1 h-5 w-px bg-line" aria-hidden />
-
-        {KINDS.map((kind) => {
-          const off = hidden.includes(kind.id);
-          return (
+          {projects.slice(0, 4).map((project) => (
             <button
-              key={kind.id}
+              key={project.id}
               type="button"
-              onClick={() =>
-                setHidden((current) =>
-                  current.includes(kind.id)
-                    ? current.filter((entry) => entry !== kind.id)
-                    : [...current, kind.id],
-                )
-              }
-              aria-pressed={!off}
+              onClick={() => setProjectId(project.id === projectId ? null : project.id)}
+              aria-pressed={projectId === project.id}
               className={cn(
-                "flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-medium",
-                off ? "border-line bg-surface text-muted line-through" : "border-line bg-surface text-ink",
+                "notion-btn max-w-[180px] truncate text-[12.5px]",
+                projectId === project.id && "border-accent bg-accent-soft text-accent-ink",
               )}
             >
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ background: kind.dot, opacity: off ? 0.3 : 1 }}
-                aria-hidden
-              />
-              {kind.label}
+              {project.name}
             </button>
-          );
-        })}
-      </div>
+          ))}
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <section className="rounded-card border border-line bg-surface p-3">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-serif text-[19px] font-semibold">{monthLabel(cursor)}</h2>
-            <span className="text-[11.5px] text-muted">
-              {days.length / 7} semaines
-            </span>
-          </div>
+          <span className="mx-1 h-4 w-px bg-line" aria-hidden />
 
-          <div className="grid grid-cols-7 gap-1 pb-1" aria-hidden>
-            {WEEKDAYS.map((day) => (
-              <span
-                key={day}
-                className="text-center text-[10.5px] font-semibold uppercase tracking-wide text-muted"
+          {KINDS.map((kind) => {
+            const off = hidden.includes(kind.id);
+            return (
+              <button
+                key={kind.id}
+                type="button"
+                onClick={() =>
+                  setHidden((current) =>
+                    current.includes(kind.id)
+                      ? current.filter((entry) => entry !== kind.id)
+                      : [...current, kind.id],
+                  )
+                }
+                aria-pressed={!off}
+                className={cn(
+                  "notion-btn text-[12px]",
+                  off && "text-muted line-through",
+                )}
               >
-                {day}
-              </span>
-            ))}
-          </div>
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ background: kind.dot, opacity: off ? 0.3 : 1 }}
+                  aria-hidden
+                />
+                {kind.label}
+              </button>
+            );
+          })}
+        </div>
 
-          <div className="grid grid-cols-7 gap-1">
-            {days.map((day) => {
-              const summary = daySummary(day.events);
-              const isSelected = day.key === selectedKey;
-              return (
-                <button
-                  key={day.key}
-                  type="button"
-                  onClick={() => setSelected(day.date)}
-                  aria-label={`${dayLabel(day.date)}${day.events.length > 0 ? `, ${day.events.length} événement${day.events.length > 1 ? "s" : ""}` : ""}`}
-                  aria-current={isSelected ? "date" : undefined}
-                  className={cn(
-                    "flex aspect-square flex-col items-center justify-start gap-1 rounded-field border p-1 text-[12.5px] transition-colors",
-                    day.inMonth ? "text-ink" : "text-muted/50",
-                    isSelected
-                      ? "border-accent bg-accent-soft"
-                      : day.isToday
-                        ? "border-accent/60 bg-surface"
-                        : "border-transparent hover:bg-surface-2",
-                  )}
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+          <section className="overflow-hidden rounded-card border border-line bg-bg">
+            <div className="flex items-center justify-between border-b border-line px-3.5 py-2.5">
+              <h2 className="font-serif text-[18px] font-semibold">{monthLabel(cursor)}</h2>
+              <span className="text-[11.5px] text-muted">
+                {days.length / 7} semaines
+              </span>
+            </div>
+
+            <div className="grid grid-cols-7 border-b border-line bg-surface py-1.5" aria-hidden>
+              {WEEKDAYS.map((day) => (
+                <span
+                  key={day}
+                  className="text-center text-[11px] font-medium uppercase tracking-wide text-muted"
                 >
-                  <span
+                  {day}
+                </span>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-7">
+              {days.map((day) => {
+                const summary = daySummary(day.events);
+                const isSelected = day.key === selectedKey;
+                return (
+                  <button
+                    key={day.key}
+                    type="button"
+                    onClick={() => setSelected(day.date)}
+                    aria-label={`${dayLabel(day.date)}${day.events.length > 0 ? `, ${day.events.length} événement${day.events.length > 1 ? "s" : ""}` : ""}`}
+                    aria-current={isSelected ? "date" : undefined}
                     className={cn(
-                      "mt-0.5 flex h-6 w-6 items-center justify-center rounded-full tabular-nums",
-                      day.isToday && "bg-accent font-semibold text-on-accent",
-                      isSelected && !day.isToday && "font-semibold text-accent-ink",
+                      "flex min-h-[66px] flex-col items-start justify-between border-b border-r border-line p-1.5 text-left text-[12px] transition-colors",
+                      day.inMonth ? "text-ink" : "text-muted/45",
+                      isSelected ? "bg-accent-soft/60" : "hover:bg-surface-2",
                     )}
                   >
-                    {day.date.getDate()}
-                  </span>
-                  <span className="flex h-1.5 items-center gap-[3px]" aria-hidden>
-                    {summary.kinds.slice(0, 3).map((kind) => (
-                      <span
-                        key={kind}
-                        className="h-1.5 w-1.5 rounded-full"
-                        style={{
-                          background:
-                            kind === "note"
-                              ? "var(--accent)"
-                              : kind === "review"
-                                ? "color-mix(in srgb, var(--accent) 62%, var(--ink))"
-                                : kind === "due"
-                                  ? "color-mix(in srgb, var(--accent) 34%, transparent)"
-                                  : "var(--muted)",
-                          opacity: day.inMonth ? 1 : 0.4,
-                        }}
-                      />
-                    ))}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        <aside className="rounded-card border border-line bg-surface p-4">
-          <h2 className="font-serif text-[18px] font-semibold">{dayLabel(selected)}</h2>
-          <p className="mt-0.5 text-[12px] leading-[17px] text-muted">
-            {dayEvents.length === 0
-              ? "Rien ce jour-là."
-              : `${dayEvents.length} événement${dayEvents.length > 1 ? "s" : ""}`}
-          </p>
-
-          <ul className="mt-3 flex flex-col gap-2">
-            {dayEvents.map((event) => (
-              <DayEvent
-                key={event.id}
-                event={event}
-                projectName={projectNameOf(event.projectId)}
-                onOpen={() => event.noteId && navigate(`/note/${event.noteId}`)}
-              />
-            ))}
-          </ul>
-
-          {dayEvents.length === 0 && (
-            <p className="mt-3 flex items-center gap-1.5 rounded-field bg-surface-2 px-2.5 py-2 text-[12px] text-muted">
-              <CalendarBlank size={14} aria-hidden />
-              Aucune activité enregistrée.
-            </p>
-          )}
-        </aside>
-      </div>
-
-      {/* ------------------------------------------------ fil du mois */}
-      {timeline.length > 0 && (
-        <section
-          aria-label="Fil du mois"
-          className="mt-3 rounded-card border border-line bg-surface p-4"
-        >
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-serif text-[19px] font-semibold">Fil du mois</h2>
-            <p className="text-[12px] text-muted">
-              {timeline.reduce((sum, group) => sum + group.events.length, 0)} événements ·{" "}
-              {timeline.length} jour{timeline.length > 1 ? "s" : ""} actif
-              {timeline.length > 1 ? "s" : ""}
-            </p>
-          </div>
-
-          {/* Quatre compteurs, dans l’ordre de lecture des pastilles. */}
-          <ul className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-muted">
-            {(Object.keys(KIND_META) as EventKind[])
-              .filter((kind) => monthByKind[kind] > 0)
-              .map((kind) => {
-                const Icon = KIND_META[kind].icon;
-                return (
-                  <li key={kind} className="flex items-center gap-1">
-                    <Icon size={13} weight="duotone" className="text-muted" aria-hidden />
-                    <span className="tabular-nums">{monthByKind[kind]}</span>
-                    <span>
-                      {KIND_META[kind].label.toLowerCase()}
-                      {monthByKind[kind] > 1 ? "s" : ""}
+                    <span
+                      className={cn(
+                        "flex h-5 w-5 items-center justify-center rounded-full text-[11.5px] tabular-nums",
+                        day.isToday && "bg-accent font-semibold text-on-accent",
+                        isSelected && !day.isToday && "font-semibold text-accent-ink",
+                      )}
+                    >
+                      {day.date.getDate()}
                     </span>
-                  </li>
+                    <span className="flex h-1.5 items-center gap-[3px]" aria-hidden>
+                      {summary.kinds.slice(0, 3).map((kind) => (
+                        <span
+                          key={kind}
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{
+                            background:
+                              kind === "note"
+                                ? "var(--accent)"
+                                : kind === "review"
+                                  ? "color-mix(in srgb, var(--accent) 62%, var(--ink))"
+                                  : kind === "due"
+                                    ? "color-mix(in srgb, var(--accent) 34%, transparent)"
+                                    : "var(--muted)",
+                            opacity: day.inMonth ? 1 : 0.4,
+                          }}
+                        />
+                      ))}
+                    </span>
+                  </button>
                 );
               })}
-          </ul>
+            </div>
+          </section>
 
-          <ol className="mt-3 flex flex-col">
-            {shownGroups.map((group) => (
-              <li key={group.date} className="relative flex gap-3 pb-4 last:pb-0">
-                {/* le trait vertical relie les jours entre eux */}
-                <span
-                  className="absolute left-[7px] top-4 h-full w-px bg-line last:hidden"
-                  aria-hidden
-                />
-                <span
-                  className={cn(
-                    "relative z-[1] mt-1 h-[15px] w-[15px] shrink-0 rounded-full border-2",
-                    group.date === dayKey(now)
-                      ? "border-accent bg-accent"
-                      : "border-line-strong bg-surface",
-                  )}
-                  aria-hidden
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="text-[13.5px] font-semibold">
-                      {dayLabelFromKey(group.date)}
-                      {group.date === dayKey(now) && (
-                        <span className="ml-1.5 rounded-full bg-accent-soft px-1.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-accent-ink">
-                          aujourd’hui
-                        </span>
-                      )}
-                    </h3>
-                    <span className="shrink-0 text-[11.5px] tabular-nums text-muted">
-                      {group.events.length} événement{group.events.length > 1 ? "s" : ""}
-                    </span>
-                  </div>
+          <aside className="rounded-card border border-line bg-bg p-4">
+            <h2 className="font-serif text-[17px] font-semibold">{dayLabel(selected)}</h2>
+            <p className="mt-0.5 text-[12px] leading-[17px] text-muted">
+              {dayEvents.length === 0
+                ? "Rien ce jour-là."
+                : `${dayEvents.length} événement${dayEvents.length > 1 ? "s" : ""}`}
+            </p>
 
-                  <ul className="mt-1.5 flex flex-col gap-1">
-                    {group.events.map((event) => {
-                      const meta = KIND_META[event.kind];
-                      const Icon = meta.icon;
-                      return (
-                        <li key={event.id}>
-                          <button
-                            type="button"
-                            onClick={() => event.noteId && navigate(`/note/${event.noteId}`)}
-                            disabled={!event.noteId}
-                            className="flex w-full items-start gap-2 rounded-field px-1.5 py-1 text-left transition-colors enabled:hover:bg-surface-2 disabled:cursor-default"
-                          >
-                            <Icon
-                              size={15}
-                              weight="duotone"
-                              className="mt-0.5 shrink-0 text-muted"
-                              aria-hidden
-                            />
-                            <span className="min-w-0 flex-1">
-                              <span className="flex flex-wrap items-baseline gap-x-1.5">
-                                <span className="text-[12.5px] font-medium text-ink">
-                                  {meta.label}
+            <ul className="notion-list mt-3">
+              {dayEvents.map((event) => (
+                <DayEvent
+                  key={event.id}
+                  event={event}
+                  projectName={projectNameOf(event.projectId)}
+                  onOpen={() => event.noteId && navigate(`/note/${event.noteId}`)}
+                />
+              ))}
+            </ul>
+
+            {dayEvents.length === 0 && (
+              <p className="mt-3 flex items-center gap-1.5 rounded-rect bg-surface-2 px-2.5 py-2 text-[12px] text-muted">
+                <CalendarBlank size={14} aria-hidden />
+                Aucune activité enregistrée.
+              </p>
+            )}
+          </aside>
+        </div>
+
+        {/* ------------------------------------------------ fil du mois */}
+        {timeline.length > 0 && (
+          <section
+            aria-label="Fil du mois"
+            className="mt-6 border-t border-line pt-5"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-serif text-[18px] font-semibold">Fil du mois</h2>
+              <p className="text-[12px] text-muted">
+                {timeline.reduce((sum, group) => sum + group.events.length, 0)} événements ·{" "}
+                {timeline.length} jour{timeline.length > 1 ? "s" : ""} actif
+                {timeline.length > 1 ? "s" : ""}
+              </p>
+            </div>
+
+            <ul className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-muted">
+              {(Object.keys(KIND_META) as EventKind[])
+                .filter((kind) => monthByKind[kind] > 0)
+                .map((kind) => {
+                  const Icon = KIND_META[kind].icon;
+                  return (
+                    <li key={kind} className="flex items-center gap-1">
+                      <Icon size={13} weight="duotone" className="text-muted" aria-hidden />
+                      <span className="tabular-nums">{monthByKind[kind]}</span>
+                      <span>
+                        {KIND_META[kind].label.toLowerCase()}
+                        {monthByKind[kind] > 1 ? "s" : ""}
+                      </span>
+                    </li>
+                  );
+                })}
+            </ul>
+
+            <ol className="mt-4 flex flex-col">
+              {shownGroups.map((group) => (
+                <li key={group.date} className="relative flex gap-3 pb-4 last:pb-0">
+                  <span
+                    className="absolute left-[6px] top-4 h-full w-px bg-line last:hidden"
+                    aria-hidden
+                  />
+                  <span
+                    className={cn(
+                      "relative z-[1] mt-1 h-[13px] w-[13px] shrink-0 rounded-full border-2",
+                      group.date === dayKey(now)
+                        ? "border-accent bg-accent"
+                        : "border-line-strong bg-bg",
+                    )}
+                    aria-hidden
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h3 className="text-[13.5px] font-semibold">
+                        {dayLabelFromKey(group.date)}
+                        {group.date === dayKey(now) && (
+                          <span className="notion-tag ml-1.5 text-[10.5px] uppercase tracking-wide" data-tone="accent">
+                            aujourd’hui
+                          </span>
+                        )}
+                      </h3>
+                      <span className="shrink-0 text-[11.5px] tabular-nums text-muted">
+                        {group.events.length} événement{group.events.length > 1 ? "s" : ""}
+                      </span>
+                    </div>
+
+                    <ul className="notion-list mt-1">
+                      {group.events.map((event) => {
+                        const meta = KIND_META[event.kind];
+                        const Icon = meta.icon;
+                        return (
+                          <li key={event.id}>
+                            <button
+                              type="button"
+                              onClick={() => event.noteId && navigate(`/note/${event.noteId}`)}
+                              disabled={!event.noteId}
+                              className="notion-list-row min-h-[32px] py-1 disabled:cursor-default"
+                            >
+                              <Icon
+                                size={14}
+                                weight="duotone"
+                                className="shrink-0 text-muted"
+                                aria-hidden
+                              />
+                              <span className="min-w-0 flex-1">
+                                <span className="flex flex-wrap items-baseline gap-x-1.5">
+                                  <span className="text-[12.5px] font-medium text-ink">
+                                    {meta.label}
+                                  </span>
+                                  <span className="truncate text-[12.5px] text-muted">
+                                    {event.title}
+                                  </span>
+                                  {event.time && (
+                                    <span className="text-[11px] tabular-nums text-muted">
+                                      {event.time}
+                                    </span>
+                                  )}
                                 </span>
-                                <span className="truncate text-[12.5px] text-muted">
-                                  {event.title}
-                                </span>
-                                {event.time && (
-                                  <span className="text-[11px] tabular-nums text-muted">
-                                    {event.time}
+                                {(event.detail || projectNameOf(event.projectId)) && (
+                                  <span className="block truncate text-[11.5px] text-muted">
+                                    {[event.detail, projectNameOf(event.projectId)]
+                                      .filter(Boolean)
+                                      .join(" · ")}
                                   </span>
                                 )}
                               </span>
-                              {(event.detail || projectNameOf(event.projectId)) && (
-                                <span className="mt-0.5 block truncate text-[11.5px] text-muted">
-                                  {[event.detail, projectNameOf(event.projectId)]
-                                    .filter(Boolean)
-                                    .join(" · ")}
-                                </span>
+                              {event.noteId && (
+                                <ArrowRight size={12} className="shrink-0 text-muted" aria-hidden />
                               )}
-                            </span>
-                            {event.noteId && (
-                              <ArrowRight size={12} className="mt-1 shrink-0 text-muted" aria-hidden />
-                            )}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              </li>
-            ))}
-          </ol>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </li>
+              ))}
+            </ol>
 
-          {(hiddenCount > 0 || showAll) && (
-            <button
-              type="button"
-              onClick={() => setShowAll((value) => !value)}
-              className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-field border border-line py-2 text-[12.5px] font-semibold text-accent hover:bg-surface-2"
-            >
-              {showAll ? (
-                <>
-                  <CaretUp size={13} weight="bold" aria-hidden /> Réduire
-                </>
-              ) : (
-                <>
-                  <CaretDown size={13} weight="bold" aria-hidden /> Afficher les{" "}
-                  {hiddenCount} autres jours
-                </>
-              )}
-            </button>
-          )}
-        </section>
-      )}
-
-      <div className="h-6" aria-hidden />
+            {(hiddenCount > 0 || showAll) && (
+              <button
+                type="button"
+                onClick={() => setShowAll((value) => !value)}
+                className="notion-btn mt-3 w-full justify-center text-accent"
+              >
+                {showAll ? (
+                  <>
+                    <CaretUp size={13} weight="bold" aria-hidden /> Réduire
+                  </>
+                ) : (
+                  <>
+                    <CaretDown size={13} weight="bold" aria-hidden /> Afficher les{" "}
+                    {hiddenCount} autres jours
+                  </>
+                )}
+              </button>
+            )}
+          </section>
+        )}
+      </div>
     </Screen>
   );
 }

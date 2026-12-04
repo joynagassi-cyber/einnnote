@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Fingerprint, LockKey, WifiSlash } from "@phosphor-icons/react";
-import { AppBar, Screen } from "@/components/Layout";
+import { Screen } from "@/components/Layout";
+import { TopBar } from "@/components/TopBar";
 
 const PROMISES = [
   {
@@ -24,10 +25,18 @@ export default function About() {
   const navigate = useNavigate();
 
   return (
-    <Screen className="screen-wide px-5 lg:px-8">
-      <AppBar back onBack={() => navigate("/settings")} title="À propos" center={false} />
+    <Screen className="screen-wide">
+      <TopBar
+        backTo="/settings"
+        trail={[
+          { label: "Einnote", to: "/" },
+          { label: "Réglages", to: "/settings" },
+          { label: "À propos" },
+        ]}
+      />
 
-      <div className="mt-3 flex items-center gap-3">
+      <div className="notion-pg max-w-[740px]">
+        <div className="mt-2 flex items-center gap-3">
         <div className="flex h-12 w-12 items-center justify-center rounded-card bg-accent text-on-accent">
           <span className="font-serif text-[22px] font-bold leading-none">É</span>
         </div>
@@ -88,6 +97,7 @@ export default function About() {
         « Einnote » est un nom de travail, déjà utilisé ailleurs : un nouveau nom
         reste à choisir avant toute publication.
       </p>
+      </div>
     </Screen>
   );
 }

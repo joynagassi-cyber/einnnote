@@ -172,7 +172,7 @@ describe("Einnote — écrans", () => {
     /* Le côté des questions s’ouvre par une icône fine, en haut à gauche du
        texte — plus de pastille « Questions 3 » dans l’en-tête, plus de fenêtre. */
     await user.click(
-      screen.getByRole("button", { name: "Ouvrir le panneau des questions" }),
+      screen.getByRole("button", { name: /^Ouvrir le panneau des questions/ }),
     );
     const aside = screen.getByRole("complementary", {
       name: "Questions de la note",
@@ -536,8 +536,7 @@ describe("Einnote — écrans", () => {
       });
       expect(within(rail).getByText("Einnote")).toBeTruthy();
       expect(within(rail).getByRole("button", { name: "Apprendre" })).toBeTruthy();
-      // le rail ne crée plus de note : c’est le bouton flottant qui s’en charge
-      expect(within(rail).queryByRole("button", { name: /Nouvelle note/ })).toBeNull();
+      expect(within(rail).getByRole("button", { name: "Nouvelle note" })).toBeTruthy();
 
       const user = userEvent.setup();
       await user.click(within(rail).getByRole("button", { name: "Apprendre" }));
@@ -912,7 +911,7 @@ describe("Einnote — écrans", () => {
 
       const user = userEvent.setup();
       await user.click(
-        screen.getByRole("button", { name: "Ouvrir le panneau des questions" }),
+        screen.getByRole("button", { name: /^Ouvrir le panneau des questions/ }),
       );
       const aside = await screen.findByRole("complementary", {
         name: "Questions de la note",

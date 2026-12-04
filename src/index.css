@@ -75,7 +75,7 @@
     color-scheme: light;
 
     --bg: #f6f1e7;
-    --bg-outside: #ece4d4;
+    --bg-outside: #f6f1e7;
     --surface: #fffdf8;
     --surface-2: #efe8d8;
     --line: #e4dccb;
@@ -102,15 +102,15 @@
     --note-size: 17px;
     --note-leading: 28px;
 
-    --shadow-card: 0 10px 30px rgba(43, 42, 39, 0.08);
-    --shadow-float: 0 8px 24px rgba(43, 42, 39, 0.12);
-    --shadow-lift: 0 14px 34px rgba(43, 42, 39, 0.14);
+    --shadow-card: none;
+    --shadow-float: 0 2px 10px rgba(43, 42, 39, 0.08);
+    --shadow-lift: 0 10px 28px rgba(43, 42, 39, 0.12);
 
-    /* Rayons : pilotés par la personnalisation (data-radius) */
-    --r-rect: 12px;
-    --r-field: 14px;
-    --r-card: 18px;
-    --r-sheet: 24px;
+    /* Rayons : style Notion net par défaut (pilotés par data-radius) */
+    --r-rect: 6px;
+    --r-field: 6px;
+    --r-card: 8px;
+    --r-sheet: 12px;
 
     /* Personnalisation continue */
     --reading-width: 720px;
@@ -157,14 +157,14 @@
   :root[data-theme="dark"] {
     color-scheme: dark;
 
-    --bg: #1e1c19;
-    --bg-outside: #141210;
-    --surface: #27241f;
-    --surface-2: #302c26;
-    --line: #3a362f;
-    --line-strong: #4e483e;
-    --ink: #f1ece1;
-    --muted: #a8a193;
+    --bg: #000000;
+    --bg-outside: #000000;
+    --surface: #0d0d0e;
+    --surface-2: #17171a;
+    --line: #242428;
+    --line-strong: #34343a;
+    --ink: #f2efe8;
+    --muted: #8f8c85;
 
     --accent: #5ec8bd;
     --accent-soft: #2d3a38;
@@ -175,11 +175,11 @@
     --danger-soft: #3a2422;
 
     --highlight: #f6e3a1;
-    --canvas-dot: #3a362f;
+    --canvas-dot: #242428;
 
-    --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.28);
-    --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.34);
-    --shadow-lift: 0 14px 34px rgba(0, 0, 0, 0.4);
+    --shadow-card: none;
+    --shadow-float: none;
+    --shadow-lift: none;
 
     --background: var(--bg);
     --foreground: var(--ink);
@@ -198,8 +198,16 @@
     --border: var(--line);
     --input: var(--line);
     --ring: var(--accent);
-    --tint: #171512;
+    --tint: #0a0a0b;
     --accent-2: var(--accent);
+  }
+
+  :root[data-palette="noir-oled"],
+  :root[data-palette="noir-oled"][data-elevation="raised"] {
+    --shadow-card: none;
+    --shadow-float: none;
+    --shadow-lift: none;
+    --elev-card: none;
   }
 
   /* ---------- Accents (7) : variante claire + variante sombre ---------- */
@@ -436,14 +444,12 @@
 
   @media (min-width: 768px) {
     body {
-      background-color: var(--bg-outside);
+      background-color: var(--bg);
     }
     .screen {
-      border-inline: 1px solid var(--line);
-      box-shadow: 0 0 80px rgba(43, 42, 39, 0.08);
-    }
-    :root[data-theme="dark"] .screen {
-      box-shadow: 0 0 80px rgba(0, 0, 0, 0.5);
+      max-width: none;
+      border-inline: 0;
+      box-shadow: none;
     }
   }
 
@@ -1081,7 +1087,7 @@
    ============================================================ */
 @media (min-width: 768px) {
   :root {
-    --rail: 88px;
+    --rail: 68px;
     --dock-max: 560px;
     /* Le rail libère de la largeur : la colonne « papier » cesse d’être
        une colonne de téléphone posée au milieu du vide. */
@@ -1090,7 +1096,7 @@
   /* La largeur choisie l’emporte sur la largeur d’écran. Une seule variable
      commande le rail, la marge du contenu et la position des fenêtres. */
   :root[data-rail="expanded"] {
-    --rail: 264px;
+    --rail: var(--rail-custom, 256px);
   }
 
   .app-main {
@@ -1106,6 +1112,15 @@
     width: var(--rail);
     background: var(--surface);
     border-right: 1px solid var(--line);
+    transition: width 220ms ease;
+  }
+  :root[data-motion="reduced"] .rail {
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rail {
+      transition: none;
+    }
   }
   /* Un rail de 15 entrées ne tient pas dans 700 px de haut : la liste
      défile, et la barre de défilement fine le dit sans crier. */
@@ -1137,13 +1152,13 @@
    ============================================================ */
 @media (min-width: 1024px) {
   :root {
-    --rail: 264px;
+    --rail: var(--rail-custom, 256px);
     --dock-max: 560px;
-    --screen-max: 720px;
+    --screen-max: none;
   }
 
   :root[data-rail="collapsed"] {
-    --rail: 88px;
+    --rail: 64px;
   }
 
   .app-main {
@@ -1160,18 +1175,21 @@
     width: var(--rail);
     background: var(--surface);
     border-right: 1px solid var(--line);
+    transition: width 220ms ease;
+  }
+  :root[data-motion="reduced"] .rail {
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rail {
+      transition: none;
+    }
   }
 
   .screen {
-    border-inline: 1px solid var(--line);
-    box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--line) 55%, transparent),
-      0 26px 70px rgba(43, 42, 39, 0.1);
-  }
-  :root[data-theme="dark"] .screen {
-    box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--line) 55%, transparent),
-      0 26px 70px rgba(0, 0, 0, 0.45);
+    max-width: none;
+    border-inline: 0;
+    box-shadow: none;
   }
 
   /* Pages qui gagnent à respirer (bibliothèque, réglages) */
@@ -1196,10 +1214,10 @@
   }
 
   .screen-wide {
-    --screen-max: 1060px;
+    --screen-max: none;
   }
   .screen-narrow {
-    --screen-max: 620px;
+    --screen-max: none;
   }
 
   /* La navigation mobile laisse la place au rail */
@@ -1309,7 +1327,7 @@
       position: sticky;
       top: 56px;
       height: calc(100dvh - 56px);
-      width: 340px;
+      width: var(--questions-width, 340px);
       flex: none;
       align-self: stretch;
       padding: 18px 18px 28px;
@@ -1330,6 +1348,14 @@
       opacity: 0;
       overflow: hidden;
       transform: none;
+    }
+  }
+  :root[data-motion="reduced"] .editor-aside {
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .editor-aside {
+      transition: none;
     }
   }
 
@@ -1400,11 +1426,9 @@
 }
 
 .rail-label {
-  padding: 0 12px 6px;
+  padding: 0 10px 6px;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 
@@ -3102,3 +3126,411 @@
 .board-pane {
   border-left: 0;
 }
+
+/* ------------------------------------------------------------
+   Panneau des questions inclusif (WCAG 2.2 AA) & Mode test
+   ------------------------------------------------------------ */
+
+.skip-to-questions {
+  position: absolute;
+  left: -9999px;
+  top: 4px;
+  z-index: 40;
+  border-radius: 8px;
+  border: 2px solid var(--accent);
+  background: var(--surface);
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.skip-to-questions:focus {
+  left: 12px;
+}
+
+.einnote-block-active {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.note-prose[data-test-mode="true"] [data-indent="2"],
+.note-prose[data-test-mode="true"] [data-test-masked="true"] {
+  filter: blur(5px);
+  user-select: none;
+  opacity: 0.45;
+  transition: filter 160ms ease, opacity 160ms ease;
+}
+
+.note-prose[data-test-mode="true"] [data-test-revealed="true"] {
+  filter: none;
+  user-select: text;
+  opacity: 1;
+}
+
+@media (forced-colors: active) {
+  .einnote-block-active,
+  .editor-aside li[data-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  .editor-aside,
+  .rail,
+  .editor-bar.einnote-toolbar-sticky {
+    border-color: CanvasText;
+  }
+}
+
+/* ============================================================
+   Système visuel Notion — maquette v10 (sans valeurs en dur)
+   ============================================================ */
+
+.notion-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 45px;
+  padding: 6px 18px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+:root[data-transparency="reduced"] .notion-topbar,
+:root[data-contrast="high"] .notion-topbar {
+  background: var(--bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.notion-crumb {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.notion-crumb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  border-radius: var(--r-rect);
+  padding: 3px 6px;
+  color: var(--muted);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.notion-crumb-link:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.notion-crumb-current {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.notion-pg {
+  width: 100%;
+  max-width: 880px;
+  margin-inline: auto;
+  padding: 24px 18px 64px;
+}
+@media (min-width: 768px) {
+  .notion-pg {
+    padding: 34px 40px 80px;
+  }
+}
+
+.notion-pg-note {
+  width: 100%;
+  max-width: var(--reading-width, 680px);
+  margin-inline: auto;
+  padding: 24px 18px 64px;
+}
+@media (min-width: 768px) {
+  .notion-pg-note {
+    padding: 34px 40px 80px;
+  }
+}
+
+.notion-h1 {
+  font-family: var(--font-note);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+@media (min-width: 640px) {
+  .notion-h1 {
+    font-size: 36px;
+  }
+}
+
+.notion-callout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--r-rect);
+  background: var(--surface-2);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.notion-views {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+}
+
+.notion-view-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 11px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: color 120ms ease, border-color 120ms ease;
+}
+.notion-view-tab:hover {
+  color: var(--ink);
+}
+.notion-view-tab[aria-selected="true"],
+.notion-view-tab[data-active="true"] {
+  color: var(--ink);
+  font-weight: 600;
+  border-bottom-color: var(--ink);
+}
+
+.notion-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.notion-tbl th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.notion-tbl td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.notion-tbl tbody tr {
+  transition: background-color 120ms ease;
+}
+.notion-tbl tbody tr:hover {
+  background: var(--surface-2);
+}
+
+.notion-gal {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.notion-gal-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--bg);
+  text-align: left;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.notion-gal-card:hover {
+  border-color: var(--line-strong);
+}
+
+.notion-gal-thumb {
+  height: 96px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-note);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted);
+  overflow: hidden;
+}
+
+.notion-gal-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 13px;
+}
+
+.notion-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.notion-list-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 7px 10px;
+  border-radius: var(--r-rect);
+  text-align: left;
+  transition: background-color 120ms ease;
+}
+.notion-list-row:hover {
+  background: var(--surface-2);
+}
+
+.notion-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.notion-tag[data-tone="accent"] {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.notion-tag[data-tone="muted"] {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.notion-tag[data-tone="danger"] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.notion-set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.notion-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.notion-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 2px;
+  transition: width 200ms ease;
+}
+
+.notion-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 11px;
+  border-radius: var(--r-rect);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.notion-btn:hover {
+  background: var(--surface-2);
+  border-color: var(--line-strong);
+}
+
+.notion-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 12px;
+  border-radius: var(--r-rect);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 13px;
+  font-weight: 600;
+  transition: opacity 120ms ease;
+}
+.notion-btn-primary:hover {
+  opacity: 0.92;
+}
+
+.notion-props {
+  display: grid;
+  grid-template-columns: 145px minmax(0, 1fr);
+  gap: 6px 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.notion-nums {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  border-block: 1px solid var(--line);
+  padding: 18px 0;
+}
+@media (min-width: 768px) {
+  .notion-nums {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.notion-rail-grip {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  bottom: 0;
+  width: 5px;
+  cursor: col-resize;
+  z-index: 45;
+  transition: background-color 120ms ease;
+}
+.notion-rail-grip:hover,
+.notion-rail-grip[data-dragging="true"] {
+  background: var(--accent);
+}
+
+

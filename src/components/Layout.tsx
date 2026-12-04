@@ -308,12 +308,25 @@ export function Segmented<T extends string>({
 /* ------------------------------------------------------------------ */
 
 export function ToastHost() {
-  const { message, tone, hide } = useToast();
+  const { message, tone, action, hide } = useToast();
   if (!message) return null;
   return (
     <div className="toast" role="status" aria-live="polite" onClick={hide}>
-      {tone === "accent" && <CheckCircle size={18} weight="fill" />}
+      {tone === "accent" && <CheckCircle size={18} weight="fill" aria-hidden />}
       <span>{message}</span>
+      {action && (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            action.onClick();
+            hide();
+          }}
+          className="ml-2 rounded-md border border-current/25 px-2.5 py-1 text-[12.5px] font-semibold hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          {action.label}
+        </button>
+      )}
     </div>
   );
 }

@@ -16,7 +16,7 @@
  * - `fan` : l’éventail 3D — on choisit une fiche, on ne la lit pas encore.
  * - `relief` : les cartes s’inclinent sous le pointeur — on compare.
  */
-export type DisplayView = "grid" | "list" | "stack" | "fan" | "relief";
+export type DisplayView = "grid" | "list" | "table" | "stack" | "fan" | "relief";
 
 export interface DisplayPrefs {
   view: DisplayView;

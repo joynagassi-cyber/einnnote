@@ -1,27 +1,34 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  ChartLineUp,
-  ClockCounterClockwise,
+  Bell,
+  CaretDoubleLeft,
+  CaretDoubleRight,
+  CaretDown,
+  CaretRight,
+  DotsSixVertical,
   FolderSimple,
   Gear,
-  Stack,
-  Database,
-  GraduationCap,
-  House,
-  Info,
+  Keyboard,
+  MagnifyingGlass,
   Moon,
-  FolderPlus,
-  MonitorPlay,
-  PaintBrush,
   Plus,
+  Stack,
   Sun,
   Trash,
+  type Icon,
 } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { useContentStore } from "@/stores/useContentStore";
-import { useAppStore, resolvedTheme } from "@/stores/useAppStore";
-import { estimateMinutes } from "@/lib/scheduler";
+import { effectiveMode, useAppStore } from "@/stores/useAppStore";
 import { dueReviewCount } from "@/lib/review";
 import {
   forcedLayout,
@@ -37,54 +44,65 @@ import {
   useDesktopShortcuts,
 } from "@/lib/useDesktopShortcuts";
 import { Sheet } from "@/components/Layout";
-import {
-  DotsSixVertical,
-  Keyboard,
-  SidebarSimple,
-  type Icon,
-} from "@phosphor-icons/react";
 import { useNavStore } from "@/stores/useNavStore";
 import { resolveItems, type NavId } from "@/lib/navigation";
+import { NoteIconView } from "@/components/note/NoteIconView";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+
+const TREE_EXPANDED_KEY = "engram.tree.expanded";
+const RAIL_WIDTH_KEY = "engram.rail.width";
+
+function readRailWidth(): number | null {
+  try {
+    const raw = localStorage.getItem(RAIL_WIDTH_KEY);
+    if (!raw) return null;
+    const n = Number.parseInt(raw, 10);
+    return Number.isFinite(n) && n >= 200 && n <= 360 ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+function readExpandedIds(): string[] {
+  try {
+    const raw = localStorage.getItem(TREE_EXPANDED_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /* Coquille bureau : rail + colonne de contenu                         */
 /* ------------------------------------------------------------------ */
 
 export function AppShell({ children }: { children: ReactNode }) {
-  /* Navigation latérale dès 768 px. Sa forme (icônes ou libellés) suit la
-     largeur réelle ; seuls les écrans à deux panneaux suivent `useIsDesktop`. */
   const rail = useRail();
   const widthCompact = useCompactRail();
   const railPreference = useAppStore((s) => s.settings.rail ?? "auto");
   const setRail = useAppStore((s) => s.setRail);
-  /* Trois états, un seul rendu : la préférence de l’utilisateur l’emporte sur
-     la largeur de l’écran, « auto » suit la place disponible. */
   const compact =
     railPreference === "collapsed"
       ? true
       : railPreference === "expanded"
         ? false
         : widthCompact;
-  /* Le clavier complet suppose un vrai poste ; deux panneaux supposent la place. */
   const desktop = useIsDesktop();
   const navigate = useNavigate();
   const [helpOpen, setHelpOpen] = useState(false);
   const layout = useAppStore((s) => s.settings.layout);
 
-  /* Le CSS ne connaît pas React : la préférence doit être visible sur `<html>`
-     pour que `?mobile=1` retire vraiment le rail (sinon deux navigations). */
   useEffect(() => {
     const forced = forcedLayout() ?? layout ?? "auto";
     document.documentElement.dataset.layout = forced;
   }, [layout, rail]);
 
-  /* La largeur du rail est une variable CSS : c’est ici qu’on la pilote, et
-     nulle part ailleurs. */
   useEffect(() => {
     document.documentElement.dataset.rail = railPreference;
   }, [railPreference]);
 
-  /* Le clavier n’existe qu’en bureau : sur téléphone, ces lettres sont du texte. */
   useDesktopShortcuts(desktop, {
     onSearch: () => {
       if (window.location.pathname !== "/") navigate("/");
@@ -150,18 +168,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 /* Fond « verre »                                                      */
 /* ------------------------------------------------------------------ */
 
-/**
- * Trois couches : l’image floutée, le voile qui protège le texte, le grain.
- * Aucune n’intercepte le clic, et l’ensemble reste sous l’interface (`z-0`).
- */
 export function WallLayer() {
   const wallpaper = useAppStore((s) => s.settings.wallpaper);
-  /* Les couleurs sont lues ici : la couche est montée partout (téléphone et
-     bureau) et elle est déjà responsable du fond. Aucun autre composant ne
-     peut donc oublier de le faire. */
   useWallPalette();
-  /* Un identifiant inconnu (fond retiré d’une version à l’autre) ne doit pas
-     laisser une image cassée derrière l’interface : on ne monte rien. */
   if (!wallpaper || !wallById(wallpaper)) return null;
   return (
     <div className="wall-layer" aria-hidden="true" data-wall-layer={wallpaper}>
@@ -176,26 +185,15 @@ export function WallLayer() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Rail de navigation                                                  */
+/* Barre latérale à arbre                                              */
 /* ------------------------------------------------------------------ */
-
-/* Les pages de l’espace de travail ne sont plus une constante : elles
-   viennent des préférences (`/settings/navigation`), dans l’ordre choisi, et
-   se réorganisent ici même d’un clic. La liste écrite en dur était la cause
-   d’un écart réel entre le téléphone et le bureau. */
-/* Une seule entrée. Apparence, Données, Corbeille, À propos, Progrès sont des
-   **sections de Réglages**, pas des pages de travail : elles y sont rangées, et
-   les répéter ici donnait deux fois la même chose à deux endroits. */
-const SETTINGS = [{ to: "/settings", label: "Réglages", icon: Gear }] as const;
 
 export function DesktopRail({
   compact = false,
   onToggleWidth,
   onShowShortcuts,
 }: {
-  /** rail étroit : icônes seulement (768–1023 px) */
   compact?: boolean;
-  /** déplie ou replie la barre : la largeur choisie est mémorisée */
   onToggleWidth?: () => void;
   onShowShortcuts?: () => void;
 }) {
@@ -209,26 +207,63 @@ export function DesktopRail({
   const vaults = useContentStore((s) => s.vaults);
   const projects = useContentStore((s) => s.projects);
   const settings = useAppStore((s) => s.settings);
-  const setTheme = useAppStore((s) => s.setTheme);
+  const toggleTheme = useAppStore((s) => s.toggleTheme);
+  const setNotebookName = useAppStore((s) => s.setNotebookName);
 
   const due = useMemo(
     () => dueReviewCount({ notes, questions, links, cards, zettel, vaults, projects }),
     [notes, questions, links, cards, zettel, vaults, projects],
   );
-  const isDark = resolvedTheme(settings.theme) === "dark";
+  const isDark = effectiveMode(settings) === "dark";
+  const notebookName = settings.notebookName?.trim() || "Mon carnet";
+  const notebookInitial = notebookName.slice(0, 1).toUpperCase() || "E";
 
-  /* Réorganisation en place : un clic sur une page la prend, un clic sur une
-     autre la dépose devant. Pas de glisser-déposer invisible — le geste est
-     celui qu’on décrit, et il fonctionne au clavier. */
+  const [editingBook, setEditingBook] = useState(false);
+  const [bookDraft, setBookDraft] = useState(notebookName);
+  const [resizing, setResizing] = useState(false);
+  const [railWidth, setRailWidth] = useState<number>(() => readRailWidth() ?? 256);
+
+  const applyRailWidth = (raw: number) => {
+    const next = Math.max(200, Math.min(360, Math.round(raw)));
+    setRailWidth(next);
+    document.documentElement.style.setProperty("--rail-custom", `${next}px`);
+    try {
+      localStorage.setItem(RAIL_WIDTH_KEY, String(next));
+    } catch {
+      /* stockage indisponible */
+    }
+  };
+
+  useEffect(() => {
+    const savedWidth = readRailWidth();
+    if (savedWidth && !compact) {
+      setRailWidth(savedWidth);
+      document.documentElement.style.setProperty("--rail-custom", `${savedWidth}px`);
+    }
+  }, [compact]);
+
+  const startResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (compact) return;
+    event.preventDefault();
+    setResizing(true);
+    const onMove = (moveEvent: PointerEvent) => {
+      applyRailWidth(moveEvent.clientX);
+    };
+    const onUp = () => {
+      setResizing(false);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
   const navItems = useNavStore((state) => state.desktop);
   const moveNav = useNavStore((state) => state.move);
   const placeBeforeNav = useNavStore((state) => state.placeBefore);
-
-  /* Déplacement à la poignée : on saisit les six points d’une page, on la fait
-     glisser sur une autre, elle prend sa place. Aucun mode à activer, aucun
-     panneau à ouvrir — le geste est le même que dans un tableur. */
   const [dragId, setDragId] = useState<NavId | null>(null);
   const [overId, setOverId] = useState<NavId | null>(null);
+  const [moveMenuId, setMoveMenuId] = useState<NavId | null>(null);
   const desktopNav = resolveItems(navItems);
 
   const finishDrag = () => {
@@ -242,95 +277,334 @@ export function DesktopRail({
   const isMain = (to: string) =>
     to === "/" ? pathname === "/" : pathname.startsWith(to);
 
+  /* Arbre Espaces → Projets → Vaults / Notes */
+  const liveNotes = useMemo(
+    () => notes.filter((n) => !n.deletedAt),
+    [notes],
+  );
+
+  const [expandedIds, setExpandedIds] = useState<string[]>(() => {
+    const saved = readExpandedIds();
+    if (saved.length > 0) return saved;
+    return projects[0]?.id ? [projects[0].id] : [];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(TREE_EXPANDED_KEY, JSON.stringify(expandedIds));
+    } catch {
+      /* stockage plein ou désactivé */
+    }
+  }, [expandedIds]);
+
+  const expandedSet = useMemo(() => new Set(expandedIds), [expandedIds]);
+  const toggleExpanded = useCallback((id: string) => {
+    setExpandedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  }, []);
+
+  /* Liste linéaire des nœuds visibles dans l’arbre pour le clavier (WAI-ARIA TreeView) */
+  interface FlatTreeNode {
+    key: string;
+    parentKey?: string;
+    expandable?: boolean;
+    expanded?: boolean;
+    onActivate: () => void;
+    onExpand?: () => void;
+    onCollapse?: () => void;
+  }
+
+  const flatNodes = useMemo<FlatTreeNode[]>(() => {
+    if (compact) return [];
+    const list: FlatTreeNode[] = [];
+    for (const project of projects) {
+      const pKey = `project:${project.id}`;
+      const pOpen = expandedSet.has(project.id);
+      const pVaults = vaults.filter((v) => v.projectId === project.id);
+      const pNotes = liveNotes.filter((n) => n.projectId === project.id && !n.vaultId);
+      const hasChildren = pVaults.length > 0 || pNotes.length > 0;
+      list.push({
+        key: pKey,
+        expandable: hasChildren,
+        expanded: pOpen,
+        onActivate: () => navigate(`/spaces/${project.id}`),
+        onExpand: () => {
+          if (hasChildren && !pOpen) toggleExpanded(project.id);
+        },
+        onCollapse: () => {
+          if (pOpen) toggleExpanded(project.id);
+        },
+      });
+      if (pOpen) {
+        for (const vault of pVaults) {
+          const vKey = `vault:${vault.id}`;
+          const vOpen = expandedSet.has(vault.id);
+          const vNotes = liveNotes.filter((n) => n.vaultId === vault.id);
+          list.push({
+            key: vKey,
+            parentKey: pKey,
+            expandable: vNotes.length > 0,
+            expanded: vOpen,
+            onActivate: () => navigate(`/vault/${vault.id}`),
+            onExpand: () => {
+              if (vNotes.length > 0 && !vOpen) toggleExpanded(vault.id);
+            },
+            onCollapse: () => {
+              if (vOpen) toggleExpanded(vault.id);
+            },
+          });
+          if (vOpen) {
+            for (const note of vNotes) {
+              list.push({
+                key: `note:${note.id}`,
+                parentKey: vKey,
+                onActivate: () => navigate(`/note/${note.id}`),
+              });
+            }
+          }
+        }
+        for (const note of pNotes) {
+          list.push({
+            key: `note:${note.id}`,
+            parentKey: pKey,
+            onActivate: () => navigate(`/note/${note.id}`),
+          });
+        }
+      }
+    }
+    return list;
+  }, [compact, projects, vaults, liveNotes, expandedSet, navigate, toggleExpanded]);
+
+  const [focusedTreeKey, setFocusedTreeKey] = useState<string>(
+    () => flatNodes[0]?.key ?? "",
+  );
+  const treeRef = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    if (flatNodes.length > 0 && !flatNodes.some((n) => n.key === focusedTreeKey)) {
+      setFocusedTreeKey(flatNodes[0].key);
+    }
+  }, [flatNodes, focusedTreeKey]);
+
+  const focusTreeKey = (key: string) => {
+    setFocusedTreeKey(key);
+    window.requestAnimationFrame(() => {
+      const target = treeRef.current?.querySelector<HTMLElement>(
+        `[data-tree-key="${CSS.escape(key)}"]`,
+      );
+      target?.focus();
+    });
+  };
+
+  const handleTreeKeyDown = (
+    event: ReactKeyboardEvent<HTMLElement>,
+    node: FlatTreeNode,
+  ) => {
+    const idx = flatNodes.findIndex((item) => item.key === node.key);
+    if (idx === -1) return;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      const next = flatNodes[Math.min(flatNodes.length - 1, idx + 1)];
+      if (next) focusTreeKey(next.key);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      const prev = flatNodes[Math.max(0, idx - 1)];
+      if (prev) focusTreeKey(prev.key);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      if (flatNodes[0]) focusTreeKey(flatNodes[0].key);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      const last = flatNodes[flatNodes.length - 1];
+      if (last) focusTreeKey(last.key);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      if (node.expandable && !node.expanded) {
+        node.onExpand?.();
+      } else if (node.expandable && node.expanded) {
+        const next = flatNodes[idx + 1];
+        if (next && next.parentKey === node.key) focusTreeKey(next.key);
+      }
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      if (node.expandable && node.expanded) {
+        node.onCollapse?.();
+      } else if (node.parentKey) {
+        focusTreeKey(node.parentKey);
+      }
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      node.onActivate();
+    }
+  };
+
   return (
     <aside
       className="rail"
       aria-label="Barre latérale"
       data-compact={compact ? "true" : "false"}
-      /* Le relâchement est écouté sur toute la barre : une poignée lâchée
-         entre deux lignes doit tout de même déposer la page. */
       onPointerUp={finishDrag}
       onPointerLeave={() => setOverId(null)}
     >
+      {/* 1. En-tête du carnet */}
       <div
         className={cn(
-          "flex items-start justify-between gap-1 pt-4",
-          compact ? "flex-col items-center gap-2 px-2" : "px-3",
+          "flex items-center justify-between gap-1.5 pt-3.5 pb-2",
+          compact ? "flex-col gap-2 px-2" : "px-3",
         )}
       >
-        <button
-          type="button"
-          onClick={() => navigate("/")}
-          className="flex min-w-0 items-center gap-2.5 rounded-rect px-1 py-1 text-left transition-colors hover:bg-surface-2"
-        >
-          <span className="brand-mark" aria-hidden="true">
-            É
-          </span>
-          {compact ? (
-            <span className="sr-only">Einnote — accueil</span>
-          ) : (
-            <span className="min-w-0">
-              <span className="block truncate font-serif text-[17px] font-semibold leading-none">
-                Einnote
-              </span>
-              <span className="mt-1.5 block truncate text-[12px] leading-none text-muted">
-                Des notes qui font apprendre
-              </span>
-            </span>
-          )}
-        </button>
-        {/* Deux commandes de la barre, jamais dans le menu : replier, et le
-            thème. Le repli change la largeur du rail, pas son contenu — c’est
-            un réglage d’affichage, donc il vit dans `settings.rail`. */}
+        {compact ? (
+          <button
+            type="button"
+            onClick={() => navigate("/")}
+            aria-label={`${notebookName} — accueil`}
+            title={notebookName}
+            className="brand-mark h-9 w-9 text-[16px]"
+          >
+            {notebookInitial}
+          </button>
+        ) : (
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              aria-label="Accueil Einnote"
+              className="brand-mark h-8 w-8 shrink-0 text-[15px]"
+            >
+              {notebookInitial}
+            </button>
+            {editingBook ? (
+              <input
+                value={bookDraft}
+                onChange={(e) => setBookDraft(e.target.value)}
+                onBlur={() => {
+                  setNotebookName(bookDraft);
+                  setEditingBook(false);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    setNotebookName(bookDraft);
+                    setEditingBook(false);
+                  } else if (e.key === "Escape") {
+                    setBookDraft(notebookName);
+                    setEditingBook(false);
+                  }
+                }}
+                autoFocus
+                aria-label="Nom du carnet"
+                className="h-7 min-w-0 flex-1 rounded-rect border border-accent bg-bg px-1.5 font-serif text-[15px] font-semibold text-ink outline-none"
+              />
+            ) : (
+              <div className="min-w-0 flex-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBookDraft(notebookName);
+                    setEditingBook(true);
+                  }}
+                  title="Renommer le carnet"
+                  className="block w-full truncate rounded-rect px-1 py-0.5 text-left font-serif text-[15px] font-semibold leading-tight text-ink hover:bg-surface-2"
+                >
+                  {notebookName}
+                </button>
+                <span className="block truncate px-1 text-[11px] leading-tight text-muted">
+                  Einnote
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+
         <div className={cn("flex shrink-0 items-center", compact ? "flex-col gap-1" : "gap-0.5")}>
+          <button
+            type="button"
+            onClick={() => navigate("/review")}
+            aria-label={
+              due > 0
+                ? `${due} carte${due > 1 ? "s" : ""} à réviser`
+                : "Rappels et révision"
+            }
+            title={due > 0 ? `${due} à réviser` : "Révision"}
+            className="icon-btn relative h-8 w-8 shrink-0"
+          >
+            <Bell size={17} weight={due > 0 ? "fill" : "regular"} aria-hidden />
+            {due > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold leading-none text-on-accent">
+                {due}
+              </span>
+            )}
+          </button>
           <button
             type="button"
             onClick={onToggleWidth}
             aria-label={compact ? "Déplier la barre latérale" : "Replier la barre latérale"}
             title={compact ? "Déplier" : "Replier"}
             aria-expanded={!compact}
-            className="icon-btn h-9 w-9 shrink-0"
+            className="icon-btn h-8 w-8 shrink-0"
           >
-            <SidebarSimple size={18} weight="bold" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setTheme(isDark ? "light" : "dark")}
-            aria-label={isDark ? "Passer au thème clair" : "Passer au thème sombre"}
-            title={isDark ? "Thème clair" : "Thème sombre"}
-            className="icon-btn h-9 w-9 shrink-0"
-          >
-            {isDark ? (
-              <Sun size={18} weight="bold" aria-hidden="true" />
+            {compact ? (
+              <CaretDoubleRight size={16} weight="bold" aria-hidden />
             ) : (
-              <Moon size={18} weight="bold" aria-hidden="true" />
+              <CaretDoubleLeft size={16} weight="bold" aria-hidden />
             )}
           </button>
         </div>
       </div>
 
-      {/* Le bouton « Nouvelle note » a quitté le rail : la création passe par
-          le bouton flottant, présent sur les mêmes pages, et un seul point
-          d'entrée évite d'en chercher deux. */}
+      {/* 2. Recherche et création */}
+      <div className={cn("flex flex-col gap-1.5 pb-2", compact ? "items-center px-1.5" : "px-3")}>
+        <button
+          type="button"
+          onClick={() => {
+            if (pathname !== "/") navigate("/");
+            window.requestAnimationFrame(() =>
+              document.dispatchEvent(new Event(FOCUS_SEARCH_EVENT)),
+            );
+          }}
+          aria-label="Rechercher"
+          title="Rechercher (/)"
+          className={cn(
+            "flex items-center rounded-rect border border-line bg-bg text-[13.5px] text-muted transition-colors hover:bg-surface-2 hover:text-ink",
+            compact ? "h-9 w-9 justify-center" : "h-9 w-full justify-between px-2.5",
+          )}
+        >
+          <span className="flex items-center gap-2">
+            <MagnifyingGlass size={15} weight="bold" aria-hidden />
+            {!compact && <span>Rechercher</span>}
+          </span>
+          {!compact && <kbd className="kbd text-[11px]">/</kbd>}
+        </button>
 
+        <button
+          type="button"
+          onClick={() => navigate("/new")}
+          aria-label="Nouvelle note"
+          title="Nouvelle note"
+          className={cn(
+            "flex items-center justify-center gap-1.5 rounded-rect bg-accent font-semibold text-on-accent transition-opacity hover:opacity-95",
+            compact ? "h-9 w-9" : "h-9 w-full px-3 text-[13.5px]",
+          )}
+        >
+          <Plus size={16} weight="bold" aria-hidden />
+          {!compact && <span>Nouvelle note</span>}
+        </button>
+      </div>
+
+      {/* 3. Navigation principale + Arbre Espaces */}
       <nav
         className={cn(
-          "mt-5 flex-1 overflow-y-auto pb-2",
+          "flex-1 overflow-y-auto pb-3 pt-1",
           compact ? "px-1.5" : "px-2",
         )}
         aria-label="Navigation du bureau"
       >
-        <div className={cn("flex items-center", compact ? "justify-center" : "mt-5 justify-between pr-1")}>
-          {!compact && <p className="rail-label">Espace</p>}
-        </div>
-        {compact && <div className="mx-2 my-3 h-px bg-line" aria-hidden="true" />}
-
         <div
           className="flex flex-col gap-0.5"
           onPointerUp={finishDrag}
           onPointerLeave={() => setOverId(null)}
         >
-          {desktopNav.map((item, index) => (
+          {desktopNav.map((item) => (
             <div
               key={item.id}
               className="group relative"
@@ -350,7 +624,6 @@ export function DesktopRail({
                 selected={dragId === item.id}
                 outlined={Boolean(dragId)}
                 onClick={() => {
-                  /* Pendant un déplacement, cliquer ne navigue pas : on dépose. */
                   if (dragId) {
                     finishDrag();
                     return;
@@ -358,37 +631,69 @@ export function DesktopRail({
                   navigate(item.to);
                 }}
                 handle={
-                  <button
-                    type="button"
-                    aria-label={`Déplacer ${item.label}`}
-                    title="Glisser pour déplacer"
-                    onPointerDown={(event) => {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      setDragId(item.id);
-                      setOverId(null);
-                    }}
-                    onClick={(event) => event.stopPropagation()}
-                    onKeyDown={(event) => {
-                      if (event.key === "ArrowUp") {
-                        event.preventDefault();
-                        moveNav("desktop", item.id, -1);
-                      }
-                      if (event.key === "ArrowDown") {
-                        event.preventDefault();
-                        moveNav("desktop", item.id, 1);
-                      }
-                    }}
-                    className={cn(
-                      "flex shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted transition-opacity",
-                      "hover:bg-surface-2 hover:text-ink focus-visible:opacity-100 active:cursor-grabbing",
-                      compact
-                        ? "absolute right-0.5 top-0.5 h-4 w-4 opacity-0 group-hover:opacity-100"
-                        : "h-7 w-6 opacity-30 group-hover:opacity-100",
-                    )}
+                  <Popover
+                    open={moveMenuId === item.id}
+                    onOpenChange={(open) => setMoveMenuId(open ? item.id : null)}
                   >
-                    <DotsSixVertical size={13} weight="bold" aria-hidden />
-                  </button>
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={`Déplacer ${item.label}`}
+                        title="Glisser ou appuyer sur Flèche haut / bas pour déplacer"
+                        onPointerDown={(event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          setDragId(item.id);
+                          setOverId(null);
+                        }}
+                        onClick={(event) => event.stopPropagation()}
+                        onKeyDown={(event) => {
+                          if (event.key === "ArrowUp") {
+                            event.preventDefault();
+                            moveNav("desktop", item.id, -1);
+                          }
+                          if (event.key === "ArrowDown") {
+                            event.preventDefault();
+                            moveNav("desktop", item.id, 1);
+                          }
+                        }}
+                        className={cn(
+                          "flex shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted transition-opacity",
+                          "hover:bg-surface-2 hover:text-ink focus-visible:opacity-100 active:cursor-grabbing",
+                          compact
+                            ? "absolute right-0.5 top-0.5 h-4 w-4 opacity-0 group-hover:opacity-100"
+                            : "h-7 w-6 opacity-35 group-hover:opacity-100",
+                        )}
+                      >
+                        <DotsSixVertical size={13} weight="bold" aria-hidden />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent side="right" align="start" className="w-44 p-1.5">
+                      <p className="px-2 py-1 text-[11.5px] font-medium text-muted">
+                        Déplacer vers…
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          moveNav("desktop", item.id, -1);
+                          setMoveMenuId(null);
+                        }}
+                        className="flex w-full items-center rounded-md px-2 py-1.5 text-left text-[13px] text-ink hover:bg-surface-2"
+                      >
+                        Monter
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          moveNav("desktop", item.id, 1);
+                          setMoveMenuId(null);
+                        }}
+                        className="flex w-full items-center rounded-md px-2 py-1.5 text-left text-[13px] text-ink hover:bg-surface-2"
+                      >
+                        Descendre
+                      </button>
+                    </PopoverContent>
+                  </Popover>
                 }
               />
               {overId === item.id && (
@@ -401,79 +706,309 @@ export function DesktopRail({
           ))}
         </div>
 
-        {!compact && <p className="rail-label mt-5">Réglages</p>}
-        {compact && <div className="mx-2 my-3 h-px bg-line" aria-hidden="true" />}
-        <div className="flex flex-col gap-0.5">
-          {SETTINGS.map((item) => (
-            <RailItem
-              key={item.to}
-              compact={compact}
-              icon={item.icon}
-              label={item.label}
-              active={pathname === item.to}
-              onClick={() => navigate(item.to)}
-            />
-          ))}
-        </div>
+        {/* Section Espaces : arborescence Projet -> Vault / Notes */}
+        {!compact && projects.length > 0 && (
+          <div className="mt-4 border-t border-line pt-3">
+            <div className="flex items-center justify-between px-2 pb-1">
+              <span className="text-[12.5px] font-semibold text-muted">
+                Espaces
+              </span>
+              <button
+                type="button"
+                onClick={() => navigate("/spaces")}
+                aria-label="Ouvrir tous les espaces"
+                className="rounded-md px-1.5 py-0.5 text-[11.5px] text-muted hover:bg-surface-2 hover:text-ink"
+              >
+                Tout voir
+              </button>
+            </div>
+            <ul
+              ref={treeRef}
+              role="tree"
+              aria-label="Arborescence des espaces et notes"
+              className="flex flex-col gap-0.5"
+            >
+              {projects.map((project) => {
+                const pKey = `project:${project.id}`;
+                const pOpen = expandedSet.has(project.id);
+                const pVaults = vaults.filter((v) => v.projectId === project.id);
+                const pNotes = liveNotes.filter(
+                  (n) => n.projectId === project.id && !n.vaultId,
+                );
+                const hasChildren = pVaults.length > 0 || pNotes.length > 0;
+                const pActive = pathname === `/spaces/${project.id}`;
+                const pNode = flatNodes.find((n) => n.key === pKey);
+
+                return (
+                  <li
+                    key={project.id}
+                    role="treeitem"
+                    aria-expanded={hasChildren ? pOpen : undefined}
+                    aria-selected={pActive}
+                    className="flex flex-col"
+                  >
+                    <div
+                      data-tree-key={pKey}
+                      tabIndex={focusedTreeKey === pKey ? 0 : -1}
+                      onKeyDown={(e) => pNode && handleTreeKeyDown(e, pNode)}
+                      onFocus={() => setFocusedTreeKey(pKey)}
+                      className={cn(
+                        "flex items-center gap-1 rounded-rect px-1.5 py-1 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                        pActive
+                          ? "bg-surface-2 font-semibold text-ink"
+                          : "text-ink hover:bg-surface-2",
+                      )}
+                    >
+                      {hasChildren ? (
+                        <button
+                          type="button"
+                          tabIndex={-1}
+                          aria-label={pOpen ? `Replier ${project.name}` : `Déplier ${project.name}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleExpanded(project.id);
+                          }}
+                          className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted hover:text-ink"
+                        >
+                          {pOpen ? <CaretDown size={12} weight="bold" /> : <CaretRight size={12} weight="bold" />}
+                        </button>
+                      ) : (
+                        <span className="w-5 shrink-0" aria-hidden />
+                      )}
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        onClick={() => navigate(`/spaces/${project.id}`)}
+                        aria-current={pActive ? "page" : undefined}
+                        className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+                      >
+                        <FolderSimple size={15} weight={pActive ? "fill" : "regular"} className="shrink-0 text-muted" aria-hidden />
+                        <span className="truncate">{project.name}</span>
+                      </button>
+                    </div>
+
+                    {hasChildren && pOpen && (
+                      <ul role="group" className="ml-3 flex flex-col gap-0.5 border-l border-line pl-1.5">
+                        {pVaults.map((vault) => {
+                          const vKey = `vault:${vault.id}`;
+                          const vOpen = expandedSet.has(vault.id);
+                          const vNotes = liveNotes.filter((n) => n.vaultId === vault.id);
+                          const vActive = pathname === `/vault/${vault.id}`;
+                          const vNode = flatNodes.find((n) => n.key === vKey);
+                          return (
+                            <li
+                              key={vault.id}
+                              role="treeitem"
+                              aria-expanded={vNotes.length > 0 ? vOpen : undefined}
+                              aria-selected={vActive}
+                              className="flex flex-col"
+                            >
+                              <div
+                                data-tree-key={vKey}
+                                tabIndex={focusedTreeKey === vKey ? 0 : -1}
+                                onKeyDown={(e) => vNode && handleTreeKeyDown(e, vNode)}
+                                onFocus={() => setFocusedTreeKey(vKey)}
+                                className={cn(
+                                  "flex items-center gap-1 rounded-rect px-1.5 py-1 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                                  vActive
+                                    ? "bg-surface-2 font-semibold text-ink"
+                                    : "text-ink hover:bg-surface-2",
+                                )}
+                              >
+                                {vNotes.length > 0 ? (
+                                  <button
+                                    type="button"
+                                    tabIndex={-1}
+                                    aria-label={vOpen ? `Replier ${vault.name}` : `Déplier ${vault.name}`}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      toggleExpanded(vault.id);
+                                    }}
+                                    className="flex h-4 w-4 shrink-0 items-center justify-center rounded text-muted hover:text-ink"
+                                  >
+                                    {vOpen ? <CaretDown size={11} weight="bold" /> : <CaretRight size={11} weight="bold" />}
+                                  </button>
+                                ) : (
+                                  <span className="w-4 shrink-0" aria-hidden />
+                                )}
+                                <button
+                                  type="button"
+                                  tabIndex={-1}
+                                  onClick={() => navigate(`/vault/${vault.id}`)}
+                                  aria-current={vActive ? "page" : undefined}
+                                  className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+                                >
+                                  <Stack size={14} className="shrink-0 text-muted" aria-hidden />
+                                  <span className="truncate">{vault.name}</span>
+                                </button>
+                              </div>
+
+                              {vNotes.length > 0 && vOpen && (
+                                <ul role="group" className="ml-3 flex flex-col gap-0.5 border-l border-line pl-1.5">
+                                  {vNotes.map((note) => {
+                                    const nKey = `note:${note.id}`;
+                                    const nActive = pathname === `/note/${note.id}`;
+                                    const nNode = flatNodes.find((n) => n.key === nKey);
+                                    return (
+                                      <li key={note.id} role="treeitem" aria-selected={nActive}>
+                                        <button
+                                          type="button"
+                                          data-tree-key={nKey}
+                                          tabIndex={focusedTreeKey === nKey ? 0 : -1}
+                                          onKeyDown={(e) => nNode && handleTreeKeyDown(e, nNode)}
+                                          onFocus={() => setFocusedTreeKey(nKey)}
+                                          onClick={() => navigate(`/note/${note.id}`)}
+                                          aria-current={nActive ? "page" : undefined}
+                                          className={cn(
+                                            "flex w-full items-center gap-1.5 rounded-rect px-1.5 py-1 text-left text-[12.5px] outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                                            nActive
+                                              ? "bg-surface-2 font-semibold text-ink"
+                                              : "text-ink hover:bg-surface-2",
+                                          )}
+                                        >
+                                          <NoteIconView icon={note.icon} method={note.method} size={14} />
+                                          <span className="truncate">{note.title || "Note sans titre"}</span>
+                                        </button>
+                                      </li>
+                                    );
+                                  })}
+                                </ul>
+                              )}
+                            </li>
+                          );
+                        })}
+
+                        {pNotes.map((note) => {
+                          const nKey = `note:${note.id}`;
+                          const nActive = pathname === `/note/${note.id}`;
+                          const nNode = flatNodes.find((n) => n.key === nKey);
+                          return (
+                            <li key={note.id} role="treeitem" aria-selected={nActive}>
+                              <button
+                                type="button"
+                                data-tree-key={nKey}
+                                tabIndex={focusedTreeKey === nKey ? 0 : -1}
+                                onKeyDown={(e) => nNode && handleTreeKeyDown(e, nNode)}
+                                onFocus={() => setFocusedTreeKey(nKey)}
+                                onClick={() => navigate(`/note/${note.id}`)}
+                                aria-current={nActive ? "page" : undefined}
+                                className={cn(
+                                  "flex w-full items-center gap-1.5 rounded-rect px-1.5 py-1 text-left text-[12.5px] outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                                  nActive
+                                    ? "bg-surface-2 font-semibold text-ink"
+                                    : "text-ink hover:bg-surface-2",
+                                )}
+                              >
+                                <NoteIconView icon={note.icon} method={note.method} size={14} />
+                                <span className="truncate">{note.title || "Note sans titre"}</span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
       </nav>
 
-      <div className={cn("border-t border-line", compact ? "px-1.5 py-2" : "p-3")}>
-        {compact ? (
-          <button
-            type="button"
-            onClick={() => navigate(due > 0 ? "/review" : "/stats")}
-            aria-label={
-              due > 0 ? `${due} cartes à revoir — commencer la révision` : "Voir les statistiques"
-            }
-            title={due > 0 ? `${due} à revoir` : "Statistiques"}
-            className="relative mx-auto flex h-11 w-11 items-center justify-center rounded-field bg-accent-soft text-accent-ink"
-          >
-            <ClockCounterClockwise size={19} weight="bold" aria-hidden />
-            {due > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[10.5px] font-bold text-on-accent">
-                {due}
-              </span>
-            )}
-          </button>
-        ) : (
-        <>
-        <div className="rounded-card bg-accent-soft p-3.5">
-          <p className="text-[15px] font-semibold leading-snug text-accent-ink">
-            {due > 0
-              ? `${due} carte${due > 1 ? "s" : ""} à revoir`
-              : "Tout est à jour"}
-          </p>
-          <p className="mt-1 text-[13px] leading-[18px] text-accent-ink">
-            {due > 0
-              ? `Environ ${estimateMinutes(due)} minutes aujourd’hui`
-              : "Vos prochaines cartes reviennent bientôt"}
-          </p>
-          <button
-            type="button"
-            onClick={() => navigate(due > 0 ? "/review" : "/stats")}
-            className="mt-3 h-9 w-full rounded-rect bg-accent text-[14px] font-semibold text-on-accent transition-opacity active:opacity-90"
-          >
-            {due > 0 ? "Commencer la révision" : "Voir les statistiques"}
-          </button>
-        </div>
+      {/* 4. Pied de barre : Corbeille, Thème, Réglages (+ raccourcis) */}
+      <div
+        className={cn(
+          "flex items-center border-t border-line",
+          compact ? "flex-col gap-1 px-1.5 py-2" : "justify-between gap-1 px-2.5 py-2",
+        )}
+      >
         <button
           type="button"
-          onClick={onShowShortcuts}
-          className="mt-2.5 flex w-full items-center justify-between gap-2 rounded-rect px-2 py-1.5 text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+          onClick={() => navigate("/settings/trash")}
+          aria-label="Corbeille"
+          title="Corbeille"
+          aria-current={pathname === "/settings/trash" ? "page" : undefined}
+          className={cn(
+            "icon-btn h-9 w-9",
+            pathname === "/settings/trash" && "bg-accent-soft text-accent-ink",
+          )}
         >
-          <span className="flex items-center gap-1.5">
-            <Keyboard size={15} weight="bold" aria-hidden />
-            Raccourcis
-          </span>
-          <kbd className="kbd">?</kbd>
+          <Trash size={17} weight="regular" aria-hidden />
         </button>
-        <p className="mt-2.5 px-1 text-[12px] leading-[17px] text-muted">
-          Tout reste sur cet appareil. Aucun compte.
-        </p>
-        </>
+
+        <button
+          type="button"
+          onClick={() => toggleTheme()}
+          aria-label={isDark ? "Passer au thème clair" : "Passer au thème sombre OLED"}
+          aria-pressed={isDark}
+          title={isDark ? "Thème clair" : "Sombre OLED"}
+          className="icon-btn h-9 w-9"
+        >
+          {isDark ? (
+            <Sun size={17} weight="bold" aria-hidden />
+          ) : (
+            <Moon size={17} weight="bold" aria-hidden />
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate("/settings")}
+          aria-label="Réglages"
+          title="Réglages"
+          aria-current={pathname.startsWith("/settings") && pathname !== "/settings/trash" ? "page" : undefined}
+          className={cn(
+            "icon-btn h-9 w-9",
+            pathname.startsWith("/settings") &&
+              pathname !== "/settings/trash" &&
+              "bg-accent-soft text-accent-ink",
+          )}
+        >
+          <Gear size={17} weight="regular" aria-hidden />
+        </button>
+
+        {!compact && onShowShortcuts && (
+          <button
+            type="button"
+            onClick={onShowShortcuts}
+            aria-label="Raccourcis clavier"
+            title="Raccourcis (?)"
+            className="icon-btn h-9 w-9"
+          >
+            <Keyboard size={17} weight="regular" aria-hidden />
+          </button>
         )}
       </div>
 
+      {!compact && (
+        <div
+          role="separator"
+          tabIndex={0}
+          aria-orientation="vertical"
+          aria-label="Redimensionner la barre latérale"
+          aria-valuemin={200}
+          aria-valuemax={360}
+          aria-valuenow={railWidth}
+          data-dragging={resizing ? "true" : "false"}
+          onPointerDown={startResize}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowRight") {
+              event.preventDefault();
+              applyRailWidth(railWidth + 12);
+            } else if (event.key === "ArrowLeft") {
+              event.preventDefault();
+              applyRailWidth(railWidth - 12);
+            } else if (event.key === "Home") {
+              event.preventDefault();
+              applyRailWidth(200);
+            } else if (event.key === "End") {
+              event.preventDefault();
+              applyRailWidth(360);
+            }
+          }}
+          className="notion-rail-grip"
+        />
+      )}
     </aside>
   );
 }
@@ -494,24 +1029,19 @@ function RailItem({
   badge?: number;
   active: boolean;
   compact?: boolean;
-  /** la page en cours de déplacement */
   selected?: boolean;
-  /** affiche un contour pendant un déplacement */
   outlined?: boolean;
   onClick: () => void;
-  /** poignée de déplacement, toujours en dernier dans l’entrée */
   handle?: ReactNode;
 }) {
   return (
-    /* Deux boutons frères, jamais imbriqués : le lien et la poignée. Un bouton
-       dans un bouton est invalide et rend le clavier imprévisible. */
     <div
       data-active={active}
       className={cn(
         "group/row flex items-center rounded-rect transition-colors",
         compact ? "relative" : "gap-0.5 pr-1",
         active || selected
-          ? "bg-accent-soft font-semibold text-accent-ink"
+          ? "bg-surface-2 font-semibold text-ink"
           : "text-ink hover:bg-surface-2",
         outlined && "border border-dashed border-line-strong",
       )}
@@ -524,27 +1054,26 @@ function RailItem({
         aria-label={compact ? label : undefined}
         title={compact ? label : undefined}
         className={cn(
-          "flex min-w-0 flex-1 items-center rounded-rect text-[15px] transition-colors",
-          compact ? "h-11 justify-center px-0" : "gap-3 px-3 py-2.5",
+          "flex min-w-0 flex-1 items-center rounded-rect text-[13.5px] transition-colors",
+          compact ? "h-9 justify-center px-0" : "gap-2.5 px-2.5 py-1.5",
         )}
       >
         <Icon
-          size={20}
+          size={17}
           weight={active ? "fill" : "regular"}
           aria-hidden="true"
-          className={active ? "text-accent" : "text-muted"}
+          className={active ? "text-ink" : "text-muted"}
         />
         {compact ? (
           <span className="sr-only">{label}</span>
         ) : (
           <span className="flex-1 truncate text-left">{label}</span>
         )}
-        {badge !== undefined &&
-          !compact && (
-            <span className="rounded-full bg-accent px-1.5 py-0.5 text-[11px] font-bold leading-none text-on-accent">
-              {badge}
-            </span>
-          )}
+        {badge !== undefined && !compact && (
+          <span className="rounded-full bg-accent px-1.5 py-0.5 text-[11px] font-bold leading-none text-on-accent">
+            {badge}
+          </span>
+        )}
       </button>
 
       {badge !== undefined && compact && (
