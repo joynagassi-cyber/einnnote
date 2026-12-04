@@ -1,18 +1,20 @@
 import { useMemo, useState, type RefObject } from "react";
 import {
-  ArrowsVertical,
-  CalendarBlank,
-  CaretDown,
-  CaretRight,
-  CheckCircle,
+  Calendar,
+  ChevronDown,
+  ChevronRight,
+  CircleCheck,
   CircleDashed,
+  CircleDot,
   Clock,
-  ImageSquare,
-  PencilSimple,
-  Smiley,
-  Sparkle,
-  Trash,
-} from "@phosphor-icons/react";
+  Folder,
+  Image,
+  MoveVertical,
+  Pencil,
+  Smile,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import { NoteCoverPicker, coverBackgroundStyle } from "@/components/note/NoteCoverPicker";
 import { NoteIconPicker } from "@/components/note/NoteIconPicker";
 import { NoteIconView } from "@/components/note/NoteIconView";
@@ -26,10 +28,110 @@ const STATUS_META: Record<
   { label: string; icon: typeof CircleDashed }
 > = {
   draft: { label: "Brouillon", icon: CircleDashed },
-  captured: { label: "Capturée", icon: PencilSimple },
-  questioned: { label: "Questionnée", icon: Sparkle },
-  done: { label: "Maîtrisée", icon: CheckCircle },
+  captured: { label: "Capturée", icon: Pencil },
+  questioned: { label: "Questionnée", icon: Sparkles },
+  done: { label: "Maîtrisée", icon: CircleCheck },
 };
+
+export function NoteCoverBanner({
+  cover,
+  reading,
+  onCoverChange,
+}: {
+  cover?: NoteCover;
+  reading: boolean;
+  onCoverChange: (cover: NoteCover | undefined) => void;
+}) {
+  const [coverOpen, setCoverOpen] = useState(false);
+  const [repositionOpen, setRepositionOpen] = useState(false);
+  const coverStyle = useMemo(
+    () => (cover ? coverBackgroundStyle(cover) : null),
+    [cover],
+  );
+  const coverY = cover?.y ?? 50;
+
+  if (!cover || !coverStyle) return null;
+
+  return (
+    <div className="notion-cover w-full">
+      {coverStyle.src ? (
+        <img
+          src={coverStyle.src}
+          alt=""
+          aria-hidden="true"
+          className="h-full w-full object-cover"
+          style={{ objectPosition: `center ${coverY}%` }}
+        />
+      ) : (
+        <div
+          className="h-full w-full"
+          style={{ background: coverStyle.background }}
+          aria-hidden="true"
+        />
+      )}
+
+      {!reading && (
+        <div className="notion-cover-actions">
+          {coverStyle.src && (
+            <button
+              type="button"
+              onClick={() => setRepositionOpen((v) => !v)}
+              aria-expanded={repositionOpen}
+              className="notion-btn h-7 min-h-0 bg-bg/95 px-2.5 text-[12px]"
+            >
+              <MoveVertical size={13} aria-hidden />
+              Recadrer
+            </button>
+          )}
+          <NoteCoverPicker
+            cover={cover}
+            open={coverOpen}
+            onOpenChange={setCoverOpen}
+            onChange={onCoverChange}
+            trigger={
+              <button
+                type="button"
+                onClick={() => setCoverOpen(true)}
+                className="notion-btn h-7 min-h-0 bg-bg/95 px-2.5 text-[12px]"
+              >
+                <Image size={13} aria-hidden />
+                Changer la couverture
+              </button>
+            }
+          />
+          <button
+            type="button"
+            onClick={() => onCoverChange(undefined)}
+            aria-label="Retirer la couverture"
+            className="notion-btn h-7 min-h-0 bg-bg/95 px-2 text-[12px] text-muted hover:text-danger"
+          >
+            <Trash2 size={13} aria-hidden />
+            <span className="sr-only md:not-sr-only">Retirer</span>
+          </button>
+        </div>
+      )}
+
+      {repositionOpen && coverStyle.src && !reading && (
+        <div className="absolute left-4 top-3 flex items-center gap-2 rounded-rect border border-line bg-bg/95 px-2.5 py-1.5">
+          <label htmlFor="cover-y-range" className="text-[11.5px] font-medium text-ink">
+            Position verticale
+          </label>
+          <input
+            id="cover-y-range"
+            type="range"
+            min={0}
+            max={100}
+            value={coverY}
+            onChange={(e) =>
+              onCoverChange({ ...cover, y: Number(e.target.value) })
+            }
+            className="w-24 accent-accent"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function NoteHeader({
   note,
@@ -65,104 +167,42 @@ export function NoteHeader({
   const [iconOpen, setIconOpen] = useState(false);
   const [coverOpen, setCoverOpen] = useState(false);
   const [propsOpen, setPropsOpen] = useState(false);
-  const [repositionOpen, setRepositionOpen] = useState(false);
 
   const tags = useMemo(() => tagsInBlocks(note.blocks), [note.blocks]);
-  const coverStyle = useMemo(
-    () => (note.cover ? coverBackgroundStyle(note.cover) : null),
-    [note.cover],
-  );
-  const coverY = note.cover?.y ?? 50;
   const StatusMeta = STATUS_META[note.status];
   const StatusIcon = StatusMeta.icon;
   const MethodIcon = METHODS[note.method].icon;
+  const currentProject = projects.find((p) => p.id === note.projectId) ?? projects[0];
 
   return (
-    <header className="note-head-wrap">
-      {/* Couverture de page (200 px bureau / 140 px mobile) */}
-      {note.cover && coverStyle && (
-        <div className="group/cover relative mb-4 h-[140px] w-full overflow-hidden rounded-card border border-line md:h-[200px]">
-          {coverStyle.src ? (
-            <img
-              src={coverStyle.src}
-              alt=""
-              aria-hidden="true"
-              className="h-full w-full object-cover"
-              style={{ objectPosition: `center ${coverY}%` }}
-            />
-          ) : (
-            <div
-              className="h-full w-full"
-              style={{ background: coverStyle.background }}
-              aria-hidden="true"
-            />
-          )}
-
-          {!reading && (
-            <div className="absolute bottom-2.5 right-2.5 flex items-center gap-1.5 opacity-95 transition-opacity md:opacity-0 md:group-hover/cover:opacity-100 md:group-focus-within/cover:opacity-100">
-              {coverStyle.src && (
-                <button
-                  type="button"
-                  onClick={() => setRepositionOpen((v) => !v)}
-                  aria-expanded={repositionOpen}
-                  className="flex h-8 items-center gap-1 rounded-rect border border-line bg-surface/95 px-2.5 text-[12px] font-medium text-ink hover:bg-surface-2"
-                >
-                  <ArrowsVertical size={13} aria-hidden />
-                  Recadrer
-                </button>
-              )}
-              <NoteCoverPicker
-                cover={note.cover}
-                open={coverOpen}
-                onOpenChange={setCoverOpen}
-                onChange={onCoverChange}
-                trigger={
-                  <button
-                    type="button"
-                    onClick={() => setCoverOpen(true)}
-                    className="flex h-8 items-center gap-1 rounded-rect border border-line bg-surface/95 px-2.5 text-[12px] font-medium text-ink hover:bg-surface-2"
-                  >
-                    <ImageSquare size={13} aria-hidden />
-                    Changer la couverture
-                  </button>
-                }
-              />
+    <header className="note-head group">
+      {/* Icône 56 px (v10 .pic, chevauche la couverture de -34 px si présente) */}
+      {note.icon && (
+        <div className={cn("mb-2", note.cover && "notion-pic--overlap")}>
+          <NoteIconPicker
+            icon={note.icon}
+            open={iconOpen}
+            onOpenChange={setIconOpen}
+            onChange={onIconChange}
+            trigger={
               <button
                 type="button"
-                onClick={() => onCoverChange(undefined)}
-                aria-label="Retirer la couverture"
-                className="flex h-8 items-center gap-1 rounded-rect border border-line bg-surface/95 px-2 text-[12px] text-muted hover:text-danger"
+                disabled={reading}
+                onClick={() => !reading && setIconOpen(true)}
+                aria-label="Changer l’icône de la note"
+                title="Changer l’icône"
+                className="notion-pic bg-bg disabled:pointer-events-none"
               >
-                <Trash size={13} aria-hidden />
-                <span className="sr-only md:not-sr-only">Retirer</span>
+                <NoteIconView icon={note.icon} size={36} />
               </button>
-            </div>
-          )}
-
-          {repositionOpen && coverStyle.src && !reading && (
-            <div className="absolute left-3 top-3 flex items-center gap-2 rounded-rect border border-line bg-surface/95 px-2.5 py-1.5">
-              <label htmlFor="cover-y-range" className="text-[11.5px] font-medium text-ink">
-                Position verticale
-              </label>
-              <input
-                id="cover-y-range"
-                type="range"
-                min={0}
-                max={100}
-                value={coverY}
-                onChange={(e) =>
-                  onCoverChange({ ...note.cover!, y: Number(e.target.value) })
-                }
-                className="w-24 accent-accent"
-              />
-            </div>
-          )}
+            }
+          />
         </div>
       )}
 
-      {/* Ligne d’actions discrète (visible au survol, au focus ou sur tactile) */}
+      {/* Actions au survol (v10 .acts) */}
       {!reading && (!note.icon || !note.cover) && (
-        <div className="group/actions mb-2 flex flex-wrap items-center gap-2 opacity-85 transition-opacity focus-within:opacity-100 md:opacity-60 md:hover:opacity-100">
+        <div className="mb-1.5 -ml-2 flex flex-wrap gap-1 opacity-80 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
           {!note.icon && (
             <NoteIconPicker
               icon={note.icon}
@@ -173,9 +213,9 @@ export function NoteHeader({
                 <button
                   type="button"
                   onClick={() => setIconOpen(true)}
-                  className="flex h-7 items-center gap-1 rounded-rect px-2 text-[12.5px] text-muted hover:bg-surface-2 hover:text-ink"
+                  className="flex h-[26px] items-center gap-1.5 rounded-rect px-2 text-[12px] text-muted hover:bg-surface-2 hover:text-ink"
                 >
-                  <Smiley size={14} aria-hidden />
+                  <Smile size={13} aria-hidden />
                   Ajouter une icône
                 </button>
               }
@@ -191,9 +231,9 @@ export function NoteHeader({
                 <button
                   type="button"
                   onClick={() => setCoverOpen(true)}
-                  className="flex h-7 items-center gap-1 rounded-rect px-2 text-[12.5px] text-muted hover:bg-surface-2 hover:text-ink"
+                  className="flex h-[26px] items-center gap-1.5 rounded-rect px-2 text-[12px] text-muted hover:bg-surface-2 hover:text-ink"
                 >
-                  <ImageSquare size={14} aria-hidden />
+                  <Image size={13} aria-hidden />
                   Ajouter une couverture
                 </button>
               }
@@ -202,77 +242,80 @@ export function NoteHeader({
         </div>
       )}
 
-      {/* Icône 40 px + Titre de la note */}
-      <div className="flex items-start gap-3">
-        {note.icon && (
-          <NoteIconPicker
-            icon={note.icon}
-            open={iconOpen}
-            onOpenChange={setIconOpen}
-            onChange={onIconChange}
-            trigger={
-              <button
-                type="button"
-                disabled={reading}
-                onClick={() => !reading && setIconOpen(true)}
-                aria-label="Changer l’icône de la note"
-                title="Changer l’icône"
-                className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface transition-colors hover:bg-surface-2 disabled:pointer-events-none"
-              >
-                <NoteIconView icon={note.icon} size={28} />
-              </button>
-            }
-          />
-        )}
+      {/* Titre <h1> (36 px, v10 .h1) */}
+      <input
+        ref={titleRef}
+        value={note.title}
+        onChange={(event) => onTitleChange(event.target.value)}
+        readOnly={reading}
+        placeholder="Titre de la note"
+        aria-label="Titre de la note"
+        className="mb-1.5 w-full bg-transparent font-note text-[30px] font-bold leading-[1.18] tracking-[-0.02em] text-ink outline-none placeholder:text-muted md:text-[36px]"
+      />
 
-        <input
-          ref={titleRef}
-          value={note.title}
-          onChange={(event) => onTitleChange(event.target.value)}
-          readOnly={reading}
-          placeholder="Titre de la note"
-          aria-label="Titre de la note"
-          className="min-w-0 flex-1 bg-transparent font-serif text-[28px] font-semibold leading-[1.2] text-ink outline-none placeholder:text-muted md:text-[38px]"
-        />
-      </div>
+      {/* Propriétés principales (maquette v10 : Espace, Méthode, Révision + détails dépliables) */}
+      <dl className="notion-props">
+        <dt>
+          <Folder size={13} aria-hidden />
+          <span>Espace</span>
+        </dt>
+        <dd className="flex items-center gap-2">
+          {currentProject ? (
+            <span className="text-[13.5px] font-medium text-ink">{currentProject.name}</span>
+          ) : (
+            <span className="text-muted">Sans espace</span>
+          )}
+        </dd>
 
-      {/* Ligne de repères + Propriétés repliables */}
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
-          {extraMeta}
-          <span className="inline-flex items-center gap-1.5">
-            <MethodIcon size={15} aria-hidden />
+        <dt>
+          <CircleDot size={13} aria-hidden />
+          <span>Méthode</span>
+        </dt>
+        <dd className="flex flex-wrap items-center gap-2">
+          <span className="notion-tag" data-tone="accent">
+            <MethodIcon size={12} aria-hidden />
             {METHODS[note.method].label}
           </span>
-          <span aria-hidden="true">·</span>
-          <span className="inline-flex items-center gap-1">
-            <StatusIcon size={14} aria-hidden />
+          <span className="notion-tag" data-tone="muted">
+            <StatusIcon size={12} aria-hidden />
             {StatusMeta.label}
           </span>
+        </dd>
+
+        <dt>
+          <Calendar size={13} aria-hidden />
+          <span>Révision</span>
+        </dt>
+        <dd className="flex flex-wrap items-center gap-2">
+          {extraMeta}
+          <span className="text-[13px] text-muted">
+            {nextReviewAt
+              ? `Prochaine : ${new Date(nextReviewAt).toLocaleDateString("fr-FR")}`
+              : questionCount > 0
+                ? `${questionCount} ${questionCount > 1 ? "questions" : "question"}`
+                : "Aucune question"}
+          </span>
           {!reading && (
-            <>
-              <span aria-hidden="true">·</span>
-              <button
-                type="button"
-                onClick={() => setPropsOpen((v) => !v)}
-                aria-expanded={propsOpen}
-                className="inline-flex items-center gap-1 rounded-rect px-1.5 py-0.5 text-[12.5px] font-medium text-muted hover:bg-surface-2 hover:text-ink"
-              >
-                {propsOpen ? <CaretDown size={12} aria-hidden /> : <CaretRight size={12} aria-hidden />}
-                Propriétés
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={() => setPropsOpen((v) => !v)}
+              aria-expanded={propsOpen}
+              className="ml-auto inline-flex items-center gap-1 rounded-rect px-1.5 py-0.5 text-[12px] font-medium text-muted hover:bg-surface-2 hover:text-ink"
+            >
+              {propsOpen ? <ChevronDown size={12} aria-hidden /> : <ChevronRight size={12} aria-hidden />}
+              Propriétés
+            </button>
           )}
-        </div>
-      </div>
+        </dd>
+      </dl>
 
       {propsOpen && !reading && (
         <section
           aria-label="Propriétés de la note"
-          className="mt-3 border-y border-line py-3"
+          className="mb-3 border-b border-line pb-3"
         >
-          <dl className="notion-props">
-            <dt className="text-muted">Projet</dt>
+          <dl className="notion-props my-0 border-b-0 py-0">
+            <dt>Projet</dt>
             <dd>
               <select
                 aria-label="Projet de la note"
@@ -290,7 +333,7 @@ export function NoteHeader({
 
             {vaults.length > 0 && (
               <>
-                <dt className="text-muted">Vault</dt>
+                <dt>Vault</dt>
                 <dd>
                   <select
                     aria-label="Vault de la note"
@@ -309,7 +352,7 @@ export function NoteHeader({
               </>
             )}
 
-            <dt className="text-muted">Statut</dt>
+            <dt>Statut</dt>
             <dd>
               <select
                 aria-label="Statut de la note"
@@ -325,21 +368,21 @@ export function NoteHeader({
               </select>
             </dd>
 
-            <dt className="text-muted">Questions</dt>
+            <dt>Questions</dt>
             <dd className="tabular-nums font-medium text-ink">{questionCount}</dd>
 
-            <dt className="flex items-center gap-1 text-muted">
-              <CalendarBlank size={13} aria-hidden />
-              Créée / Modifiée
+            <dt>
+              <Calendar size={13} aria-hidden />
+              <span>Créée / Modifiée</span>
             </dt>
             <dd className="text-ink">
               {new Date(note.createdAt).toLocaleDateString("fr-FR")} ·{" "}
               {new Date(note.updatedAt).toLocaleDateString("fr-FR")}
             </dd>
 
-            <dt className="flex items-center gap-1 text-muted">
+            <dt>
               <Clock size={13} aria-hidden />
-              Prochaine révision
+              <span>Prochaine révision</span>
             </dt>
             <dd className="text-ink">
               {nextReviewAt
@@ -347,7 +390,7 @@ export function NoteHeader({
                 : "Aucune carte due"}
             </dd>
 
-            <dt className="text-muted">Étiquettes</dt>
+            <dt>Étiquettes</dt>
             <dd className="flex flex-wrap items-center gap-1.5">
               {tags.length > 0 ? (
                 tags.map((tag) => (

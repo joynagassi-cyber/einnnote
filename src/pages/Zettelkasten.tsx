@@ -1,6 +1,12 @@
 import { useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Cards, CaretRight, Graph, PencilSimple, Plus } from "@phosphor-icons/react";
+import {
+  Layers,
+  ChevronRight,
+  Waypoints,
+  Pencil,
+  Plus,
+} from "lucide-react";
 import { AppBar, EmptyState, Screen } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { Hint } from "@/components/Hint";
@@ -94,7 +100,7 @@ export default function Zettelkasten() {
       <Screen className="px-5">
         <AppBar back title="" />
         <EmptyState
-          icon={Graph}
+          icon={Waypoints}
           title="Aucune fiche dans ce vault"
           description="Aucune fiche dans ce vault pour l’instant."
           action={
@@ -103,7 +109,7 @@ export default function Zettelkasten() {
               className="btn-primary"
               onClick={() => navigate(`/vault/${id}/new`)}
             >
-              <Plus size={18} weight="bold" /> Créer la première fiche
+              <Plus size={18} /> Créer la première fiche
             </button>
           }
         />
@@ -169,7 +175,7 @@ export default function Zettelkasten() {
         {groups.map((group) => (
           <section key={group.key} className="mt-4">
             {group.label && (
-              <h2 className="mb-2 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wide text-muted">
+              <h2 className="mb-2 flex items-center gap-2 text-[12px] font-semibold text-muted">
                 {group.label}
                 <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[11px] font-bold tabular-nums">
                   {group.items.length}
@@ -258,7 +264,7 @@ export default function Zettelkasten() {
                 className="icon-btn h-10 w-10 border border-line"
                 onClick={() => navigate(`/vault/${id}/graph`)}
               >
-                <Graph size={17} weight="duotone" aria-hidden />
+                <Waypoints size={17} aria-hidden />
               </button>
             </div>
           }
@@ -326,7 +332,7 @@ export default function Zettelkasten() {
                 className="notion-btn"
                 onClick={() => navigate(`/vault/${id}/graph`)}
               >
-                <Graph size={14} aria-hidden /> Graphe
+                <Waypoints size={14} aria-hidden /> Graphe
               </button>
             </div>
           }
@@ -365,14 +371,14 @@ export default function Zettelkasten() {
                 className="notion-btn"
                 onClick={() => navigate(`/vault/${id}/graph`)}
               >
-                <Graph size={14} aria-hidden /> Graphe
+                <Waypoints size={14} aria-hidden /> Graphe
               </button>
               <button
                 type="button"
                 className="notion-btn-primary"
                 onClick={() => navigate(`/review/session?scope=vault&id=${id}&mode=all`)}
               >
-                <Cards size={14} aria-hidden /> Réviser
+                <Layers size={14} aria-hidden /> Réviser
               </button>
             </div>
           }
@@ -500,7 +506,7 @@ export default function Zettelkasten() {
               className="icon-btn h-10 w-10 border border-line"
               onClick={() => navigate(`/review/session?scope=vault&id=${id}&mode=all`)}
             >
-              <Cards size={17} weight="duotone" aria-hidden />
+              <Layers size={17} aria-hidden />
             </button>
           </div>
         }
@@ -609,7 +615,7 @@ export default function Zettelkasten() {
                   onClick={() => navigate(`/vault/${id}/new?edit=${card.id}`)}
                   className="pill h-9 shrink-0 gap-1.5 px-3 text-[13px]"
                 >
-                  <PencilSimple size={15} aria-hidden />
+                  <Pencil size={15} aria-hidden />
                   Modifier
                 </button>
               </>
@@ -625,7 +631,7 @@ export default function Zettelkasten() {
           onClick={() => go(-1)}
           className="icon-btn h-9 w-9 text-muted"
         >
-          <CaretRight size={16} weight="bold" className="rotate-180" />
+          <ChevronRight size={16} className="rotate-180" />
         </button>
         <div className="flex items-center gap-1.5" aria-hidden="true">
           {cards.slice(0, Math.min(cards.length, 7)).map((c, i) => (
@@ -644,7 +650,7 @@ export default function Zettelkasten() {
           onClick={() => go(1)}
           className="icon-btn h-9 w-9 text-muted"
         >
-          <CaretRight size={16} weight="bold" />
+          <ChevronRight size={16} />
         </button>
       </div>
       <p className="mt-2 text-center text-[12.5px] text-muted">

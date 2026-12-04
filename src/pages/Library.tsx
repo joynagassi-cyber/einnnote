@@ -2,18 +2,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
-  Books,
-  CaretRight,
+  Library as LibraryIcon,
+  ChevronRight,
   Eye,
-  Faders,
-  ListBullets,
-  MagnifyingGlass,
-  NotePencil,
+  SlidersHorizontal,
+  List,
+  Search,
+  SquarePen,
   Plus,
-  SquaresFour,
-  Table,
+  LayoutGrid,
+  Table2,
   X,
-} from "@phosphor-icons/react";
+} from "lucide-react";
 import { EmptyState, Screen, Sheet } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { NoteIconView } from "@/components/note/NoteIconView";
@@ -249,7 +249,7 @@ export default function Library() {
           { label: "Einnote", to: "/" },
           {
             label: "Bibliothèque",
-            icon: <Books size={14} weight="duotone" className="text-muted" aria-hidden />,
+            icon: <LibraryIcon size={14} className="text-muted" aria-hidden />,
           },
         ]}
         right={
@@ -258,7 +258,7 @@ export default function Library() {
             onClick={() => navigate("/new")}
             className="notion-btn-primary"
           >
-            <Plus size={14} weight="bold" aria-hidden />
+            <Plus size={14} aria-hidden />
             Nouvelle
           </button>
         }
@@ -267,8 +267,8 @@ export default function Library() {
       <div className="mx-auto flex w-full max-w-[1160px] flex-1 items-start gap-8 px-4 py-6 sm:px-8 lg:py-9">
         <div className="min-w-0 flex-1">
           <header className="mb-5">
-            <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-card bg-surface-2 text-accent">
-              <Books size={28} weight="duotone" aria-hidden />
+            <div className="notion-pic mb-1 text-accent">
+              <LibraryIcon size={36} strokeWidth={1.75} aria-hidden />
             </div>
             <h1 className="notion-h1">Bibliothèque</h1>
             <p className="mt-1 text-[13.5px] text-muted" data-testid="library-count">
@@ -367,7 +367,7 @@ export default function Library() {
           {/* Barre de recherche Notion + onglets de vue */}
           <div className="mb-3 flex flex-col gap-2.5">
             <div className="relative">
-              <MagnifyingGlass
+              <Search
                 size={16}
                 aria-hidden="true"
                 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
@@ -390,7 +390,7 @@ export default function Library() {
                   onClick={() => setFilters((current) => ({ ...current, query: "" }))}
                   className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-rect text-muted hover:bg-surface-2 hover:text-ink"
                 >
-                  <X size={14} weight="bold" />
+                  <X size={14} />
                 </button>
               )}
             </div>
@@ -404,7 +404,7 @@ export default function Library() {
                   onClick={() => setDisplay({ view: "grid" })}
                   className="notion-view-tab"
                 >
-                  <SquaresFour size={15} weight={display.view === "grid" ? "fill" : "regular"} aria-hidden />
+                  <LayoutGrid size={15} aria-hidden />
                   Galerie
                 </button>
                 <button
@@ -414,7 +414,7 @@ export default function Library() {
                   onClick={() => setDisplay({ view: "table" })}
                   className="notion-view-tab"
                 >
-                  <Table size={15} weight={display.view === "table" ? "fill" : "regular"} aria-hidden />
+                  <Table2 size={15} aria-hidden />
                   Tableau
                 </button>
                 <button
@@ -424,7 +424,7 @@ export default function Library() {
                   onClick={() => setDisplay({ view: "list" })}
                   className="notion-view-tab"
                 >
-                  <ListBullets size={15} weight={display.view === "list" ? "fill" : "regular"} aria-hidden />
+                  <List size={15} aria-hidden />
                   Liste
                 </button>
               </div>
@@ -441,7 +441,7 @@ export default function Library() {
                       activeCount > 0 && "border-accent bg-accent-soft text-accent-ink",
                     )}
                   >
-                    <Faders size={14} weight="bold" aria-hidden="true" />
+                    <SlidersHorizontal size={14} aria-hidden="true" />
                     Filtres
                     {activeCount > 0 && (
                       <span className="ml-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10.5px] font-bold leading-none text-on-accent">
@@ -497,7 +497,7 @@ export default function Library() {
                   className="notion-tag border border-accent/40 bg-accent-soft text-accent-ink hover:opacity-85"
                 >
                   {chip.label}
-                  <X size={11} weight="bold" aria-hidden="true" />
+                  <X size={11} aria-hidden="true" />
                 </button>
               ))}
               <button
@@ -519,7 +519,7 @@ export default function Library() {
             return (
               <section key={section.key} className="mt-4" aria-label={section.label || undefined}>
                 {section.label && (
-                  <h2 className="mb-2 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wide text-muted">
+                  <h2 className="mb-2 flex items-center gap-2 text-[12px] font-semibold text-muted">
                     {section.label}
                     <span className="notion-tag text-[11px] tabular-nums" data-tone="muted">
                       {section.items.length}
@@ -639,7 +639,7 @@ export default function Library() {
                                 >
                                   {detail(note)}
                                 </span>
-                                <CaretRight
+                                <ChevronRight
                                   size={13}
                                   className="shrink-0 text-muted"
                                   aria-hidden
@@ -701,7 +701,7 @@ export default function Library() {
                               aria-label={`Aperçu de « ${note.title} »`}
                               className="notion-btn absolute bottom-2.5 right-2.5 z-10 min-h-[28px] px-2 py-0.5 text-[11.5px] transition-opacity focus-visible:opacity-100 md:opacity-0 md:group-hover/peek:opacity-100"
                             >
-                              <Eye size={13} weight="duotone" aria-hidden />
+                              <Eye size={13} aria-hidden />
                               Aperçu
                             </button>
                           )}
@@ -716,7 +716,7 @@ export default function Library() {
 
           {filtered.length === 0 && (
             <EmptyState
-              icon={NotePencil}
+              icon={SquarePen}
               title={constrained ? "Aucune note ne correspond" : "Aucune note ici"}
               description={
                 constrained
@@ -745,7 +745,7 @@ export default function Library() {
             aria-label="Filtres"
           >
             <div className="flex items-baseline justify-between gap-2">
-              <h2 className="text-[13px] font-semibold uppercase tracking-wide text-muted">
+              <h2 className="text-[13px] font-semibold text-muted">
                 Filtres
               </h2>
               {activeCount > 0 && (

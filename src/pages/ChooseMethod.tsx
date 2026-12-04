@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, FilePlus, NotePencil, Sparkle } from "@phosphor-icons/react";
+import {
+  ArrowRight,
+  FilePlus,
+  SquarePen,
+  Sparkles,
+} from "lucide-react";
 import { Screen, Sheet } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import {
@@ -146,7 +151,7 @@ export default function ChooseMethod() {
       <div className="notion-pg">
         <header className="mb-6">
           <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-card bg-surface-2 text-accent">
-            <NotePencil size={26} weight="duotone" aria-hidden />
+            <SquarePen size={26} aria-hidden />
           </div>
           {vault ? (
             <>
@@ -192,7 +197,7 @@ export default function ChooseMethod() {
                   )}
                   aria-hidden="true"
                 >
-                  <Icon size={20} weight="duotone" />
+                  <Icon size={20} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2">
@@ -224,7 +229,7 @@ export default function ChooseMethod() {
                     {meta.tagline}
                   </span>
                   <span className="mt-1 inline-flex items-center gap-1 text-[12px] font-medium text-accent">
-                    <Sparkle size={12} weight="fill" aria-hidden />
+                    <Sparkles size={12} aria-hidden />
                     {id === "mindmap"
                       ? `${MINDMAP_TEMPLATES.length} modèles de carte`
                       : id === "zettelkasten"

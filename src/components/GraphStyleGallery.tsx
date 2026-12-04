@@ -1,5 +1,7 @@
 import { useMemo } from "react";
-import { Check } from "@phosphor-icons/react";
+import {
+  Check,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   graphStylePreview,
@@ -109,13 +111,13 @@ export function GraphStyleGallery({
                     {style.label}
                   </span>
                   {active && (
-                    <Check size={14} weight="bold" className="shrink-0 text-accent" />
+                    <Check size={14} className="shrink-0 text-accent" />
                   )}
                 </span>
                 <span className="line-clamp-2 text-[11.5px] leading-[15px] text-muted">
                   {style.hint}
                 </span>
-                <span className="mt-1 truncate text-[10.5px] uppercase tracking-wide text-muted/80">
+                <span className="mt-1 truncate text-[10.5px] text-muted/80">
                   {LAYOUT_LABELS[style.layout === "tree-both" ? "tree-lr" : style.layout]}
                 </span>
               </span>

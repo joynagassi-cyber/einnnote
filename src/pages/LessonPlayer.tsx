@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { CaretLeft, CheckCircle, X } from "@phosphor-icons/react";
+import {
+  ChevronLeft,
+  CircleCheck,
+  X,
+} from "lucide-react";
 import { Screen } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { Illustration } from "@/components/Illustration";
@@ -78,7 +82,7 @@ export default function LessonPlayer() {
               onClick={() => navigate("/learn")}
               className="notion-btn min-h-[28px] px-2 text-muted"
             >
-              <X size={14} weight="bold" aria-hidden />
+              <X size={14} aria-hidden />
             </button>
           </div>
         }
@@ -156,7 +160,7 @@ export default function LessonPlayer() {
 
           {current.mistakes && current.mistakes.length > 0 && (
             <div className="mt-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+              <p className="text-[11px] font-semibold text-muted">
                 Erreur fréquente
               </p>
               <ul className="mt-1.5 flex flex-col gap-1">
@@ -171,7 +175,7 @@ export default function LessonPlayer() {
 
           {current.check && (
             <p className="notion-callout mt-4" data-tone="accent">
-              <CheckCircle size={17} weight="fill" className="mt-[2px] shrink-0 text-accent" aria-hidden />
+              <CircleCheck size={17} className="mt-[2px] shrink-0 text-accent" aria-hidden />
               <span>
                 <strong className="font-semibold text-ink">C’est acquis si&nbsp;:</strong>{" "}
                 {current.check}
@@ -205,7 +209,7 @@ export default function LessonPlayer() {
               aria-label="Carte précédente"
               className="notion-btn disabled:opacity-30"
             >
-              <CaretLeft size={16} weight="bold" aria-hidden />
+              <ChevronLeft size={16} aria-hidden />
               Précédent
             </button>
             <button

@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, ChartLineUp } from "@phosphor-icons/react";
+import {
+  ArrowRight,
+  ChartColumn,
+} from "lucide-react";
 import { Screen } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { useContentStore } from "@/stores/useContentStore";
@@ -102,7 +105,7 @@ export default function Stats() {
           { label: "Einnote", to: "/" },
           {
             label: "Statistiques",
-            icon: <ChartLineUp size={14} weight="duotone" className="text-muted" aria-hidden />,
+            icon: <ChartColumn size={14} className="text-muted" aria-hidden />,
           },
         ]}
       />
@@ -111,7 +114,7 @@ export default function Stats() {
         <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
             <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-card bg-surface-2 text-accent">
-              <ChartLineUp size={26} weight="duotone" aria-hidden />
+              <ChartColumn size={26} aria-hidden />
             </div>
             <h1 className="notion-h1">Statistiques</h1>
             <p className="mt-1 max-w-[62ch] text-[13.5px] leading-[19px] text-muted">
@@ -230,7 +233,8 @@ export default function Stats() {
             {rows.length === 0 ? (
               <Empty>Un projet range vos coffres. Il n’y en a pas encore.</Empty>
             ) : (
-              <table className="notion-tbl">
+              <div className="overflow-x-auto">
+                <table className="notion-tbl">
                 <thead>
                   <tr>
                     <th>Projet</th>
@@ -271,6 +275,7 @@ export default function Stats() {
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
           </Panel>
         </div>
@@ -281,7 +286,7 @@ export default function Stats() {
           className="notion-callout mt-5 w-full justify-between text-left transition-opacity hover:opacity-90"
         >
           <span className="flex items-center gap-3">
-            <ChartLineUp size={20} className="shrink-0 text-accent" aria-hidden />
+            <ChartColumn size={20} className="shrink-0 text-accent" aria-hidden />
             <span>
               <span className="block text-[14.5px] font-semibold">Passer à la révision</span>
               <span className="block text-[12.5px] text-muted">

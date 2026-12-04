@@ -1,22 +1,22 @@
 import { useState } from "react";
 import {
   ArrowRight,
-  ArrowSquareOut,
+  ExternalLink,
   BookOpen,
-  ClockCounterClockwise,
+  Repeat,
   Copy,
-  DownloadSimple,
+  Download,
   Files,
-  FolderSimple,
-  LinkSimple,
-  MagnifyingGlass,
-  PencilSimple,
-  Sparkle,
-  Stack,
-  Trash,
-  WarningCircle,
-  DotsSixVertical,
-} from "@phosphor-icons/react";
+  Folder,
+  Link,
+  Search,
+  Pencil,
+  Sparkles,
+  Layers,
+  Trash2,
+  AlertCircle,
+  GripVertical,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -98,7 +98,7 @@ export function Fiche({
       {/* ------------------------------------------------------- Ranger */}
       <Section title="Ranger">
         {vaults.length > 0 && (
-          <Row as="label" icon={Stack} label="Vault (catégorie)">
+          <Row as="label" icon={Layers} label="Vault (catégorie)">
             <select
               aria-label="Vault de la note"
               value={vaultId ?? ""}
@@ -115,7 +115,7 @@ export function Fiche({
           </Row>
         )}
 
-        <Row as="label" icon={FolderSimple} label="Projet">
+        <Row as="label" icon={Folder} label="Projet">
           <select
             aria-label="Projet de la note"
             value={projectId}
@@ -137,7 +137,7 @@ export function Fiche({
         <Section title="Liens">
           {onLinkNote && (
             <Action
-              icon={LinkSimple}
+              icon={Link}
               label="Lier une note"
               hint="Écrit [[Titre]] dans le texte"
               onClick={onLinkNote}
@@ -146,7 +146,7 @@ export function Fiche({
 
           {outgoing.length > 0 && (
             <div className="px-2.5 py-1.5">
-              <p className="text-[11.5px] font-medium uppercase tracking-[0.1em] text-muted">
+              <p className="text-[11.5px] font-medium text-muted">
                 Cette note cite
               </p>
               <ul className="mt-1 flex flex-col">
@@ -158,7 +158,7 @@ export function Fiche({
                         onClick={() => onOpenLink(link.id!)}
                         className="flex min-h-[32px] w-full items-center gap-1.5 text-left text-[13.5px] text-accent-ink"
                       >
-                        <ArrowSquareOut size={13} aria-hidden />
+                        <ExternalLink size={13} aria-hidden />
                         <span className="truncate">{link.title}</span>
                       </button>
                     ) : (
@@ -166,7 +166,7 @@ export function Fiche({
                         className="flex min-h-[32px] items-center gap-1.5 text-[13.5px] text-muted"
                         title="Aucune note ne porte ce titre"
                       >
-                        <WarningCircle size={13} aria-hidden />
+                        <AlertCircle size={13} aria-hidden />
                         <span className="truncate line-through">{link.title}</span>
                       </span>
                     )}
@@ -178,7 +178,7 @@ export function Fiche({
 
           {backlinks.length > 0 && (
             <div className="px-2.5 py-1.5">
-              <p className="text-[11.5px] font-medium uppercase tracking-[0.1em] text-muted">
+              <p className="text-[11.5px] font-medium text-muted">
                 Citée par {backlinks.length}
               </p>
               <ul className="mt-1 flex flex-col gap-1">
@@ -205,25 +205,25 @@ export function Fiche({
       {/* --------------------------------------------------------- Lire */}
       <Section title="Lire">
         <Action icon={BookOpen} label="Lecture" hint="Masque les barres, garde le texte" onClick={onReading} />
-        <Action icon={MagnifyingGlass} label="Chercher dans la note" hint="Ctrl+F" onClick={() => onFind("find")} />
+        <Action icon={Search} label="Chercher dans la note" hint="Ctrl+F" onClick={() => onFind("find")} />
         <Action icon={Files} label="Remplacer" hint="" onClick={() => onFind("replace")} />
       </Section>
 
       {/* ------------------------------------------------------- Sortir */}
       <Section title="Sortir">
-        <Action icon={DownloadSimple} label="Exporter en Markdown" hint="Un fichier, votre texte" onClick={onExport} />
+        <Action icon={Download} label="Exporter en Markdown" hint="Un fichier, votre texte" onClick={onExport} />
         <Action icon={Copy} label="Copier le texte" hint="" onClick={onCopyText} />
-        <Action icon={LinkSimple} label="Copier le lien de la note" hint="Vers cette note" onClick={onCopyLink} />
+        <Action icon={Link} label="Copier le lien de la note" hint="Vers cette note" onClick={onCopyLink} />
         {onTemplate && (
-          <Action icon={Sparkle} label="Insérer un modèle" hint="Ajoute des sections" onClick={onTemplate} />
+          <Action icon={Sparkles} label="Insérer un modèle" hint="Ajoute des sections" onClick={onTemplate} />
         )}
       </Section>
 
       {/* -------------------------------------------------------- Gérer */}
       <Section title="Gérer" last>
-        <Action icon={PencilSimple} label="Renommer" hint="Le titre, en haut" onClick={onRename} />
+        <Action icon={Pencil} label="Renommer" hint="Le titre, en haut" onClick={onRename} />
         <div className="flex items-center gap-2.5 px-2.5 py-2 opacity-55" aria-disabled="true">
-          <ClockCounterClockwise size={18} className="shrink-0 text-muted" aria-hidden />
+          <Repeat size={18} className="shrink-0 text-muted" aria-hidden />
           <span className="min-w-0 flex-1">
             <span className="block text-[14px]">Historique des versions</span>
             <span className="block text-[11.5px] text-muted">{historyNote}</span>
@@ -236,12 +236,12 @@ export function Fiche({
         {confirming ? (
           <div className="rounded-card border border-danger/40 bg-surface-2 p-3">
             <p className="flex items-start gap-2 text-[13px] leading-[19px]">
-              <WarningCircle size={17} weight="duotone" className="mt-0.5 shrink-0 text-danger" aria-hidden />
+              <AlertCircle size={17} className="mt-0.5 shrink-0 text-danger" aria-hidden />
               La note part à la corbeille avec ses questions. Restaurable depuis les réglages.
             </p>
             <div className="mt-2.5 flex items-center gap-2">
               <button type="button" onClick={onTrash} className="btn-danger h-10 px-3 text-[13.5px]">
-                <Trash size={15} /> Mettre à la corbeille
+                <Trash2 size={15} /> Mettre à la corbeille
               </button>
               <button
                 type="button"
@@ -258,7 +258,7 @@ export function Fiche({
             onClick={() => setConfirming(true)}
             className="flex min-h-[44px] w-full items-center gap-2.5 rounded-field px-2.5 text-left text-[14px] text-danger"
           >
-            <Trash size={17} aria-hidden /> Mettre à la corbeille…
+            <Trash2 size={17} aria-hidden /> Mettre à la corbeille…
             <ArrowRight size={14} className="ml-auto opacity-60" aria-hidden />
           </button>
         )}
@@ -280,7 +280,7 @@ function Section({
 }) {
   return (
     <section className={cn("border-t border-line pt-2", last ? "pb-1" : "pb-2")}>
-      <h3 className="px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.13em] text-muted">
+      <h3 className="px-2.5 pb-1 pt-2 text-[11px] font-semibold text-muted">
         {title}
       </h3>
       <div className="flex flex-col">{children}</div>
@@ -295,14 +295,14 @@ function Row({
   children,
 }: {
   as?: "div" | "label";
-  icon: React.ComponentType<{ size?: number; weight?: "duotone"; className?: string }>;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
   label: string;
   children: React.ReactNode;
 }) {
   const Wrapper = as;
   return (
     <Wrapper className="flex min-h-[44px] items-center gap-2.5 px-2.5 py-1.5">
-      <Icon size={18} weight="duotone" className="shrink-0 text-muted" />
+      <Icon size={18} className="shrink-0 text-muted" />
       <span className="min-w-0 flex-1 text-[14px]">{label}</span>
       {children}
     </Wrapper>
@@ -315,7 +315,7 @@ function Action({
   hint,
   onClick,
 }: {
-  icon: React.ComponentType<{ size?: number; weight?: "duotone"; className?: string }>;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
   label: string;
   hint?: string;
   onClick: () => void;
@@ -326,7 +326,7 @@ function Action({
       onClick={onClick}
       className="flex min-h-[44px] items-center gap-2.5 rounded-field px-2.5 py-1.5 text-left hover:bg-surface-2"
     >
-      <Icon size={18} weight="duotone" className="shrink-0 text-muted" />
+      <Icon size={18} className="shrink-0 text-muted" />
       <span className="min-w-0 flex-1">
         <span className="block text-[14px]">{label}</span>
         {hint && <span className="block text-[11.5px] text-muted">{hint}</span>}

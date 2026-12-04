@@ -38,7 +38,7 @@ export function CalloutView({ node, updateAttributes }: ReactNodeViewProps) {
           title="Changer l’icône ou le style"
           className="einnote-callout-icon-btn"
         >
-          <Icon size={18} weight="duotone" />
+          <Icon size={18} strokeWidth={1.75} />
         </button>
 
         {menuOpen && (
@@ -89,7 +89,7 @@ export function CalloutView({ node, updateAttributes }: ReactNodeViewProps) {
                         : "text-muted hover:bg-surface-2 hover:text-ink",
                     )}
                   >
-                    <CandidateIcon size={16} weight="duotone" />
+                    <CandidateIcon size={16} strokeWidth={1.75} />
                   </button>
                 );
               })}

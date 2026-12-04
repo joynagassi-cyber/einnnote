@@ -17,17 +17,18 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import {
-  Broom,
+  Eraser,
   Circle,
   Diamond,
   Hexagon,
+  ListTree,
   Palette,
   Plus,
-  Rectangle,
-  Sparkle,
+  RectangleHorizontal,
+  Sparkles,
   Square,
-  Trash,
-} from "@phosphor-icons/react";
+  Trash2,
+} from "lucide-react";
 import { AppBar, EmptyState, Screen, Sheet } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { MindmapTemplateGallery } from "@/components/TemplateGallery";
@@ -108,6 +109,7 @@ export default function MindMap() {
      elle ne laisse qu’une poignée. Sur un canevas, la place est au dessin. */
   /* Replié au départ : sur un canevas, le premier regard doit aller au dessin. */
   const [dockOpen, setDockOpen] = useState(false);
+  const [planSheetOpen, setPlanSheetOpen] = useState(false);
   const [flow, setFlow] = useState<ReactFlowInstance<FlowNode, Edge> | null>(null);
   const mapRef = useRef<HTMLDivElement>(null);
 
@@ -379,13 +381,24 @@ export default function MindMap() {
           { label: map.title },
         ]}
         right={
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1 sm:gap-1.5">
+            {!desktop && (
+              <button
+                type="button"
+                aria-label="Ouvrir le plan de la carte"
+                onClick={() => setPlanSheetOpen(true)}
+                className="notion-btn h-7 min-h-0 px-2 text-[12.5px]"
+              >
+                <ListTree size={14} aria-hidden />
+                <span className="hidden sm:inline">Plan</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => createShape(defaultShape)}
               className="notion-btn hidden sm:inline-flex"
             >
-              <Plus size={14} weight="bold" aria-hidden />
+              <Plus size={14} aria-hidden />
               Nœud
             </button>
             <button
@@ -393,7 +406,7 @@ export default function MindMap() {
               onClick={() => setStyleOpen(true)}
               className="notion-btn hidden sm:inline-flex"
             >
-              <Palette size={14} weight="duotone" aria-hidden />
+              <Palette size={14} aria-hidden />
               {graphStyle.label}
             </button>
             <button
@@ -401,9 +414,9 @@ export default function MindMap() {
               aria-label="Modèles de carte"
               title="Modèles"
               onClick={() => setTemplatesOpen(true)}
-              className="notion-btn text-accent"
+              className="notion-btn h-7 min-h-0 px-2 sm:px-2.5 text-[12.5px] text-accent"
             >
-              <Sparkle size={14} weight="fill" aria-hidden />
+              <Sparkles size={14} aria-hidden />
               {desktop && "Modèles"}
             </button>
           </div>
@@ -418,7 +431,7 @@ export default function MindMap() {
             className="flex w-[232px] shrink-0 flex-col border-r border-line bg-surface px-2.5 py-3"
           >
             <div className="mb-2 flex items-center justify-between px-1.5">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+              <span className="text-[12px] font-semibold text-muted">
                 Plan ({map.nodes.length})
               </span>
               <button
@@ -429,7 +442,7 @@ export default function MindMap() {
                 aria-label="Ajouter un nœud au plan"
                 className="notion-btn min-h-[24px] px-1.5 py-0 text-[11.5px]"
               >
-                <Plus size={12} weight="bold" aria-hidden />
+                <Plus size={12} aria-hidden />
               </button>
             </div>
             <ul className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
@@ -492,6 +505,37 @@ export default function MindMap() {
               ? (idx <= 0 ? ordered.length - 1 : idx - 1)
               : (idx + 1) % ordered.length;
             setSelectedId(ordered[nextIdx].id);
+            return;
+          }
+          if (
+            event.key === "ArrowUp" ||
+            event.key === "ArrowDown" ||
+            event.key === "ArrowLeft" ||
+            event.key === "ArrowRight"
+          ) {
+            event.preventDefault();
+            const current = ordered.find((n) => n.id === selectedId);
+            if (!current) {
+              setSelectedId(ordered[0].id);
+              return;
+            }
+            const candidates = ordered.filter((candidate) => {
+              if (candidate.id === current.id) return false;
+              const dx = candidate.x - current.x;
+              const dy = candidate.y - current.y;
+              if (event.key === "ArrowRight") return dx > 10;
+              if (event.key === "ArrowLeft") return dx < -10;
+              if (event.key === "ArrowDown") return dy > 10;
+              return dy < -10;
+            });
+            if (candidates.length > 0) {
+              candidates.sort((a, b) => {
+                const distA = Math.hypot(a.x - current.x, a.y - current.y);
+                const distB = Math.hypot(b.x - current.x, b.y - current.y);
+                return distA - distB;
+              });
+              setSelectedId(candidates[0].id);
+            }
             return;
           }
           if (event.key === "Enter" && selectedId) {
@@ -671,7 +715,7 @@ export default function MindMap() {
           aria-label="Inspecteur de la carte"
           className="flex w-[244px] shrink-0 flex-col gap-4 border-l border-line bg-bg px-3.5 py-3 overflow-y-auto"
         >
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+          <span className="text-[12px] font-semibold text-muted">
             Inspecteur
           </span>
           {selected ? (
@@ -748,7 +792,7 @@ export default function MindMap() {
                   onClick={() => addChild(selected.id, "right")}
                   className="notion-btn justify-start"
                 >
-                  <Plus size={14} weight="bold" aria-hidden />
+                  <Plus size={14} aria-hidden />
                   Ajouter une branche
                 </button>
                 {selected.parentId && (
@@ -761,7 +805,7 @@ export default function MindMap() {
                     }}
                     className="notion-btn justify-start text-danger"
                   >
-                    <Trash size={14} aria-hidden />
+                    <Trash2 size={14} aria-hidden />
                     Supprimer le nœud
                   </button>
                 )}
@@ -799,7 +843,7 @@ export default function MindMap() {
                 onClick={() => setStyleOpen(true)}
                 className="notion-btn justify-start"
               >
-                <Palette size={14} weight="duotone" aria-hidden />
+                <Palette size={14} aria-hidden />
                 Changer de style
               </button>
             </div>
@@ -878,7 +922,7 @@ export default function MindMap() {
             <div className="mt-4 flex gap-2">
               {editing.parentId && (
                 <button type="button" onClick={deleteNode} className="btn-secondary flex-1 text-danger">
-                  <Trash size={18} />
+                  <Trash2 size={18} />
                   Supprimer
                 </button>
               )}
@@ -902,7 +946,7 @@ export default function MindMap() {
                 addChild(editing.id, "right");
               }}
             >
-              <Plus size={18} weight="bold" /> Ajouter un enfant
+              <Plus size={18} /> Ajouter un enfant
             </button>
           </>
         )}
@@ -966,7 +1010,7 @@ export default function MindMap() {
           onClick={blankMap}
           className="btn-secondary mt-3 flex w-full items-center justify-center gap-2"
         >
-          <Broom size={18} aria-hidden /> Partir d’une carte vierge
+          <Eraser size={18} aria-hidden /> Partir d’une carte vierge
         </button>
         <button
           type="button"
@@ -981,6 +1025,57 @@ export default function MindMap() {
         >
           {pickedTemplate ? "Remplacer la carte par ce modèle" : "Choisissez un modèle"}
         </button>
+      </Sheet>
+
+      <Sheet
+        open={planSheetOpen}
+        onClose={() => setPlanSheetOpen(false)}
+        title={`Plan (${map.nodes.length})`}
+      >
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (selectedId) addChild(selectedId, "right");
+              else createShape(defaultShape);
+              setPlanSheetOpen(false);
+            }}
+            className="notion-btn justify-start"
+          >
+            <Plus size={14} aria-hidden />
+            Ajouter un nœud
+          </button>
+          <ul className="flex max-h-[55vh] flex-col gap-1 overflow-y-auto">
+            {map.nodes.map((node) => {
+              const depth = depthOf(node.id);
+              const isSelected = selectedId === node.id;
+              return (
+                <li key={node.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedId(node.id);
+                      setSelectedEdgeId(null);
+                      setPlanSheetOpen(false);
+                      flow?.setCenter(node.x + 70, node.y + 24, {
+                        duration: 240,
+                        zoom: Math.max(flow.getZoom(), 0.85),
+                      });
+                    }}
+                    style={{ paddingLeft: `${10 + Math.min(depth, 4) * 14}px` }}
+                    className={cn(
+                      "flex w-full items-center gap-2 rounded-field py-2 pr-2 text-left text-[13.5px]",
+                      isSelected ? "bg-surface-2 font-semibold text-ink" : "text-ink hover:bg-surface-2",
+                    )}
+                  >
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden />
+                    <span className="truncate">{node.text || "Sans titre"}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       </Sheet>
     </div>
   );
@@ -1007,7 +1102,7 @@ function shapeIcon(shape: MindNode["shape"]) {
   if (shape === "pill") {
     return <span className="h-[11px] w-[22px] rounded-full border-2 border-current" aria-hidden />;
   }
-  return <Rectangle size={20} />;
+  return <RectangleHorizontal size={20} />;
 }
 
 function SelectionAction({

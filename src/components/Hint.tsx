@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, Info, X } from "@phosphor-icons/react";
+import {
+  ArrowRight,
+  Info,
+  X,
+} from "lucide-react";
 import { hasSeenHint, markHintSeen } from "@/lib/hints";
 import { cn } from "@/lib/utils";
 
@@ -87,7 +91,7 @@ export function Hint({
           className="flex shrink-0 items-center gap-1 text-[12.5px] font-semibold text-accent"
         >
           {hrefLabel ?? "Apprendre"}
-          <ArrowRight size={13} weight="bold" aria-hidden />
+          <ArrowRight size={13} aria-hidden />
         </button>
       )}
       <button
@@ -96,7 +100,7 @@ export function Hint({
         aria-label="Masquer l’indication"
         className="-mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-2"
       >
-        <X size={13} weight="bold" />
+        <X size={13} />
       </button>
     </div>
   );

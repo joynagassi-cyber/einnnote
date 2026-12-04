@@ -2,10 +2,10 @@ import { useRef, useState } from "react";
 import {
   ArrowDown,
   Check,
-  FileArrowDown,
-  FileArrowUp,
-  WarningCircle,
-} from "@phosphor-icons/react";
+  FileDown,
+  FileUp,
+  AlertCircle,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { GraphStyle } from "@/lib/graph/styles";
 import {
@@ -111,7 +111,7 @@ export function GraphExchange({ input, style, display, onDisplay, onImport }: Pr
   return (
     <div className="flex flex-col gap-5">
       <section>
-        <h3 className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-muted">
+        <h3 className="mb-2 text-[13px] font-semibold text-muted">
           Affichage
         </h3>
         <ul className="flex flex-col gap-1.5">
@@ -137,7 +137,7 @@ export function GraphExchange({ input, style, display, onDisplay, onImport }: Pr
       </section>
 
       <section>
-        <h3 className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-muted">
+        <h3 className="mb-2 text-[13px] font-semibold text-muted">
           Emporter
         </h3>
         <p className="mb-2.5 text-[12.5px] leading-[18px] text-muted">
@@ -151,7 +151,7 @@ export function GraphExchange({ input, style, display, onDisplay, onImport }: Pr
             className="btn-secondary h-11 gap-1.5 rounded-field text-[14px]"
             onClick={() => downloadSvg(`${name}-clair`, graphToSvg(input, { ...display, mode: "light" }))}
           >
-            <FileArrowDown size={17} aria-hidden />
+            <FileDown size={17} aria-hidden />
             SVG clair
           </button>
           <button
@@ -159,7 +159,7 @@ export function GraphExchange({ input, style, display, onDisplay, onImport }: Pr
             className="btn-secondary h-11 gap-1.5 rounded-field text-[14px]"
             onClick={() => downloadSvg(`${name}-sombre`, graphToSvg(input, { ...display, mode: "dark" }))}
           >
-            <FileArrowDown size={17} aria-hidden />
+            <FileDown size={17} aria-hidden />
             SVG sombre
           </button>
         </div>
@@ -168,13 +168,13 @@ export function GraphExchange({ input, style, display, onDisplay, onImport }: Pr
           className="btn-secondary mt-2 h-11 w-full gap-1.5 rounded-field text-[14px]"
           onClick={() => downloadJson(name, graphToDocument(input))}
         >
-          <FileArrowDown size={17} aria-hidden />
+          <FileDown size={17} aria-hidden />
           JSON du graphe · {input.cards.length} fiches · style {style.label}
         </button>
       </section>
 
       <section>
-        <h3 className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-muted">
+        <h3 className="mb-2 text-[13px] font-semibold text-muted">
           Reprendre un fichier
         </h3>
         <p className="mb-2.5 text-[12.5px] leading-[18px] text-muted">
@@ -197,7 +197,7 @@ export function GraphExchange({ input, style, display, onDisplay, onImport }: Pr
           className="btn-secondary h-11 w-full gap-1.5 rounded-field text-[14px]"
           onClick={() => fileRef.current?.click()}
         >
-          <FileArrowUp size={17} aria-hidden />
+          <FileUp size={17} aria-hidden />
           Choisir un fichier JSON
         </button>
 
@@ -206,7 +206,7 @@ export function GraphExchange({ input, style, display, onDisplay, onImport }: Pr
             role="alert"
             className="mt-2.5 flex items-start gap-2 rounded-field border border-line bg-surface-2 px-3 py-2 text-[12.5px] leading-[18px]"
           >
-            <WarningCircle size={16} className="mt-px shrink-0 text-accent" aria-hidden />
+            <AlertCircle size={16} className="mt-px shrink-0 text-accent" aria-hidden />
             <span>
               <span className="font-semibold">Fichier refusé.</span> {verdict.reason}
             </span>

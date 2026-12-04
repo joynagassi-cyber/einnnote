@@ -31,6 +31,7 @@ import Appearance from "@/pages/Appearance";
 import Personalization from "@/pages/Personalization";
 import Preview from "@/pages/Preview";
 import Spaces from "@/pages/Spaces";
+import Journals from "@/pages/Journals";
 import CalendarPage from "@/pages/Calendar";
 import Stats from "@/pages/Stats";
 import ProjectSpace from "@/pages/ProjectSpace";
@@ -56,6 +57,8 @@ const App = () => (
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/stats" element={<Stats />} />
           <Route path="/spaces" element={<Spaces />} />
+          <Route path="/journals" element={<Journals />} />
+          <Route path="/journals/:id" element={<Journals />} />
           <Route path="/spaces/:id" element={<ProjectSpace />} />
           <Route path="/spaces/:id/graph" element={<ProjectGraph />} />
           <Route path="/new" element={<ChooseMethod />} />

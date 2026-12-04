@@ -1,5 +1,8 @@
 import { useMemo } from "react";
-import { ArrowRight, Check } from "@phosphor-icons/react";
+import {
+  ArrowRight,
+  Check,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { layoutMindmap, LAYOUT_LABELS } from "@/lib/mindmap/layout";
 import type { MindmapTemplate } from "@/lib/templates/mindmaps";
@@ -61,7 +64,7 @@ function TemplateCard({
           <span className="min-w-0 flex-1 font-serif text-[15px] font-semibold leading-tight text-ink">
             {name}
           </span>
-          {selected && <Check size={15} weight="bold" className="mt-0.5 shrink-0 text-accent" />}
+          {selected && <Check size={15} className="mt-0.5 shrink-0 text-accent" />}
         </span>
         <span className="line-clamp-2 text-[12.5px] leading-[17px] text-muted">
           {intent}
@@ -75,7 +78,7 @@ function TemplateCard({
         {actionLabel && (
           <span className="mt-1 flex items-center gap-1 text-[12px] font-semibold text-accent">
             {actionLabel}
-            <ArrowRight size={13} weight="bold" aria-hidden />
+            <ArrowRight size={13} aria-hidden />
           </span>
         )}
       </span>

@@ -1,6 +1,12 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, CaretRight, CheckCircle, Clock, GraduationCap } from "@phosphor-icons/react";
+import {
+  ArrowRight,
+  ChevronRight,
+  CircleCheck,
+  Clock,
+  GraduationCap,
+} from "lucide-react";
 import { Screen } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { SpacesDiagram } from "@/components/learn/SpacesDiagram";
@@ -75,7 +81,7 @@ export default function Learn() {
           { label: "Einnote", to: "/" },
           {
             label: "Apprendre",
-            icon: <GraduationCap size={14} weight="duotone" className="text-muted" aria-hidden />,
+            icon: <GraduationCap size={14} className="text-muted" aria-hidden />,
           },
         ]}
       />
@@ -83,7 +89,7 @@ export default function Learn() {
       <div className="notion-pg">
         <header className="mb-5">
           <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-card bg-surface-2 text-accent">
-            <GraduationCap size={26} weight="duotone" aria-hidden />
+            <GraduationCap size={26} aria-hidden />
           </div>
           <h1 className="notion-h1">Apprendre</h1>
           <p className="mt-1.5 text-[14.5px] leading-[22px] text-muted">
@@ -97,7 +103,7 @@ export default function Learn() {
           className="rounded-card border border-line bg-bg p-5"
           aria-labelledby="socle"
         >
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">
+          <p className="text-[11px] font-semibold text-accent">
             {firstVisit ? "Commencez ici" : "Le centre de tout"}
           </p>
           <h2 id="socle" className="mt-1 font-serif text-[22px] font-semibold leading-snug">
@@ -146,7 +152,7 @@ export default function Learn() {
                   : socle.done === 0 && next.track.id === 3
                     ? "Commencer le socle"
                     : `Continuer · ${next.lesson.title}`}
-                <ArrowRight size={15} weight="bold" aria-hidden />
+                <ArrowRight size={15} aria-hidden />
               </button>
               <button
                 type="button"
@@ -154,7 +160,7 @@ export default function Learn() {
                 className="notion-btn min-h-[36px] w-full justify-between px-4 text-[13.5px]"
               >
                 Ouvrir Espaces
-                <CaretRight size={14} weight="bold" className="text-muted" aria-hidden />
+                <ChevronRight size={14} className="text-muted" aria-hidden />
               </button>
             </div>
           </div>
@@ -199,7 +205,7 @@ export default function Learn() {
               <ul className="notion-list mt-1 divide-y divide-line">
                 {lessons.map((lesson) => {
                   const isDone = isLessonDone(progress, lesson.id);
-                  const Icon = lesson.method ? METHODS[lesson.method].icon : CheckCircle;
+                  const Icon = lesson.method ? METHODS[lesson.method].icon : CircleCheck;
                   return (
                     <li key={lesson.id}>
                       <button
@@ -216,7 +222,7 @@ export default function Learn() {
                           aria-hidden="true"
                         >
                           {isDone ? (
-                            <CheckCircle size={18} weight="duotone" />
+                            <CircleCheck size={18} />
                           ) : lesson.method ? (
                             <Icon size={18} />
                           ) : (
@@ -235,7 +241,7 @@ export default function Learn() {
                           <Clock size={12} aria-hidden="true" />
                           {lesson.minutes} min
                         </span>
-                        <CaretRight size={14} className="shrink-0 text-muted" aria-hidden="true" />
+                        <ChevronRight size={14} className="shrink-0 text-muted" aria-hidden="true" />
                       </button>
                     </li>
                   );

@@ -2,15 +2,15 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
-  FolderSimple,
-  Graph,
-  NotePencil,
-  PencilSimple,
+  Folder,
+  Waypoints,
+  SquarePen,
+  Pencil,
   Plus,
-  Stack,
-  Trash,
-} from "@phosphor-icons/react";
-import { EmptyState, Screen, Sheet } from "@/components/Layout";
+  Layers,
+  Trash2,
+} from "lucide-react";
+import { AppBar, EmptyState, Screen, Sheet } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { Hint } from "@/components/Hint";
 import { ProjectSheet } from "@/components/spaces/ProjectSheet";
@@ -114,7 +114,7 @@ export default function ProjectSpace() {
       <Screen className="px-5">
         <AppBar back onBack={() => navigate("/spaces")} title="Projet" />
         <EmptyState
-          icon={FolderSimple}
+          icon={Folder}
           title="Projet introuvable"
           description="Ce projet a peut-être été supprimé. La liste des projets reste accessible."
           action={
@@ -147,14 +147,14 @@ export default function ProjectSpace() {
               aria-label={`Renommer le projet ${project.name}`}
               className="notion-btn min-h-[28px] px-2 text-muted"
             >
-              <PencilSimple size={14} aria-hidden />
+              <Pencil size={14} aria-hidden />
             </button>
             <button
               type="button"
               onClick={() => navigate(`/spaces/${project.id}/graph`)}
               className="notion-btn"
             >
-              <Graph size={14} weight="duotone" aria-hidden />
+              <Waypoints size={14} aria-hidden />
               Graphe
             </button>
           </div>
@@ -164,7 +164,7 @@ export default function ProjectSpace() {
       <div className="notion-pg">
         <header className="mb-5">
           <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-card bg-surface-2 text-accent">
-            <FolderSimple size={26} weight="duotone" aria-hidden />
+            <Folder size={26} aria-hidden />
           </div>
           <h1 className="notion-h1">{project.name}</h1>
           <p className="mt-1 text-[13.5px] leading-[20px] text-muted">
@@ -178,7 +178,7 @@ export default function ProjectSpace() {
         <section className="mt-2">
           <div className="flex items-baseline justify-between gap-3 border-b border-line pb-2">
             <h2 className="flex items-center gap-2 text-[14px] font-semibold text-ink">
-              <Stack size={16} weight="duotone" className="text-accent" aria-hidden />
+              <Layers size={16} className="text-accent" aria-hidden />
               Vaults
               <span className="notion-tag text-[11.5px]" data-tone="muted">{rows.length}</span>
             </h2>
@@ -195,12 +195,12 @@ export default function ProjectSpace() {
           {rows.length === 0 ? (
             <div className="mt-3">
               <EmptyState
-                icon={Stack}
+                icon={Layers}
                 title="Aucun vault dans ce projet"
                 description="Ce projet n’a pas encore de catégorie."
                 action={
                   <button type="button" className="notion-btn-primary" onClick={() => setVaultSheet(true)}>
-                    <Plus size={15} weight="bold" /> Créer le premier vault
+                    <Plus size={15} /> Créer le premier vault
                   </button>
                 }
               />
@@ -227,7 +227,7 @@ export default function ProjectSpace() {
                           aria-label={`Ouvrir le vault ${row.vault.name}`}
                           className="flex w-full items-center gap-2.5 text-left"
                         >
-                          <Stack size={16} weight="duotone" className="shrink-0 text-accent" aria-hidden />
+                          <Layers size={16} className="shrink-0 text-accent" aria-hidden />
                           <span className="min-w-0">
                             <span className="block truncate font-medium text-ink hover:underline">
                               {row.vault.name}
@@ -260,7 +260,7 @@ export default function ProjectSpace() {
                             aria-label={`Écrire une note dans ${row.vault.name}`}
                             className="notion-btn min-h-[28px] px-2 py-0.5 text-[12px] text-accent"
                           >
-                            <Plus size={13} weight="bold" aria-hidden />
+                            <Plus size={13} aria-hidden />
                             Nouvelle note
                           </button>
                           <button
@@ -269,7 +269,7 @@ export default function ProjectSpace() {
                             aria-label={`Graphe du vault ${row.vault.name}`}
                             className="notion-btn min-h-[28px] px-2 py-0.5 text-muted"
                           >
-                            <Graph size={14} weight="duotone" aria-hidden />
+                            <Waypoints size={14} aria-hidden />
                           </button>
                           <button
                             type="button"
@@ -277,7 +277,7 @@ export default function ProjectSpace() {
                             aria-label={`Renommer le vault ${row.vault.name}`}
                             className="notion-btn min-h-[28px] px-2 py-0.5 text-muted"
                           >
-                            <PencilSimple size={14} aria-hidden />
+                            <Pencil size={14} aria-hidden />
                           </button>
                           <button
                             type="button"
@@ -285,7 +285,7 @@ export default function ProjectSpace() {
                             aria-label={`Supprimer le vault ${row.vault.name}`}
                             className="notion-btn min-h-[28px] px-2 py-0.5 text-muted"
                           >
-                            <Trash size={14} aria-hidden />
+                            <Trash2 size={14} aria-hidden />
                           </button>
                         </div>
                       </td>
@@ -301,7 +301,7 @@ export default function ProjectSpace() {
         <section className="mt-7 border-t border-line pt-5">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="flex items-center gap-2 text-[14px] font-semibold text-ink">
-              <NotePencil size={16} weight="duotone" className="text-accent" aria-hidden />
+              <SquarePen size={16} className="text-accent" aria-hidden />
               Notes sans catégorie
               <span className="notion-tag text-[11.5px]" data-tone="muted">{looseNotes.length}</span>
             </h2>
@@ -310,7 +310,7 @@ export default function ProjectSpace() {
               onClick={() => navigate(`/new?project=${project.id}`)}
               className="notion-btn text-[12.5px] text-accent"
             >
-              <Plus size={13} weight="bold" aria-hidden />
+              <Plus size={13} aria-hidden />
               Nouvelle note
             </button>
           </div>
@@ -325,7 +325,7 @@ export default function ProjectSpace() {
             <>
               <ul className="notion-list mt-2">
                 {looseNotes.slice(0, 6).map((note) => {
-                  const Icon = METHODS[note.method]?.icon ?? NotePencil;
+                  const Icon = METHODS[note.method]?.icon ?? SquarePen;
                   return (
                     <li key={note.id}>
                       <button
@@ -333,7 +333,7 @@ export default function ProjectSpace() {
                         onClick={() => navigate(`/note/${note.id}`)}
                         className="notion-list-row"
                       >
-                        <Icon size={15} weight="duotone" className="shrink-0 text-accent" aria-hidden />
+                        <Icon size={15} className="shrink-0 text-accent" aria-hidden />
                         <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-ink">
                           {note.title}
                         </span>
@@ -373,7 +373,7 @@ export default function ProjectSpace() {
             aria-label="Supprimer le projet"
             className="notion-btn shrink-0 text-danger"
           >
-            <Trash size={14} aria-hidden />
+            <Trash2 size={14} aria-hidden />
             Supprimer
           </button>
         </section>

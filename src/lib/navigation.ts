@@ -1,13 +1,13 @@
 import {
-  CalendarBlank,
-  ChartLineUp,
-  ClockCounterClockwise,
-  Gear,
+  Calendar,
+  ChartColumn,
+  Folder,
   GraduationCap,
-  House,
-  SquaresFour,
-  type Icon,
-} from "@phosphor-icons/react";
+  Library,
+  Repeat,
+  Settings,
+  type LucideIcon,
+} from "lucide-react";
 
 /**
  * Catalogue de navigation — **une seule source pour les deux barres**.
@@ -43,7 +43,7 @@ export interface NavDestination {
   /** libellé court (barre basse : la place manque) */
   short: string;
   hint: string;
-  icon: Icon;
+  icon: LucideIcon;
 }
 
 /**
@@ -57,7 +57,7 @@ export const NAV_CATALOG: NavDestination[] = [
     label: "Notes",
     short: "Notes",
     hint: "Toutes vos notes, tous vos projets.",
-    icon: House,
+    icon: Library,
   },
   {
     id: "spaces",
@@ -65,7 +65,7 @@ export const NAV_CATALOG: NavDestination[] = [
     label: "Espaces",
     short: "Espaces",
     hint: "Vos projets, leurs coffres et leurs notes.",
-    icon: SquaresFour,
+    icon: Folder,
   },
   {
     id: "calendar",
@@ -73,7 +73,7 @@ export const NAV_CATALOG: NavDestination[] = [
     label: "Calendrier",
     short: "Calendrier",
     hint: "Un mois d’activité : notes créées, révisions, échéances.",
-    icon: CalendarBlank,
+    icon: Calendar,
   },
   {
     id: "stats",
@@ -81,7 +81,7 @@ export const NAV_CATALOG: NavDestination[] = [
     label: "Statistiques",
     short: "Stats",
     hint: "Rétention, série, charge à venir, répartition par méthode.",
-    icon: ChartLineUp,
+    icon: ChartColumn,
   },
   {
     id: "review",
@@ -89,7 +89,7 @@ export const NAV_CATALOG: NavDestination[] = [
     label: "Réviser",
     short: "Réviser",
     hint: "Les cartes du jour, par portée : projet, vault ou note.",
-    icon: ClockCounterClockwise,
+    icon: Repeat,
   },
   {
     id: "learn",
@@ -105,7 +105,7 @@ export const NAV_CATALOG: NavDestination[] = [
     label: "Réglages",
     short: "Réglages",
     hint: "Apparence, données, cloud, navigation.",
-    icon: Gear,
+    icon: Settings,
   },
 ];
 

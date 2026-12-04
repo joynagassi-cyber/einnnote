@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  ArrowClockwise,
-  CheckCircle,
-  CloudArrowUp,
-  CloudSlash,
-  DeviceMobile,
-  EnvelopeSimple,
-  HardDrives,
+  RotateCw,
+  CircleCheck,
+  CloudUpload,
+  CloudOff,
+  Smartphone,
+  Mail,
+  HardDrive,
   Info,
-  LockKey,
-  SignOut,
-  Sparkle,
-  WarningCircle,
-} from "@phosphor-icons/react";
+  Lock,
+  LogOut,
+  Sparkles,
+  AlertCircle,
+} from "lucide-react";
 import { Screen } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { useToast } from "@/stores/useToast";
@@ -207,7 +207,7 @@ export default function CloudSettingsPage() {
         <section className="mt-4 rounded-big border border-line bg-surface p-4">
           <div className="flex items-start gap-2.5">
             <span className="tile h-9 w-9 shrink-0" aria-hidden>
-              <CloudSlash size={18} weight="duotone" className="text-muted" />
+              <CloudOff size={18} className="text-muted" />
             </span>
             <div className="min-w-0">
               <h2 className="font-serif text-[18px] font-semibold">
@@ -239,7 +239,7 @@ supabase functions deploy stripe-webhook --no-verify-jwt`}
       {/* ------------------------------------------------ connexion */}
       {configured && loadError && (
         <p className="mt-4 flex items-start gap-1.5 rounded-card border border-line bg-surface px-3 py-2.5 text-[12.5px] leading-[18px] text-muted">
-          <WarningCircle size={15} weight="duotone" className="mt-0.5 shrink-0" />
+          <AlertCircle size={15} className="mt-0.5 shrink-0" />
           Serveur injoignable pour l’instant. L’état affiché peut être incomplet.
         </p>
       )}
@@ -248,7 +248,7 @@ supabase functions deploy stripe-webhook --no-verify-jwt`}
         <section className="mt-4 rounded-big border border-line bg-surface p-4">
           <div className="flex items-start gap-2.5">
             <span className="tile h-9 w-9 shrink-0" aria-hidden>
-              <EnvelopeSimple size={18} weight="duotone" className="text-accent" />
+              <Mail size={18} className="text-accent" />
             </span>
             <div className="min-w-0">
               <h2 className="font-serif text-[18px] font-semibold">Se connecter</h2>
@@ -291,7 +291,7 @@ supabase functions deploy stripe-webhook --no-verify-jwt`}
 
             {authError && (
               <p className="flex items-start gap-1.5 text-[12.5px] text-accent-ink">
-                <WarningCircle size={15} weight="duotone" className="mt-0.5 shrink-0" />
+                <AlertCircle size={15} className="mt-0.5 shrink-0" />
                 {authError}
               </p>
             )}
@@ -339,9 +339,9 @@ supabase functions deploy stripe-webhook --no-verify-jwt`}
             <div className="flex items-start gap-2.5">
               <span className="tile h-9 w-9 shrink-0" aria-hidden>
                 {active ? (
-                  <CheckCircle size={18} weight="duotone" className="text-accent" />
+                  <CircleCheck size={18} className="text-accent" />
                 ) : (
-                  <Sparkle size={18} weight="duotone" className="text-accent" />
+                  <Sparkles size={18} className="text-accent" />
                 )}
               </span>
               <div className="min-w-0 flex-1">
@@ -370,7 +370,7 @@ supabase functions deploy stripe-webhook --no-verify-jwt`}
 
             {entitlement && active && entitlement.status === "past_due" && (
               <p className="mt-2 flex items-start gap-1.5 text-[12.5px] text-accent-ink">
-                <WarningCircle size={15} weight="duotone" className="mt-0.5 shrink-0" />
+                <AlertCircle size={15} className="mt-0.5 shrink-0" />
                 Le dernier paiement a échoué. Les envois reprendront dès régularisation.
               </p>
             )}
@@ -397,7 +397,7 @@ supabase functions deploy stripe-webhook --no-verify-jwt`}
           <section className="mt-3 rounded-big border border-line bg-surface p-4">
             <div className="flex items-start gap-2.5">
               <span className="tile h-9 w-9 shrink-0" aria-hidden>
-                <CloudArrowUp size={18} weight="duotone" className="text-accent" />
+                <CloudUpload size={18} className="text-accent" />
               </span>
               <div className="min-w-0 flex-1">
                 <h2 className="font-serif text-[18px] font-semibold">Synchronisation</h2>
@@ -421,9 +421,8 @@ supabase functions deploy stripe-webhook --no-verify-jwt`}
               disabled={busy !== null || !active}
               className="btn mt-3 w-full border border-line bg-bg disabled:opacity-50"
             >
-              <ArrowClockwise
+              <RotateCw
                 size={16}
-                weight="bold"
                 className={cn("mr-1.5 inline", busy === "sync" && "animate-spin")}
               />
               {busy === "sync" ? "Synchronisation…" : active ? "Synchroniser maintenant" : "Abonnement requis"}
@@ -475,7 +474,7 @@ supabase functions deploy stripe-webhook --no-verify-jwt`}
           <section className="mt-3 rounded-big border border-line bg-surface p-4">
             <div className="flex items-start gap-2.5">
               <span className="tile h-9 w-9 shrink-0" aria-hidden>
-                <DeviceMobile size={18} weight="duotone" className="text-accent" />
+                <Smartphone size={18} className="text-accent" />
               </span>
               <div className="min-w-0">
                 <h2 className="font-serif text-[18px] font-semibold">Appareils</h2>
@@ -512,7 +511,7 @@ supabase functions deploy stripe-webhook --no-verify-jwt`}
           <section className="mt-3 rounded-big border border-line bg-surface p-4">
             <div className="flex items-start gap-2.5">
               <span className="tile h-9 w-9 shrink-0" aria-hidden>
-                <Info size={18} weight="duotone" className="text-muted" />
+                <Info size={18} className="text-muted" />
               </span>
               <div className="min-w-0">
                 <h2 className="font-serif text-[18px] font-semibold">Ce qui est envoyé</h2>
@@ -552,7 +551,7 @@ supabase functions deploy stripe-webhook --no-verify-jwt`}
                 disabled={busy !== null}
                 className="btn w-full border border-line bg-bg text-[13.5px] disabled:opacity-50"
               >
-                <HardDrives size={16} weight="duotone" className="mr-1.5 inline" />
+                <HardDrive size={16} className="mr-1.5 inline" />
                 {busy === "wipe" ? "Suppression…" : "Supprimer les données du cloud"}
               </button>
 
@@ -568,13 +567,13 @@ supabase functions deploy stripe-webhook --no-verify-jwt`}
                 }}
                 className="btn w-full border border-line bg-bg text-[13.5px]"
               >
-                <SignOut size={16} weight="duotone" className="mr-1.5 inline" />
+                <LogOut size={16} className="mr-1.5 inline" />
                 Se déconnecter
               </button>
             </div>
 
             <p className="mt-2 flex items-start gap-1.5 text-[11.5px] leading-[17px] text-muted">
-              <LockKey size={13} weight="duotone" className="mt-0.5 shrink-0" />
+              <Lock size={13} className="mt-0.5 shrink-0" />
               Se déconnecter ne supprime rien. Supprimer côté cloud ne touche pas au
               local : les deux opérations sont séparées exprès, pour qu’aucune ne
               détruise l’autre par accident.

@@ -1,30 +1,36 @@
 import { useMemo, useState } from "react";
 import {
-  BookBookmark,
-  CaretDown,
-  CaretRight,
+  AlignRight,
+  Bold,
+  Bookmark,
+  ChevronDown,
+  ChevronRight,
   Code,
-  DotsThree,
+  Download,
+  Ellipsis,
+  FileCode2,
   Highlighter,
-  ImageSquare,
+  Image,
+  IndentDecrease,
+  IndentIncrease,
   Info,
-  LinkSimple,
-  ListBullets,
+  Italic,
+  Link,
+  List,
   ListChecks,
-  ListNumbers,
-  MagnifyingGlass,
+  ListOrdered,
   Minus,
-  Quotes,
-  Sparkle,
-  Table as TableIcon,
-  TextAlignRight,
-  TextB,
-  TextIndent,
-  TextItalic,
-  TextOutdent,
-  TextStrikethrough,
-  TextUnderline,
-} from "@phosphor-icons/react";
+  Palette,
+  PenLine,
+  Quote,
+  Search,
+  Sigma,
+  Sparkles,
+  Strikethrough,
+  Table2,
+  Underline,
+  type LucideIcon,
+} from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { EditorHost } from "@/lib/editor/host";
 import { cn } from "@/lib/utils";
@@ -34,7 +40,7 @@ interface ToolEntry {
   label: string;
   shortcut?: string;
   tier: "essentiels" | "courants" | "avances";
-  icon: typeof TextB;
+  icon: LucideIcon;
   run: () => void;
 }
 
@@ -49,6 +55,11 @@ export function MoreToolsPopover({
   onInsertLink,
   onToggleCallout,
   onToggleAccordion,
+  onToggleCodeBlock,
+  onInsertFormula,
+  onInsertFootnote,
+  onCycleTextColor,
+  onExportSelection,
 }: {
   host: EditorHost | null;
   onAskQuestion: () => void;
@@ -60,6 +71,11 @@ export function MoreToolsPopover({
   onInsertLink: () => void;
   onToggleCallout: () => void;
   onToggleAccordion: () => void;
+  onToggleCodeBlock: () => void;
+  onInsertFormula: () => void;
+  onInsertFootnote: () => void;
+  onCycleTextColor: () => void;
+  onExportSelection: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -71,7 +87,7 @@ export function MoreToolsPopover({
         label: "Créer une question",
         shortcut: "Alt+Q",
         tier: "essentiels",
-        icon: BookBookmark,
+        icon: Bookmark,
         run: onAskQuestion,
       },
       {
@@ -79,7 +95,7 @@ export function MoreToolsPopover({
         label: "Gras",
         shortcut: "Ctrl+B",
         tier: "essentiels",
-        icon: TextB,
+        icon: Bold,
         run: () => host?.toggleMark("bold"),
       },
       {
@@ -87,7 +103,7 @@ export function MoreToolsPopover({
         label: "Italique",
         shortcut: "Ctrl+I",
         tier: "essentiels",
-        icon: TextItalic,
+        icon: Italic,
         run: () => host?.toggleMark("italic"),
       },
       {
@@ -95,7 +111,7 @@ export function MoreToolsPopover({
         label: "Souligné",
         shortcut: "Ctrl+U",
         tier: "essentiels",
-        icon: TextUnderline,
+        icon: Underline,
         run: () => host?.toggleMark("underline"),
       },
       {
@@ -111,23 +127,23 @@ export function MoreToolsPopover({
         label: "Désindenter",
         shortcut: "Maj+Tab",
         tier: "essentiels",
-        icon: TextOutdent,
-        run: () => host?.outdent(),
+        icon: IndentDecrease,
+        run: () => host?.changeIndent(-1),
       },
       {
         id: "indent",
         label: "Indenter",
         shortcut: "Tab",
         tier: "essentiels",
-        icon: TextIndent,
-        run: () => host?.indent(),
+        icon: IndentIncrease,
+        run: () => host?.changeIndent(1),
       },
       {
         id: "bullet",
         label: "Liste à puces",
         tier: "essentiels",
-        icon: ListBullets,
-        run: () => host?.toggleBullet(),
+        icon: List,
+        run: () => host?.toggleMeta("bullet"),
       },
       {
         id: "task",
@@ -137,32 +153,32 @@ export function MoreToolsPopover({
         run: () => host?.toggleTask(),
       },
       {
-        id: "ordered",
-        label: "Liste numérotée",
-        tier: "courants",
-        icon: ListNumbers,
-        run: () => host?.toggleMeta("ordered"),
-      },
-      {
         id: "link",
         label: "Lien web",
         tier: "courants",
-        icon: LinkSimple,
+        icon: Link,
         run: onInsertLink,
       },
       {
         id: "image",
         label: "Image",
         tier: "courants",
-        icon: ImageSquare,
+        icon: Image,
         run: onInsertImage,
       },
       {
         id: "table",
         label: "Tableau",
         tier: "courants",
-        icon: TableIcon,
+        icon: Table2,
         run: onInsertTable,
+      },
+      {
+        id: "ordered",
+        label: "Liste numérotée",
+        tier: "courants",
+        icon: ListOrdered,
+        run: () => host?.toggleMeta("ordered"),
       },
       {
         id: "callout",
@@ -175,14 +191,72 @@ export function MoreToolsPopover({
         id: "accordion",
         label: "Accordéon",
         tier: "courants",
-        icon: CaretRight,
+        icon: ChevronRight,
         run: onToggleAccordion,
+      },
+      {
+        id: "text-color",
+        label: "Couleur du texte",
+        tier: "avances",
+        icon: Palette,
+        run: onCycleTextColor,
+      },
+      {
+        id: "quote",
+        label: "Citation",
+        tier: "avances",
+        icon: Quote,
+        run: () => host?.turnInto("quote"),
+      },
+      {
+        id: "code-block",
+        label: "Bloc de code",
+        tier: "avances",
+        icon: FileCode2,
+        run: onToggleCodeBlock,
+      },
+      {
+        id: "formula",
+        label: "Formule",
+        tier: "avances",
+        icon: Sigma,
+        run: onInsertFormula,
+      },
+      {
+        id: "footnote",
+        label: "Note de bas de page",
+        tier: "avances",
+        icon: PenLine,
+        run: onInsertFootnote,
+      },
+      {
+        id: "rule",
+        label: "Séparateur",
+        tier: "avances",
+        icon: Minus,
+        run: () => host?.insertRule(),
+      },
+      {
+        id: "notelink",
+        label: "Référence [[Note]]",
+        shortcut: "[[",
+        tier: "avances",
+        icon: Link,
+        run: onOpenLink,
+      },
+      {
+        id: "export-selection",
+        label: "Exporter la sélection",
+        shortcut: "Ctrl+Maj+E",
+        tier: "avances",
+        icon: Download,
+        run: onExportSelection,
       },
       {
         id: "strike",
         label: "Barré",
         tier: "avances",
-        icon: TextStrikethrough,
+        icon: Strikethrough,
         run: () => host?.toggleMark("strike"),
       },
       {
@@ -193,53 +267,35 @@ export function MoreToolsPopover({
         run: () => host?.toggleMark("code"),
       },
       {
-        id: "quote",
-        label: "Citation",
-        tier: "avances",
-        icon: Quotes,
-        run: () => host?.setKind("quote"),
-      },
-      {
         id: "align-right",
         label: "Aligner à droite",
         tier: "avances",
-        icon: TextAlignRight,
+        icon: AlignRight,
         run: () => host?.setAlign("right"),
-      },
-      {
-        id: "notelink",
-        label: "Référence [[Note]]",
-        shortcut: "[[",
-        tier: "avances",
-        icon: LinkSimple,
-        run: onOpenLink,
       },
       {
         id: "icon",
         label: "Icône",
         tier: "avances",
-        icon: Sparkle,
+        icon: Sparkles,
         run: onOpenIconPicker,
-      },
-      {
-        id: "rule",
-        label: "Séparateur",
-        tier: "avances",
-        icon: Minus,
-        run: () => host?.insertRule(),
       },
       {
         id: "find",
         label: "Chercher dans la note",
         shortcut: "Ctrl+F",
         tier: "avances",
-        icon: MagnifyingGlass,
+        icon: Search,
         run: onOpenFind,
       },
     ],
     [
       host,
       onAskQuestion,
+      onCycleTextColor,
+      onExportSelection,
+      onInsertFootnote,
+      onInsertFormula,
       onInsertImage,
       onInsertLink,
       onInsertTable,
@@ -248,6 +304,7 @@ export function MoreToolsPopover({
       onOpenLink,
       onToggleAccordion,
       onToggleCallout,
+      onToggleCodeBlock,
     ],
   );
 
@@ -281,19 +338,20 @@ export function MoreToolsPopover({
           aria-haspopup="dialog"
           aria-label="Plus d’outils"
           className={cn(
-            "flex h-8 shrink-0 items-center gap-1 rounded-rect border border-line bg-bg px-2.5 text-[12.5px] font-medium text-ink transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-            open && "border-accent bg-accent-soft text-accent-ink",
+            "flex h-7 shrink-0 items-center gap-1 rounded-rect px-2 text-[12.5px] font-medium text-muted transition-colors hover:bg-surface-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+            open && "bg-accent-soft text-accent-ink",
           )}
         >
-          <DotsThree size={15} weight="bold" aria-hidden />
+          <Ellipsis size={15} strokeWidth={1.75} aria-hidden />
           <span className="hidden sm:inline">Plus d’outils</span>
-          <CaretDown size={11} aria-hidden />
+          <ChevronDown size={12} strokeWidth={1.75} aria-hidden />
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" aria-label="Plus d’outils" className="w-[310px] p-2.5">
         <div className="relative mb-2">
-          <MagnifyingGlass
+          <Search
             size={14}
+            strokeWidth={1.75}
             className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted"
             aria-hidden
           />
@@ -330,7 +388,7 @@ export function MoreToolsPopover({
                         className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-ink hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                       >
                         <span className="flex items-center gap-2">
-                          <Icon size={15} className="text-muted" aria-hidden />
+                          <Icon size={15} strokeWidth={1.75} className="text-muted" aria-hidden />
                           <span>{tool.label}</span>
                         </span>
                         {tool.shortcut && (

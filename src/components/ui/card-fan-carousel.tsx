@@ -6,7 +6,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { CaretLeft, CaretRight } from "@phosphor-icons/react";
+import {
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import {
   fanLayout,
   fanMultiplier,
@@ -376,7 +379,7 @@ export function CardFan({
           aria-label="Fiche précédente"
           onClick={() => cycle(-1)}
         >
-          <CaretLeft size={17} weight="bold" />
+          <ChevronLeft size={17} />
         </button>
 
         <div className="fan-dots" aria-hidden="true">
@@ -394,7 +397,7 @@ export function CardFan({
           aria-label="Fiche suivante"
           onClick={() => cycle(1)}
         >
-          <CaretRight size={17} weight="bold" />
+          <ChevronRight size={17} />
         </button>
       </div>
 

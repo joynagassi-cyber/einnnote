@@ -8,13 +8,13 @@ import {
 } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  CaretDown,
-  CaretRight,
+  ChevronDown,
+  ChevronRight,
   Check,
-  Eyedropper,
+  Pipette,
   SlidersHorizontal,
-  WarningCircle,
-} from "@phosphor-icons/react";
+  AlertCircle,
+} from "lucide-react";
 import { Screen, Segmented } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { effectiveMode, useAppStore } from "@/stores/useAppStore";
@@ -236,7 +236,7 @@ export default function Appearance() {
         summary={layers[0].value}
       >
         <div className="mb-3">
-          <h3 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-muted">
+          <h3 className="mb-2 text-[12px] font-semibold text-muted">
             Mode
           </h3>
           <Segmented
@@ -265,7 +265,7 @@ export default function Appearance() {
 
         {PALETTE_FAMILIES.map((family) => (
           <section key={family} className="mb-4">
-            <h3 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-muted">
+            <h3 className="mb-2 text-[12px] font-semibold text-muted">
               {family}
             </h3>
             <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
@@ -313,13 +313,12 @@ export default function Appearance() {
                         <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold">
                           {palette.label}
                         </span>
-                        <span className="shrink-0 rounded-full bg-surface-2 px-1.5 py-0.5 text-[10.5px] font-semibold uppercase text-muted">
+                        <span className="shrink-0 rounded-full bg-surface-2 px-1.5 py-0.5 text-[10.5px] font-semibold text-muted">
                           {palette.mode === "dark" ? "nuit" : "jour"}
                         </span>
                         {active && (
                           <Check
                             size={14}
-                            weight="bold"
                             className="shrink-0 text-accent"
                             aria-hidden
                           />
@@ -415,7 +414,7 @@ export default function Appearance() {
               Mesure du texte, teinte du papier, force du canevas
             </span>
           </span>
-          <CaretRight size={16} className="shrink-0 text-muted" aria-hidden="true" />
+          <ChevronRight size={16} className="shrink-0 text-muted" aria-hidden="true" />
         </button>
       </Section>
 
@@ -430,7 +429,7 @@ export default function Appearance() {
         action="typographie"
         summary={layers[4].value}
       >
-        <h3 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-muted">
+        <h3 className="mb-2 text-[12px] font-semibold text-muted">
           Police des notes
         </h3>
         <Segmented
@@ -461,7 +460,7 @@ export default function Appearance() {
           className="mt-2 w-full"
         />
 
-        <h3 className="mb-2 mt-5 text-[12px] font-semibold uppercase tracking-wide text-muted">
+        <h3 className="mb-2 mt-5 text-[12px] font-semibold text-muted">
           Mesure du paragraphe
         </h3>
         <div className="grid grid-cols-2 gap-2">
@@ -494,7 +493,7 @@ export default function Appearance() {
           ))}
         </div>
 
-        <h3 className="mb-2 mt-5 text-[12px] font-semibold uppercase tracking-wide text-muted">
+        <h3 className="mb-2 mt-5 text-[12px] font-semibold text-muted">
           Fond de la note
         </h3>
         <div className="flex items-start gap-4">
@@ -530,7 +529,7 @@ export default function Appearance() {
           })}
         </div>
 
-        <h3 className="mb-2 mt-5 text-[12px] font-semibold uppercase tracking-wide text-muted">
+        <h3 className="mb-2 mt-5 text-[12px] font-semibold text-muted">
           Fond du canevas
         </h3>
         <p className="mb-2 text-[12.5px] leading-[18px] text-muted">
@@ -682,7 +681,7 @@ function CompositionStudio() {
       </div>
 
       <div className="border-t border-line bg-surface-2/60 px-4 py-3">
-        <p className="text-[11.5px] font-semibold uppercase tracking-wide text-muted">
+        <p className="text-[11.5px] font-semibold text-muted">
           Recette
         </p>
         <p className="mt-1 text-[13px] leading-[19px] text-ink">
@@ -732,13 +731,13 @@ function CompositionPreview({ wallUrlValue }: { wallUrlValue: string | null }) {
       <div className="relative">
         <div className="flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full bg-accent" aria-hidden />
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-ink/80">
+          <span className="text-[11px] font-semibold text-ink/80">
             {wall ? wall.label : "Papier uni"}
           </span>
         </div>
 
         <div className="mt-2 rounded-card border border-line bg-surface p-3">
-          <p className="text-[10.5px] font-semibold uppercase tracking-wide text-accent">
+          <p className="text-[10.5px] font-semibold text-accent">
             Cours · droit civil
           </p>
           <p className="mt-1 text-[15px] font-semibold leading-[20px] text-ink">
@@ -997,9 +996,8 @@ function Section({
             </span>
           )}
         </span>
-        <CaretDown
+        <ChevronDown
           size={18}
-          weight="bold"
           aria-hidden
           className={cn(
             "mt-1 shrink-0 text-muted transition-transform duration-200",
@@ -1028,7 +1026,7 @@ function Signatures() {
 
   return (
     <>
-      <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-muted">
+      <h3 className="mb-1 text-[12px] font-semibold text-muted">
         Signatures · un goût complet en un geste
       </h3>
       <p className="mb-2 text-[12.5px] leading-[18px] text-muted">
@@ -1097,7 +1095,6 @@ function Signatures() {
                   {active && (
                     <Check
                       size={14}
-                      weight="bold"
                       className="shrink-0 text-accent"
                       aria-hidden
                     />
@@ -1123,7 +1120,7 @@ function WallsGallery() {
 
   return (
     <>
-      <h3 className="mb-1 mt-5 text-[12px] font-semibold uppercase tracking-wide text-muted">
+      <h3 className="mb-1 mt-5 text-[12px] font-semibold text-muted">
         Galerie · {WALLS.length} fonds, {wallsBySeries().length} séries
       </h3>
       <p className="mb-2 text-[12.5px] leading-[18px] text-muted">
@@ -1202,7 +1199,7 @@ function WallsGallery() {
                     />
                     {active && (
                       <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-on-accent">
-                        <Check size={12} weight="bold" aria-hidden />
+                        <Check size={12} aria-hidden />
                       </span>
                     )}
                   </span>
@@ -1237,7 +1234,7 @@ function WallTuning() {
 
   return (
     <div className="mt-4 rounded-card border border-line bg-surface-2/50 p-3.5">
-      <h4 className="text-[12px] font-semibold uppercase tracking-wide text-muted">
+      <h4 className="text-[12px] font-semibold text-muted">
         Réglage du fond
       </h4>
       <label className="mt-2 block text-[12.5px] font-medium text-ink">
@@ -1286,7 +1283,7 @@ function AccentPresets({ dark }: { dark: boolean }) {
 
   return (
     <>
-      <h3 className="mb-2 mt-4 text-[12px] font-semibold uppercase tracking-wide text-muted">
+      <h3 className="mb-2 mt-4 text-[12px] font-semibold text-muted">
         Accent imposé
       </h3>
       <div className="flex flex-wrap items-center gap-2">
@@ -1328,7 +1325,7 @@ function AccentPresets({ dark }: { dark: boolean }) {
                 color: dark ? "#141210" : "#FFFFFF",
               }}
             >
-              {active && <Check size={17} weight="bold" />}
+              {active && <Check size={17} />}
             </button>
           );
         })}
@@ -1457,7 +1454,7 @@ function CustomAccent({
           style={{ background: valid ? value : "var(--surface-2)" }}
           title="Choisir une couleur"
         >
-          <Eyedropper
+          <Pipette
             size={18}
             aria-hidden
             className="pointer-events-none mix-blend-luminosity"
@@ -1525,9 +1522,9 @@ function CustomAccent({
           </div>
           <p className="mt-2 flex items-center gap-1.5 text-[12.5px] leading-[18px] text-muted">
             {result.level === "insuffisant" ? (
-              <WarningCircle size={15} className="shrink-0 text-danger" aria-hidden />
+              <AlertCircle size={15} className="shrink-0 text-danger" aria-hidden />
             ) : (
-              <Check size={15} weight="bold" className="shrink-0 text-accent" aria-hidden />
+              <Check size={15} className="shrink-0 text-accent" aria-hidden />
             )}
             Texte sur fond : {formatContrast(result.onBackground)} · {level}
             {result.adjusted && " · couleur ajustée pour rester lisible"}

@@ -2,16 +2,16 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
-  CalendarBlank,
-  CaretDown,
-  CaretLeft,
-  CaretRight,
-  CaretUp,
-  NotePencil,
-  ClockCounterClockwise,
-  Stack,
+  Calendar as CalendarIcon,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  SquarePen,
+  Repeat,
+  Layers,
   GraduationCap,
-} from "@phosphor-icons/react";
+} from "lucide-react";
 import { Screen } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { useContentStore } from "@/stores/useContentStore";
@@ -48,10 +48,10 @@ const WEEKDAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
 /* Le fil du bas nomme chaque événement : une pastille de couleur suffit dans la
    grille, pas dans une liste qu’on lit. */
-const KIND_META: Record<EventKind, { label: string; icon: typeof NotePencil }> = {
-  note: { label: "Note", icon: NotePencil },
-  review: { label: "Révision", icon: ClockCounterClockwise },
-  due: { label: "Échéance", icon: Stack },
+const KIND_META: Record<EventKind, { label: string; icon: typeof SquarePen }> = {
+  note: { label: "Note", icon: SquarePen },
+  review: { label: "Révision", icon: Repeat },
+  due: { label: "Échéance", icon: Layers },
   lesson: { label: "Leçon", icon: GraduationCap },
 };
 
@@ -140,7 +140,7 @@ export default function Calendar() {
           { label: "Einnote", to: "/" },
           {
             label: "Calendrier",
-            icon: <CalendarBlank size={14} weight="duotone" className="text-muted" aria-hidden />,
+            icon: <CalendarIcon size={14} className="text-muted" aria-hidden />,
           },
         ]}
         right={
@@ -151,7 +151,7 @@ export default function Calendar() {
               aria-label="Mois précédent"
               className="notion-btn min-h-[28px] px-2"
             >
-              <CaretLeft size={14} weight="bold" aria-hidden />
+              <ChevronLeft size={14} aria-hidden />
             </button>
             <button
               type="button"
@@ -169,7 +169,7 @@ export default function Calendar() {
               aria-label="Mois suivant"
               className="notion-btn min-h-[28px] px-2"
             >
-              <CaretRight size={14} weight="bold" aria-hidden />
+              <ChevronRight size={14} aria-hidden />
             </button>
           </div>
         }
@@ -179,7 +179,7 @@ export default function Calendar() {
         <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-card bg-surface-2 text-accent">
-              <CalendarBlank size={26} weight="duotone" aria-hidden />
+              <CalendarIcon size={26} aria-hidden />
             </div>
             <h1 className="notion-h1">Calendrier</h1>
             <p className="mt-1 max-w-[62ch] text-[13.5px] leading-[19px] text-muted">
@@ -261,7 +261,7 @@ export default function Calendar() {
               {WEEKDAYS.map((day) => (
                 <span
                   key={day}
-                  className="text-center text-[11px] font-medium uppercase tracking-wide text-muted"
+                  className="text-center text-[11px] font-medium text-muted"
                 >
                   {day}
                 </span>
@@ -280,7 +280,7 @@ export default function Calendar() {
                     aria-label={`${dayLabel(day.date)}${day.events.length > 0 ? `, ${day.events.length} événement${day.events.length > 1 ? "s" : ""}` : ""}`}
                     aria-current={isSelected ? "date" : undefined}
                     className={cn(
-                      "flex min-h-[66px] flex-col items-start justify-between border-b border-r border-line p-1.5 text-left text-[12px] transition-colors",
+                      "flex min-h-[48px] sm:min-h-[66px] flex-col items-start justify-between border-b border-r border-line p-1.5 text-left text-[12px] transition-colors",
                       day.inMonth ? "text-ink" : "text-muted/45",
                       isSelected ? "bg-accent-soft/60" : "hover:bg-surface-2",
                     )}
@@ -340,7 +340,7 @@ export default function Calendar() {
 
             {dayEvents.length === 0 && (
               <p className="mt-3 flex items-center gap-1.5 rounded-rect bg-surface-2 px-2.5 py-2 text-[12px] text-muted">
-                <CalendarBlank size={14} aria-hidden />
+                <CalendarIcon size={14} aria-hidden />
                 Aucune activité enregistrée.
               </p>
             )}
@@ -369,7 +369,7 @@ export default function Calendar() {
                   const Icon = KIND_META[kind].icon;
                   return (
                     <li key={kind} className="flex items-center gap-1">
-                      <Icon size={13} weight="duotone" className="text-muted" aria-hidden />
+                      <Icon size={13} className="text-muted" aria-hidden />
                       <span className="tabular-nums">{monthByKind[kind]}</span>
                       <span>
                         {KIND_META[kind].label.toLowerCase()}
@@ -401,7 +401,7 @@ export default function Calendar() {
                       <h3 className="text-[13.5px] font-semibold">
                         {dayLabelFromKey(group.date)}
                         {group.date === dayKey(now) && (
-                          <span className="notion-tag ml-1.5 text-[10.5px] uppercase tracking-wide" data-tone="accent">
+                          <span className="notion-tag ml-1.5 text-[10.5px]" data-tone="accent">
                             aujourd’hui
                           </span>
                         )}
@@ -425,7 +425,6 @@ export default function Calendar() {
                             >
                               <Icon
                                 size={14}
-                                weight="duotone"
                                 className="shrink-0 text-muted"
                                 aria-hidden
                               />
@@ -472,11 +471,11 @@ export default function Calendar() {
               >
                 {showAll ? (
                   <>
-                    <CaretUp size={13} weight="bold" aria-hidden /> Réduire
+                    <ChevronUp size={13} aria-hidden /> Réduire
                   </>
                 ) : (
                   <>
-                    <CaretDown size={13} weight="bold" aria-hidden /> Afficher les{" "}
+                    <ChevronDown size={13} aria-hidden /> Afficher les{" "}
                     {hiddenCount} autres jours
                   </>
                 )}

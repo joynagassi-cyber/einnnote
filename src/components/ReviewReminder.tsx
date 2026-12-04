@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, X } from "@phosphor-icons/react";
+import {
+  Bell,
+  X,
+} from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
 import { useContentStore } from "@/stores/useContentStore";
 import { reminderDue, reviewSettings } from "@/lib/scheduler";
@@ -70,7 +73,7 @@ export function ReviewReminder() {
       className="mt-3 flex items-start gap-3 rounded-card border border-line bg-surface p-3.5"
     >
       <span className="tile h-9 w-9 shrink-0" aria-hidden>
-        <Bell size={17} weight="duotone" className="text-accent" />
+        <Bell size={17} className="text-accent" />
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-[14px] font-semibold">
@@ -102,7 +105,7 @@ export function ReviewReminder() {
         }}
         className="icon-btn -mr-1 -mt-1 h-8 w-8 shrink-0 text-muted"
       >
-        <X size={16} weight="bold" />
+        <X size={16} />
       </button>
     </section>
   );

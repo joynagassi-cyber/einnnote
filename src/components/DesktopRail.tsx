@@ -10,22 +10,25 @@ import {
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   Bell,
-  CaretDoubleLeft,
-  CaretDoubleRight,
-  CaretDown,
-  CaretRight,
-  DotsSixVertical,
-  FolderSimple,
-  Gear,
+  BookHeart,
+  ChevronsLeft,
+  ChevronsRight,
+  ChevronDown,
+  ChevronRight,
+  GripVertical,
+  Folder,
+  Settings,
   Keyboard,
-  MagnifyingGlass,
+  Search,
   Moon,
-  Plus,
-  Stack,
+  SquarePlus,
+  Layers,
   Sun,
-  Trash,
-  type Icon,
-} from "@phosphor-icons/react";
+  Trash2,
+  type LucideIcon,
+} from "lucide-react";
+import { useJournalStore } from "@/stores/useJournalStore";
+import { getEinnoteIcon } from "@/lib/editor/domternal/icons";
 import { cn } from "@/lib/utils";
 import { useContentStore } from "@/stores/useContentStore";
 import { effectiveMode, useAppStore } from "@/stores/useAppStore";
@@ -206,6 +209,9 @@ export function DesktopRail({
   const zettel = useContentStore((s) => s.zettel);
   const vaults = useContentStore((s) => s.vaults);
   const projects = useContentStore((s) => s.projects);
+  const journals = useJournalStore((s) => s.journals);
+  const [journalsOpen, setJournalsOpen] = useState(true);
+  const [spacesOpen, setSpacesOpen] = useState(true);
   const settings = useAppStore((s) => s.settings);
   const toggleTheme = useAppStore((s) => s.toggleTheme);
   const setNotebookName = useAppStore((s) => s.setNotebookName);
@@ -447,11 +453,11 @@ export function DesktopRail({
       onPointerUp={finishDrag}
       onPointerLeave={() => setOverId(null)}
     >
-      {/* 1. En-tête du carnet */}
+      {/* 1. En-tête du carnet (.ws dans v10) */}
       <div
         className={cn(
-          "flex items-center justify-between gap-1.5 pt-3.5 pb-2",
-          compact ? "flex-col gap-2 px-2" : "px-3",
+          "flex items-center justify-between gap-2",
+          compact ? "flex-col gap-2 px-2 pb-2 pt-3" : "px-3 pb-1 pt-2.5",
         )}
       >
         {compact ? (
@@ -460,7 +466,7 @@ export function DesktopRail({
             onClick={() => navigate("/")}
             aria-label={`${notebookName} — accueil`}
             title={notebookName}
-            className="brand-mark h-9 w-9 text-[16px]"
+            className="grid h-[26px] w-[26px] place-items-center rounded-[5px] bg-accent text-[13px] font-semibold text-on-accent"
           >
             {notebookInitial}
           </button>
@@ -470,7 +476,7 @@ export function DesktopRail({
               type="button"
               onClick={() => navigate("/")}
               aria-label="Accueil Einnote"
-              className="brand-mark h-8 w-8 shrink-0 text-[15px]"
+              className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[5px] bg-accent text-[12px] font-semibold text-on-accent"
             >
               {notebookInitial}
             </button>
@@ -493,25 +499,20 @@ export function DesktopRail({
                 }}
                 autoFocus
                 aria-label="Nom du carnet"
-                className="h-7 min-w-0 flex-1 rounded-rect border border-accent bg-bg px-1.5 font-serif text-[15px] font-semibold text-ink outline-none"
+                className="h-7 min-w-0 flex-1 rounded-rect border border-accent bg-bg px-1.5 text-[14px] font-semibold text-ink outline-none"
               />
             ) : (
-              <div className="min-w-0 flex-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setBookDraft(notebookName);
-                    setEditingBook(true);
-                  }}
-                  title="Renommer le carnet"
-                  className="block w-full truncate rounded-rect px-1 py-0.5 text-left font-serif text-[15px] font-semibold leading-tight text-ink hover:bg-surface-2"
-                >
-                  {notebookName}
-                </button>
-                <span className="block truncate px-1 text-[11px] leading-tight text-muted">
-                  Einnote
-                </span>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setBookDraft(notebookName);
+                  setEditingBook(true);
+                }}
+                title="Renommer le carnet"
+                className="min-w-0 flex-1 truncate rounded-rect px-1 py-0.5 text-left text-[14px] font-semibold text-ink hover:bg-surface-2"
+              >
+                {notebookName === "Mon carnet" ? "Einnote" : notebookName}
+              </button>
             )}
           </div>
         )}
@@ -526,9 +527,9 @@ export function DesktopRail({
                 : "Rappels et révision"
             }
             title={due > 0 ? `${due} à réviser` : "Révision"}
-            className="icon-btn relative h-8 w-8 shrink-0"
+            className="icon-btn relative h-7 w-7 shrink-0 text-muted hover:text-ink"
           >
-            <Bell size={17} weight={due > 0 ? "fill" : "regular"} aria-hidden />
+            <Bell size={15} strokeWidth={1.75} aria-hidden />
             {due > 0 && (
               <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold leading-none text-on-accent">
                 {due}
@@ -539,59 +540,20 @@ export function DesktopRail({
             type="button"
             onClick={onToggleWidth}
             aria-label={compact ? "Déplier la barre latérale" : "Replier la barre latérale"}
-            title={compact ? "Déplier" : "Replier"}
+            title={compact ? "Déplier" : "Replier (Ctrl \\)"}
             aria-expanded={!compact}
-            className="icon-btn h-8 w-8 shrink-0"
+            className="icon-btn h-7 w-7 shrink-0 text-muted hover:text-ink"
           >
             {compact ? (
-              <CaretDoubleRight size={16} weight="bold" aria-hidden />
+              <ChevronsRight size={15} strokeWidth={1.75} aria-hidden />
             ) : (
-              <CaretDoubleLeft size={16} weight="bold" aria-hidden />
+              <ChevronsLeft size={15} strokeWidth={1.75} aria-hidden />
             )}
           </button>
         </div>
       </div>
 
-      {/* 2. Recherche et création */}
-      <div className={cn("flex flex-col gap-1.5 pb-2", compact ? "items-center px-1.5" : "px-3")}>
-        <button
-          type="button"
-          onClick={() => {
-            if (pathname !== "/") navigate("/");
-            window.requestAnimationFrame(() =>
-              document.dispatchEvent(new Event(FOCUS_SEARCH_EVENT)),
-            );
-          }}
-          aria-label="Rechercher"
-          title="Rechercher (/)"
-          className={cn(
-            "flex items-center rounded-rect border border-line bg-bg text-[13.5px] text-muted transition-colors hover:bg-surface-2 hover:text-ink",
-            compact ? "h-9 w-9 justify-center" : "h-9 w-full justify-between px-2.5",
-          )}
-        >
-          <span className="flex items-center gap-2">
-            <MagnifyingGlass size={15} weight="bold" aria-hidden />
-            {!compact && <span>Rechercher</span>}
-          </span>
-          {!compact && <kbd className="kbd text-[11px]">/</kbd>}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => navigate("/new")}
-          aria-label="Nouvelle note"
-          title="Nouvelle note"
-          className={cn(
-            "flex items-center justify-center gap-1.5 rounded-rect bg-accent font-semibold text-on-accent transition-opacity hover:opacity-95",
-            compact ? "h-9 w-9" : "h-9 w-full px-3 text-[13.5px]",
-          )}
-        >
-          <Plus size={16} weight="bold" aria-hidden />
-          {!compact && <span>Nouvelle note</span>}
-        </button>
-      </div>
-
-      {/* 3. Navigation principale + Arbre Espaces */}
+      {/* 2. Actions rapides & Navigation principale + Sections (.scroll dans v10) */}
       <nav
         className={cn(
           "flex-1 overflow-y-auto pb-3 pt-1",
@@ -599,6 +561,45 @@ export function DesktopRail({
         )}
         aria-label="Navigation du bureau"
       >
+        <div className={cn("mb-0.5 flex flex-col gap-0.5", compact && "items-center")}>
+          <button
+            type="button"
+            onClick={() => {
+              if (pathname !== "/") navigate("/");
+              window.requestAnimationFrame(() =>
+                document.dispatchEvent(new Event(FOCUS_SEARCH_EVENT)),
+              );
+            }}
+            aria-label="Rechercher"
+            title="Rechercher (/)"
+            className={cn(
+              "flex items-center rounded-rect text-[13.5px] font-medium text-muted transition-colors hover:bg-surface-2 hover:text-ink",
+              compact ? "h-9 w-9 justify-center" : "min-h-[30px] w-full gap-2 px-2",
+            )}
+          >
+            <Search size={16} strokeWidth={1.75} className="shrink-0" aria-hidden />
+            {!compact && <span className="flex-1 truncate text-left">Rechercher</span>}
+            {!compact && <small className="text-[11.5px] font-normal text-muted">Ctrl K</small>}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate("/new")}
+            aria-label="Nouvelle note"
+            title="Nouvelle note"
+            aria-current={pathname === "/new" ? "page" : undefined}
+            className={cn(
+              "flex items-center rounded-rect text-[13.5px] font-medium transition-colors",
+              pathname === "/new"
+                ? "bg-surface-2 font-semibold text-ink"
+                : "text-muted hover:bg-surface-2 hover:text-ink",
+              compact ? "h-9 w-9 justify-center" : "min-h-[30px] w-full gap-2 px-2",
+            )}
+          >
+            <SquarePlus size={16} strokeWidth={1.75} className="shrink-0" aria-hidden />
+            {!compact && <span className="flex-1 truncate text-left">Nouvelle note</span>}
+          </button>
+        </div>
         <div
           className="flex flex-col gap-0.5"
           onPointerUp={finishDrag}
@@ -665,7 +666,7 @@ export function DesktopRail({
                             : "h-7 w-6 opacity-35 group-hover:opacity-100",
                         )}
                       >
-                        <DotsSixVertical size={13} weight="bold" aria-hidden />
+                        <GripVertical size={13} aria-hidden />
                       </button>
                     </PopoverTrigger>
                     <PopoverContent side="right" align="start" className="w-44 p-1.5">
@@ -706,13 +707,77 @@ export function DesktopRail({
           ))}
         </div>
 
+        {/* Section Journaux (maquette v10) */}
+        {!compact && (
+          <div className="mt-3.5">
+            <div className="px-1 pb-0.5">
+              <button
+                type="button"
+                aria-expanded={journalsOpen}
+                aria-label="Section Journaux"
+                onClick={() => setJournalsOpen((v) => !v)}
+                className="flex min-h-[24px] w-full items-center gap-1 rounded-rect px-1.5 text-[12px] font-semibold text-muted hover:bg-surface-2 hover:text-ink"
+              >
+                {journalsOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                <span>Journaux</span>
+              </button>
+            </div>
+            {journalsOpen && (
+              <div className="flex flex-col gap-0.5">
+                <button
+                  type="button"
+                  onClick={() => navigate("/journals")}
+                  aria-current={pathname === "/journals" ? "page" : undefined}
+                  className={cn(
+                    "flex min-h-[30px] w-full items-center gap-2 rounded-rect px-2 text-[13.5px] font-medium transition-colors",
+                    pathname === "/journals"
+                      ? "bg-surface-2 font-semibold text-ink"
+                      : "text-muted hover:bg-surface-2 hover:text-ink",
+                  )}
+                >
+                  <BookHeart size={16} strokeWidth={1.75} className="shrink-0" aria-hidden />
+                  <span className="truncate">Tous les journaux</span>
+                </button>
+                {journals.map((j) => {
+                  const IconComp = getEinnoteIcon(j.icon).component;
+                  const jActive = pathname === `/journals/${j.id}`;
+                  return (
+                    <button
+                      key={j.id}
+                      type="button"
+                      onClick={() => navigate(`/journals/${j.id}`)}
+                      aria-current={jActive ? "page" : undefined}
+                      className={cn(
+                        "flex min-h-[28px] w-full items-center gap-2 rounded-rect pl-6 pr-2 text-[13px] font-medium transition-colors",
+                        jActive
+                          ? "bg-surface-2 font-semibold text-ink"
+                          : "text-muted hover:bg-surface-2 hover:text-ink",
+                      )}
+                    >
+                      <IconComp size={15} strokeWidth={1.75} className="shrink-0" aria-hidden />
+                      <span className="truncate">{j.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Section Espaces : arborescence Projet -> Vault / Notes */}
         {!compact && projects.length > 0 && (
-          <div className="mt-4 border-t border-line pt-3">
-            <div className="flex items-center justify-between px-2 pb-1">
-              <span className="text-[12.5px] font-semibold text-muted">
-                Espaces
-              </span>
+          <div className="mt-3.5">
+            <div className="flex items-center justify-between px-1 pb-0.5">
+              <button
+                type="button"
+                aria-expanded={spacesOpen}
+                aria-label="Section Espaces"
+                onClick={() => setSpacesOpen((v) => !v)}
+                className="flex min-h-[24px] items-center gap-1 rounded-rect px-1.5 text-[12px] font-semibold text-muted hover:bg-surface-2 hover:text-ink"
+              >
+                {spacesOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                <span>Espaces</span>
+              </button>
               <button
                 type="button"
                 onClick={() => navigate("/spaces")}
@@ -726,6 +791,7 @@ export function DesktopRail({
               ref={treeRef}
               role="tree"
               aria-label="Arborescence des espaces et notes"
+              hidden={!spacesOpen}
               className="flex flex-col gap-0.5"
             >
               {projects.map((project) => {
@@ -770,7 +836,7 @@ export function DesktopRail({
                           }}
                           className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted hover:text-ink"
                         >
-                          {pOpen ? <CaretDown size={12} weight="bold" /> : <CaretRight size={12} weight="bold" />}
+                          {pOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
                         </button>
                       ) : (
                         <span className="w-5 shrink-0" aria-hidden />
@@ -782,7 +848,7 @@ export function DesktopRail({
                         aria-current={pActive ? "page" : undefined}
                         className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
                       >
-                        <FolderSimple size={15} weight={pActive ? "fill" : "regular"} className="shrink-0 text-muted" aria-hidden />
+                        <Folder size={15} className="shrink-0 text-muted" aria-hidden />
                         <span className="truncate">{project.name}</span>
                       </button>
                     </div>
@@ -826,7 +892,7 @@ export function DesktopRail({
                                     }}
                                     className="flex h-4 w-4 shrink-0 items-center justify-center rounded text-muted hover:text-ink"
                                   >
-                                    {vOpen ? <CaretDown size={11} weight="bold" /> : <CaretRight size={11} weight="bold" />}
+                                    {vOpen ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
                                   </button>
                                 ) : (
                                   <span className="w-4 shrink-0" aria-hidden />
@@ -838,7 +904,7 @@ export function DesktopRail({
                                   aria-current={vActive ? "page" : undefined}
                                   className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
                                 >
-                                  <Stack size={14} className="shrink-0 text-muted" aria-hidden />
+                                  <Layers size={14} className="shrink-0 text-muted" aria-hidden />
                                   <span className="truncate">{vault.name}</span>
                                 </button>
                               </div>
@@ -933,7 +999,7 @@ export function DesktopRail({
             pathname === "/settings/trash" && "bg-accent-soft text-accent-ink",
           )}
         >
-          <Trash size={17} weight="regular" aria-hidden />
+          <Trash2 size={17} aria-hidden />
         </button>
 
         <button
@@ -945,9 +1011,9 @@ export function DesktopRail({
           className="icon-btn h-9 w-9"
         >
           {isDark ? (
-            <Sun size={17} weight="bold" aria-hidden />
+            <Sun size={17} aria-hidden />
           ) : (
-            <Moon size={17} weight="bold" aria-hidden />
+            <Moon size={17} aria-hidden />
           )}
         </button>
 
@@ -964,7 +1030,7 @@ export function DesktopRail({
               "bg-accent-soft text-accent-ink",
           )}
         >
-          <Gear size={17} weight="regular" aria-hidden />
+          <Settings size={17} aria-hidden />
         </button>
 
         {!compact && onShowShortcuts && (
@@ -975,7 +1041,7 @@ export function DesktopRail({
             title="Raccourcis (?)"
             className="icon-btn h-9 w-9"
           >
-            <Keyboard size={17} weight="regular" aria-hidden />
+            <Keyboard size={17} aria-hidden />
           </button>
         )}
       </div>
@@ -1014,7 +1080,7 @@ export function DesktopRail({
 }
 
 function RailItem({
-  icon: Icon,
+  icon: LucideIcon,
   label,
   badge,
   active,
@@ -1024,7 +1090,7 @@ function RailItem({
   onClick,
   handle,
 }: {
-  icon: Icon;
+  icon: LucideIcon;
   label: string;
   badge?: number;
   active: boolean;
@@ -1058,9 +1124,8 @@ function RailItem({
           compact ? "h-9 justify-center px-0" : "gap-2.5 px-2.5 py-1.5",
         )}
       >
-        <Icon
+        <LucideIcon
           size={17}
-          weight={active ? "fill" : "regular"}
           aria-hidden="true"
           className={active ? "text-ink" : "text-muted"}
         />

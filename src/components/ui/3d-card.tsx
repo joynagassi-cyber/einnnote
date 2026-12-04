@@ -7,7 +7,9 @@ import {
   type ReactNode,
 } from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
-import { ArrowUpRight } from "@phosphor-icons/react";
+import {
+  ArrowUpRight,
+} from "lucide-react";
 import { useMotionReduced } from "@/lib/cards/motion";
 import { cn } from "@/lib/utils";
 
@@ -218,7 +220,7 @@ export function ImageCard3D({
                 aria-label={`En savoir plus sur ${title}`}
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20 ring-1 ring-inset ring-white/30 backdrop-blur transition-colors hover:bg-white/30"
               >
-                <ArrowUpRight size={17} weight="bold" />
+                <ArrowUpRight size={17} />
               </a>
             )}
           </div>

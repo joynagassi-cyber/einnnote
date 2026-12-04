@@ -2,16 +2,16 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
-  Cards,
-  CheckCircle,
-  ClockCounterClockwise,
-  DotsThree,
-  Gear,
+  Layers,
+  CircleCheck,
+  Repeat,
+  Ellipsis,
+  Settings,
   GraduationCap,
-  House,
+  Home,
   X,
-  type Icon,
-} from "@phosphor-icons/react";
+  type LucideIcon,
+} from "lucide-react";
 import { Overlay } from "@/components/Overlay";
 import { cn } from "@/lib/utils";
 import { useContentStore } from "@/stores/useContentStore";
@@ -73,7 +73,7 @@ export function AppBar({
           className="icon-btn"
           onClick={onBack ?? (() => navigate(-1))}
         >
-          <X size={24} weight="bold" />
+          <X size={24} />
         </button>
       ) : back ? (
         <button
@@ -82,7 +82,7 @@ export function AppBar({
           className="icon-btn"
           onClick={onBack ?? (() => navigate(-1))}
         >
-          <ArrowLeft size={24} weight="bold" />
+          <ArrowLeft size={24} />
         </button>
       ) : (
         <span className="w-11" aria-hidden="true" />
@@ -165,7 +165,7 @@ export function BottomNav() {
               data-active={parked.some((item) => isActive(item.to))}
             >
               <span className="relative">
-                <DotsThree size={24} weight="bold" />
+                <Ellipsis size={24} />
               </span>
               <span>Plus</span>
             </button>
@@ -192,13 +192,13 @@ export function BottomNav() {
 
 function NavButton({
   label,
-  icon: Icon,
+  icon: LucideIcon,
   badge,
   active,
   onClick,
 }: {
   label: string;
-  icon: Icon;
+  icon: LucideIcon;
   badge?: number;
   active: boolean;
   onClick: () => void;
@@ -212,7 +212,7 @@ function NavButton({
       className="nav-item"
     >
       <span className="relative">
-        <Icon size={24} weight={active ? "fill" : "regular"} />
+        <LucideIcon size={24} />
         {badge !== undefined && badge > 0 && (
           <span className="absolute -right-2.5 -top-1.5 min-w-[18px] rounded-full bg-accent px-1 py-0.5 text-center text-[11px] font-bold leading-none text-on-accent">
             {badge}
@@ -312,7 +312,7 @@ export function ToastHost() {
   if (!message) return null;
   return (
     <div className="toast" role="status" aria-live="polite" onClick={hide}>
-      {tone === "accent" && <CheckCircle size={18} weight="fill" aria-hidden />}
+      {tone === "accent" && <CircleCheck size={18} aria-hidden />}
       <span>{message}</span>
       {action && (
         <button
@@ -332,12 +332,12 @@ export function ToastHost() {
 }
 
 export function EmptyState({
-  icon: Icon = Cards,
+  icon: LucideIcon = Layers,
   title,
   description,
   action,
 }: {
-  icon?: typeof Cards;
+  icon?: typeof Layers;
   title: string;
   description: string;
   action?: ReactNode;
@@ -345,7 +345,7 @@ export function EmptyState({
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
       <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-card bg-accent-soft text-accent">
-        <Icon size={28} weight="duotone" />
+        <LucideIcon size={28} />
       </div>
       <h2 className="font-serif text-[19px] font-semibold">{title}</h2>
       <p className="mt-2 max-w-[38ch] text-[15px] leading-[22px] text-muted">

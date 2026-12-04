@@ -6,7 +6,10 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
-import { MagnifyingGlass, X } from "@phosphor-icons/react";
+import {
+  Search,
+  X,
+} from "lucide-react";
 import {
   COMMANDS,
   isAvailable,
@@ -181,7 +184,7 @@ export function Palette({
         className="relative flex max-h-[76vh] w-full flex-col overflow-hidden rounded-t-big border border-line bg-surface shadow-lift sm:max-w-[560px] sm:rounded-big"
       >
         <div className="flex items-center gap-2 border-b border-line px-3 py-2.5">
-          <MagnifyingGlass size={17} className="shrink-0 text-muted" aria-hidden />
+          <Search size={17} className="shrink-0 text-muted" aria-hidden />
           <input
             ref={inputRef}
             value={query}
@@ -198,7 +201,7 @@ export function Palette({
             aria-label="Fermer"
             className="icon-btn h-8 w-8 shrink-0"
           >
-            <X size={15} weight="bold" />
+            <X size={15} />
           </button>
         </div>
 
@@ -225,7 +228,7 @@ export function Palette({
             return (
               <div key={command.id}>
                 {newGroup && (
-                  <p className="px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+                  <p className="px-2.5 pb-1 pt-2 text-[11px] font-semibold text-muted">
                     {command.group}
                   </p>
                 )}
@@ -245,7 +248,7 @@ export function Palette({
                     !enabled && "opacity-55",
                   )}
                 >
-                  <Icon size={17} weight="duotone" className="shrink-0 text-muted" aria-hidden />
+                  <Icon size={17} className="shrink-0 text-muted" aria-hidden />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13.5px] font-medium">{command.label}</span>
                     {!enabled && command.unavailable && (

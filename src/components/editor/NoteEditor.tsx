@@ -52,7 +52,11 @@ import {
   TableRow,
 } from "@domternal/extension-table";
 import { common, createLowlight } from "lowlight";
-import { DotsThree, Hash, Ruler } from "@phosphor-icons/react";
+import {
+  Ellipsis,
+  Hash,
+  Ruler,
+} from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
 import { useToast } from "@/stores/useToast";
 import type { Block } from "@/types";
@@ -69,6 +73,7 @@ import {
   EinnoteActions,
 } from "@/lib/editor/domternal/extensions/EinnoteActions";
 import { EinnoteSyntax } from "@/lib/editor/domternal/extensions/EinnoteSyntax";
+import { TestMode, testModePluginKey, type TestModeStateRef } from "@/lib/editor/domternal/extensions/TestMode";
 import "@/lib/editor/domternal/domternal.css";
 import { Palette } from "@/components/commands/Palette";
 import { FindReplace } from "@/components/editor/FindReplace";
@@ -104,6 +109,8 @@ const EINNOTE_TOOLBAR_LAYOUT: ToolbarLayoutEntry[] = [
   "textColor",
   "highlight",
   " | ",
+  "outdentBlock",
+  "indentBlock",
   "bulletList",
   "taskList",
   " | ",
@@ -125,9 +132,8 @@ const BUBBLE_CONTEXTS = {
     "code",
     "highlight",
     "link",
-    "askQuestion",
   ],
-  link: ["link", "askQuestion"],
+  link: ["link"],
   image: ["imageAlignLeft", "imageAlignCenter", "imageAlignRight", "editImage", "deleteImage"],
   table: true as const,
 };
@@ -151,6 +157,7 @@ export function NoteEditor({
   reading = false,
   testMode = false,
   testRevealed = false,
+  onTestMaskCountChange,
   activeBlockId,
   onBlockFocus,
   notes = [],
@@ -170,6 +177,7 @@ export function NoteEditor({
   reading?: boolean;
   testMode?: boolean;
   testRevealed?: boolean;
+  onTestMaskCountChange?: (count: number) => void;
   activeBlockId?: string | null;
   onBlockFocus?: (blockId: string) => void;
   notes?: NoteRef[];
@@ -190,6 +198,16 @@ export function NoteEditor({
   const [linkOpen, setLinkOpen] = useState(false);
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
   const [tick, setTick] = useState(0);
+  const [revealedIds, setRevealedIds] = useState<Set<string>>(() => new Set());
+  const [maskedOverlays, setMaskedOverlays] = useState<
+    { key: string; top: number; left: number; height: number }[]
+  >([]);
+  const testModeRef = useRef<TestModeStateRef>({
+    testMode,
+    testRevealed,
+    revealedIds,
+  });
+  testModeRef.current = { testMode, testRevealed, revealedIds };
   const [tagMenu, setTagMenu] = useState<{ start: number; query: string } | null>(null);
   const [tagCursor, setTagCursor] = useState(0);
 
@@ -264,7 +282,7 @@ export function NoteEditor({
       ClearFormatting,
       Typography,
       Placeholder.configure({
-        placeholder: "Commencez à écrire, ou tapez / pour insérer un bloc…",
+        placeholder: "Entrez un / pour insérer un bloc ou commencez à taper",
       }),
       UniqueID.configure({
         attributeName: "data-block-id",
@@ -309,6 +327,9 @@ export function NoteEditor({
       EinnoteSyntax.configure({
         noteExistsRef,
         onOpenNoteTitleRef,
+      }),
+      TestMode.configure({
+        stateRef: testModeRef,
       }),
     ],
     [],
@@ -451,36 +472,76 @@ export function NoteEditor({
     };
   }, [editor, askFromSelection]);
 
-  /* Mode test accessible : masque les détails de niveau 3 (aria-hidden + inert)
-     tant que l’utilisateur n’a pas choisi « Afficher la réponse ». */
+  /* Réinitialise les révélations individuelles quand on quitte le mode test */
+  useEffect(() => {
+    if (!testMode || testRevealed) {
+      setRevealedIds(new Set());
+    }
+  }, [testMode, testRevealed]);
+
+  const exportSelection = useCallback(() => {
+    const currentHost = hostRef.current;
+    if (!currentHost) return;
+    const selected = currentHost.selectedText().trim();
+    const content = selected || currentHost.text().trim();
+    if (!content) {
+      toast("Aucun texte à exporter");
+      return;
+    }
+    const blob = new Blob([content], { type: "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = selected ? "selection.md" : "extrait-note.md";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    toast(selected ? "Sélection exportée" : "Extrait exporté", "accent");
+  }, [toast]);
+
+  /* Mode test accessible : synchronise les décorations ProseMirror et mesure les repères « Réponse masquée ». */
   useEffect(() => {
     if (!editor || editor.isDestroyed) return;
+    testModeRef.current = { testMode, testRevealed, revealedIds };
+    editor.view.dispatch(editor.state.tr.setMeta(testModePluginKey, { refresh: true }));
+
     const dom = editor.view.dom;
-    const detailNodes = dom.querySelectorAll<HTMLElement>(
-      '[data-indent="2"], [data-indent="3"], li li li',
+    const allInertCandidates = Array.from(
+      dom.querySelectorAll<HTMLElement>("[data-test-masked], [inert]"),
     );
-    detailNodes.forEach((node) => {
-      if (!testMode) {
-        node.removeAttribute("data-test-masked");
-        node.removeAttribute("data-test-revealed");
-        node.removeAttribute("aria-hidden");
-        node.inert = false;
-        return;
-      }
-      node.setAttribute("data-test-masked", "true");
-      if (testRevealed) {
-        node.setAttribute("data-test-revealed", "true");
-        node.removeAttribute("aria-hidden");
-        node.inert = false;
-      } else {
-        node.removeAttribute("data-test-revealed");
-        node.setAttribute("aria-hidden", "true");
-        node.inert = true;
+    allInertCandidates.forEach((node) => {
+      const shouldBeInert =
+        testMode &&
+        node.getAttribute("data-test-masked") === "true" &&
+        node.getAttribute("data-test-revealed") !== "true";
+      node.inert = shouldBeInert;
+    });
+    const maskedNodes = Array.from(
+      dom.querySelectorAll<HTMLElement>('[data-test-masked="true"]:not([data-test-revealed="true"])'),
+    );
+    const sheetRect = sheetRef.current?.getBoundingClientRect();
+    const overlays: { key: string; top: number; left: number; height: number }[] = [];
+
+    maskedNodes.forEach((node, index) => {
+      const key =
+        node.getAttribute("data-test-key") ||
+        node.getAttribute("data-block-id") ||
+        `detail-${index}`;
+      if (sheetRect) {
+        const rect = node.getBoundingClientRect();
+        overlays.push({
+          key,
+          top: Math.max(0, rect.top - sheetRect.top),
+          left: Math.max(0, rect.left - sheetRect.left),
+          height: rect.height,
+        });
       }
     });
-  }, [editor, testMode, testRevealed, tick]);
 
-  /* Raccourcis clavier globaux dans la note (Ctrl+F, Ctrl+K, Shift+Ctrl+V, Alt+Q, Ctrl+Shift+H) */
+    setMaskedOverlays(testMode ? overlays : []);
+    onTestMaskCountChange?.(testMode ? maskedNodes.length : 0);
+  }, [editor, testMode, testRevealed, revealedIds, tick, onTestMaskCountChange]);
+
+  /* Raccourcis clavier globaux dans la note (Ctrl+F, Ctrl+K, Shift+Ctrl+V, Alt+Q, Ctrl+Shift+H, Ctrl+Shift+E) */
   useEffect(() => {
     if (!editor) return;
     const dom = editor.view.dom;
@@ -502,6 +563,11 @@ export function NoteEditor({
         hostRef.current?.highlight("#f6e3a1");
         return;
       }
+      if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === "e") {
+        event.preventDefault();
+        exportSelection();
+        return;
+      }
       if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === "v") {
         event.preventDefault();
         void navigator.clipboard
@@ -519,7 +585,7 @@ export function NoteEditor({
 
     dom.addEventListener("keydown", onKeyDown);
     return () => dom.removeEventListener("keydown", onKeyDown);
-  }, [editor, toast]);
+  }, [editor, toast, askFromSelection, exportSelection]);
 
   const openPalette = useCallback(
     (mode: "run" | "add" | "insert" = "run") => {
@@ -829,6 +895,33 @@ export function NoteEditor({
                 if (editor.isActive("details")) editor.chain().focus().unsetDetails().run();
                 else editor.chain().focus().setDetails().run();
               }}
+              onToggleCodeBlock={() => {
+                if (!editor) return;
+                editor.chain().focus().toggleCodeBlock().run();
+              }}
+              onInsertFormula={() => {
+                if (!editor) return;
+                const expr = window.prompt("Formule (syntaxe LaTeX)", "E = mc^2");
+                if (expr && expr.trim()) {
+                  editor.chain().focus().insertContent(`$$${expr.trim()}$$`).run();
+                }
+              }}
+              onInsertFootnote={() => {
+                if (!editor) return;
+                const text = window.prompt("Note de bas de page", "Source ou précision");
+                if (text && text.trim()) {
+                  editor.chain().focus().insertContent(` [^${text.trim()}]`).run();
+                }
+              }}
+              onCycleTextColor={() => {
+                if (!host) return;
+                const palette = [null, "#0f766e", "#1d4ed8", "#b45309", "#b91c1c"];
+                const current = host.currentColor();
+                const idx = palette.indexOf(current);
+                const next = palette[(idx + 1) % palette.length];
+                host.setColor(next);
+              }}
+              onExportSelection={exportSelection}
             />
           </div>
         )}
@@ -897,6 +990,39 @@ export function NoteEditor({
             <EditorContent editor={editor} />
           </div>
 
+          {testMode && maskedOverlays.length > 0 && (
+            <div className="einnote-test-masks" aria-label="Réponses masquées">
+              {maskedOverlays.map((item) => (
+                <div
+                  key={item.key}
+                  className="einnote-test-mask"
+                  style={{
+                    top: item.top,
+                    left: item.left,
+                    minHeight: Math.max(32, item.height),
+                  }}
+                >
+                  <span className="text-[12.5px] font-medium text-muted">
+                    Réponse masquée
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setRevealedIds((prev) => {
+                        const next = new Set(prev);
+                        next.add(item.key);
+                        return next;
+                      })
+                    }
+                    className="rounded-rect border border-line bg-surface px-2.5 py-1 text-[12px] font-semibold text-accent-ink hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    Afficher la réponse
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
           {!reading && (
             <>
               <DomternalBubbleMenu
@@ -963,6 +1089,16 @@ export function NoteEditor({
         </div>
 
         {!reading && (
+          <button
+            type="button"
+            onClick={() => editor?.commands.focus("end")}
+            className="mt-1 block w-full py-1.5 text-left font-note text-[14.5px] text-muted/75 transition-colors hover:text-ink"
+          >
+            Entrez un <code className="rounded bg-surface-2 px-1 py-0.5 font-sans text-[12px]">/</code> pour insérer un bloc, ou cliquez pour écrire
+          </button>
+        )}
+
+        {!reading && (
           <div className="einnote-editor-status">
             <span>
               {snapshot.words} {snapshot.words > 1 ? "mots" : "mot"}
@@ -984,7 +1120,7 @@ export function NoteEditor({
                 onClick={() => setMoreMenuOpen((open) => !open)}
                 className="flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-muted transition-colors hover:border-line hover:bg-surface-2 hover:text-ink"
               >
-                <DotsThree size={18} weight="bold" />
+                <Ellipsis size={18} />
               </button>
               {moreMenuOpen && (
                 <div
@@ -1011,7 +1147,7 @@ export function NoteEditor({
                   </button>
                 </div>
               )}
-              <span className="hidden sm:inline">Tab / Maj+Tab : niveau · Ctrl+↑↓ : déplacer · / : insérer</span>
+              <span className="hidden sm:inline">Tab / Maj+Tab : niveau · / : insérer</span>
             </div>
           </div>
         )}

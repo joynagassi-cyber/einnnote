@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   FolderPlus,
-  NotePencil,
+  SquarePen,
   Plus,
-  Stack,
+  Layers,
   X,
-  type Icon,
-} from "@phosphor-icons/react";
+  type LucideIcon,
+} from "lucide-react";
 import { fabFor, type FabAction, type FabKind } from "@/lib/fab";
 import { cn } from "@/lib/utils";
 
@@ -27,11 +27,11 @@ import { cn } from "@/lib/utils";
  * l'ordre du parcours — la plus fréquente en premier.
  */
 
-const ICONS: Record<FabKind, Icon> = {
+const ICONS: Record<FabKind, LucideIcon> = {
   project: FolderPlus,
-  vault: Stack,
-  card: NotePencil,
-  note: NotePencil,
+  vault: Layers,
+  card: SquarePen,
+  note: SquarePen,
 };
 
 export function Fab({ className }: { className?: string }) {
@@ -75,7 +75,7 @@ export function Fab({ className }: { className?: string }) {
           />
           <ul className="fab-menu" role="menu" aria-label="Créer">
             {actions.map((action) => {
-              const Icon = ICONS[action.kind];
+              const LucideIcon = ICONS[action.kind];
               return (
                 <li key={action.label}>
                   <button
@@ -84,7 +84,7 @@ export function Fab({ className }: { className?: string }) {
                     onClick={() => run(action)}
                     className="fab-menu-item"
                   >
-                    <Icon size={18} weight="duotone" className="text-accent" aria-hidden />
+                    <LucideIcon size={18} className="text-accent" aria-hidden />
                     {action.label}
                   </button>
                 </li>
@@ -103,9 +103,9 @@ export function Fab({ className }: { className?: string }) {
         className="fab"
       >
         {rest.length > 0 && open ? (
-          <X size={22} weight="bold" aria-hidden />
+          <X size={22} aria-hidden />
         ) : (
-          <PrimaryIcon size={22} weight="bold" aria-hidden />
+          <PrimaryIcon size={22} aria-hidden />
         )}
         <span className="fab-label">{primary.label}</span>
       </button>
@@ -127,7 +127,7 @@ export function NavMoreMenu({
   onClose,
   active,
 }: {
-  items: { id: string; label: string; icon: Icon; to: string; hint?: string }[];
+  items: { id: string; label: string; icon: LucideIcon; to: string; hint?: string }[];
   onPick: (to: string) => void;
   onClose: () => void;
   active: (to: string) => boolean;
@@ -145,7 +145,7 @@ export function NavMoreMenu({
       <div className="fixed inset-0 z-40" onClick={onClose} aria-hidden="true" />
       <ul className="nav-more-menu" role="menu" aria-label="Autres pages">
         {items.map((item) => {
-          const Icon = item.icon;
+          const LucideIcon = item.icon;
           return (
             <li key={item.id}>
               <button
@@ -158,7 +158,7 @@ export function NavMoreMenu({
                 aria-current={active(item.to) ? "page" : undefined}
                 className={cn("nav-more-item", active(item.to) && "text-accent")}
               >
-                <Icon size={19} weight="duotone" aria-hidden />
+                <LucideIcon size={19} aria-hidden />
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
               </button>
             </li>

@@ -2,13 +2,13 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Bell,
-  BellSlash,
+  BellOff,
   Brain,
-  CheckCircle,
-  ClockCounterClockwise,
+  CircleCheck,
+  Repeat,
   Info,
   SlidersHorizontal,
-} from "@phosphor-icons/react";
+} from "lucide-react";
 import { Screen, Segmented } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { useAppStore } from "@/stores/useAppStore";
@@ -116,7 +116,7 @@ export default function ReviewSettingsPage() {
       <section className="mt-4 rounded-big border border-line bg-surface p-4">
         <div className="flex items-start gap-2.5">
           <span className="tile h-9 w-9 shrink-0" aria-hidden>
-            <Brain size={18} weight="duotone" className="text-accent" />
+            <Brain size={18} className="text-accent" />
           </span>
           <div className="min-w-0 flex-1">
             <h2 className="font-serif text-[18px] font-semibold">Rétention visée</h2>
@@ -149,7 +149,7 @@ export default function ReviewSettingsPage() {
 
         {intervals && (
           <div className="mt-3 rounded-card bg-bg px-3 py-2.5">
-            <p className="text-[11.5px] font-semibold uppercase tracking-wider text-muted">
+            <p className="text-[11.5px] font-semibold text-muted">
               Aperçu sur « {sample.title.slice(0, 44)}
               {sample.title.length > 44 ? "…" : ""} »
             </p>
@@ -177,7 +177,7 @@ export default function ReviewSettingsPage() {
       <section className="mt-3 rounded-big border border-line bg-surface p-4">
         <div className="flex items-start gap-2.5">
           <span className="tile h-9 w-9 shrink-0" aria-hidden>
-            <SlidersHorizontal size={18} weight="duotone" className="text-accent" />
+            <SlidersHorizontal size={18} className="text-accent" />
           </span>
           <div>
             <h2 className="font-serif text-[18px] font-semibold">Charge quotidienne</h2>
@@ -241,9 +241,9 @@ export default function ReviewSettingsPage() {
         <div className="flex items-start gap-2.5">
           <span className="tile h-9 w-9 shrink-0" aria-hidden>
             {settings.reminder.enabled ? (
-              <Bell size={18} weight="duotone" className="text-accent" />
+              <Bell size={18} className="text-accent" />
             ) : (
-              <BellSlash size={18} weight="duotone" className="text-muted" />
+              <BellOff size={18} className="text-muted" />
             )}
           </span>
           <div className="min-w-0 flex-1">
@@ -304,7 +304,7 @@ export default function ReviewSettingsPage() {
         </div>
 
         <p className="mt-3 flex items-start gap-1.5 text-[11.5px] leading-[17px] text-muted">
-          <Info size={14} weight="duotone" className="mt-0.5 shrink-0" aria-hidden />
+          <Info size={14} className="mt-0.5 shrink-0" aria-hidden />
           Un rappel système ne peut partir que lorsque l’application est ouverte :
           sans service worker ni serveur, une page fermée ne peut rien programmer.
         </p>
@@ -318,7 +318,7 @@ export default function ReviewSettingsPage() {
           }
           className="btn-primary h-12"
         >
-          <ClockCounterClockwise size={18} weight="bold" aria-hidden />
+          <Repeat size={18} aria-hidden />
           {due > 0 ? "Réviser maintenant" : "Réviser malgré tout"}
         </button>
         <button
@@ -332,7 +332,7 @@ export default function ReviewSettingsPage() {
           Revenir aux valeurs par défaut
         </button>
         <p className="mb-4 flex items-center justify-center gap-1.5 text-[12px] text-muted">
-          <CheckCircle size={14} weight="duotone" aria-hidden />
+          <CircleCheck size={14} aria-hidden />
           Par défaut : {Math.round(DEFAULT_REVIEW_SETTINGS.retention * 100)} % ·{" "}
           {DEFAULT_REVIEW_SETTINGS.dailyNew} nouvelles ·{" "}
           {DEFAULT_REVIEW_SETTINGS.dailyReview} révisions

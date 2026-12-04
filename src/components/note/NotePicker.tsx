@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowElbowDownLeft, FileText, Plus } from "@phosphor-icons/react";
+import {
+  CornerDownLeft,
+  FileText,
+  Plus,
+} from "lucide-react";
 import { Sheet } from "@/components/Layout";
 import { normalizeTitle, type NoteRef } from "@/lib/links/notes";
 import { cn } from "@/lib/utils";
@@ -138,7 +142,7 @@ export function NotePicker({
               <FileText size={17} className="shrink-0 text-muted" aria-hidden />
               <span className="min-w-0 flex-1 truncate">{note.title}</span>
               {at === index && (
-                <ArrowElbowDownLeft size={15} className="shrink-0 text-muted" aria-hidden />
+                <CornerDownLeft size={15} className="shrink-0 text-muted" aria-hidden />
               )}
             </button>
           </li>

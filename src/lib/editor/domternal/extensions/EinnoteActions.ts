@@ -1,21 +1,35 @@
-import { Extension, defaultIcons, type IconSet } from "@domternal/core";
+import {
+  Extension,
+  defaultIcons,
+  indentBlockAsListChild,
+  outdentBlockFromListItem,
+  type IconSet,
+} from "@domternal/core";
 import { CALLOUT_ICON_SVG } from "@/lib/editor/domternal/extensions/Callout";
 
 const SPARKLE_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M197.58,129.06l-51.61-19-19-51.65a15.92,15.92,0,0,0-29.88,0L78.07,110l-51.65,19a15.92,15.92,0,0,0,0,29.88L78,178l19,51.62a15.92,15.92,0,0,0,29.88,0l19-51.61,51.65-19a15.92,15.92,0,0,0,0-29.88ZM135.42,165a8,8,0,0,0-4.74,4.74L112,220.47,93.32,169.74A8,8,0,0,0,88.58,165L37.85,146.32,88.58,127.6a8,8,0,0,0,4.74-4.74L112,72.13l18.68,50.73a8,8,0,0,0,4.74,4.74l50.73,18.72ZM240,64a8,8,0,0,1-8,8H216V88a8,8,0,0,1-16,0V72H184a8,8,0,0,1,0-16h16V40a8,8,0,0,1,16,0V56h16A8,8,0,0,1,240,64Z"/></svg>';
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg>';
 
 const QUESTION_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M140,180a12,12,0,1,1-12-12A12,12,0,0,1,140,180ZM128,72c-22.06,0-40,16.15-40,36v4a8,8,0,0,0,16,0v-4c0-11,10.77-20,24-20s24,9,24,20-10.77,20-24,20a8,8,0,0,0-8,8v8a8,8,0,0,0,16,0v-1.15c18.64-3.71,32-18.3,32-34.85C168,88.15,150.06,72,128,72Zm104,56A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg>';
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>';
 
 const NOTE_LINK_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M168,32H88A16,16,0,0,0,72,48V208a16,16,0,0,0,16,16h80a16,16,0,0,0,16-16V48A16,16,0,0,0,168,32Zm0,176H88V48h80ZM144,104H112a8,8,0,0,1,0-16h32a8,8,0,0,1,0,16Zm0,32H112a8,8,0,0,1,0-16h32a8,8,0,0,1,0,16Z"/></svg>';
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
 
 const FIND_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg>';
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>';
+
+const INDENT_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H11"/><path d="M21 12H11"/><path d="M21 19H11"/><path d="m3 8 4 4-4 4"/></svg>';
+
+const OUTDENT_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H11"/><path d="M21 12H11"/><path d="M21 19H11"/><path d="m7 8-4 4 4 4"/></svg>';
 
 declare module "@domternal/core" {
   interface RawCommands {
     askQuestion: () => () => boolean;
+    indentBlock: () => () => boolean;
+    outdentBlock: () => () => boolean;
   }
   interface EditorEvents {
     openNoteLink: Record<string, never>;
@@ -34,11 +48,13 @@ export const EINNOTE_TOOLBAR_ICONS: IconSet = {
   questionIcon: QUESTION_SVG,
   noteLinkIcon: NOTE_LINK_SVG,
   findIcon: FIND_SVG,
+  indentIcon: INDENT_SVG,
+  outdentIcon: OUTDENT_SVG,
 };
 
 /**
  * Pont entre les gestes propres à Einnote (question Cornell, renvoi [[note]],
- * recherche dans la note) et la barre d’outils / menu contextuel Domternal.
+ * indentation, recherche dans la note) et la barre d’outils / menu contextuel Domternal.
  */
 export const EinnoteActions = Extension.create({
   name: "einnoteActions",
@@ -54,6 +70,14 @@ export const EinnoteActions = Extension.create({
           }
           return true;
         },
+      indentBlock:
+        () =>
+        ({ state, dispatch }) =>
+          indentBlockAsListChild(state, dispatch),
+      outdentBlock:
+        () =>
+        ({ state, dispatch }) =>
+          outdentBlockFromListItem(state, dispatch),
     };
   },
 
@@ -76,11 +100,31 @@ export const EinnoteActions = Extension.create({
         command: "askQuestion",
         icon: "questionIcon",
         label: "Créer une question",
-        tooltip: "Sélectionnez un passage pour créer une question",
+        tooltip: "Créer une question à partir de la sélection (Alt+Q)",
         group: "utilities",
         priority: 120,
         toolbar: true,
         bubbleMenu: "text",
+      },
+      {
+        type: "button",
+        name: "outdentBlock",
+        command: "outdentBlock",
+        icon: "outdentIcon",
+        label: "Désindenter",
+        tooltip: "Désindenter (Maj+Tab)",
+        group: "lists",
+        priority: 118,
+      },
+      {
+        type: "button",
+        name: "indentBlock",
+        command: "indentBlock",
+        icon: "indentIcon",
+        label: "Indenter",
+        tooltip: "Indenter (Tab)",
+        group: "lists",
+        priority: 117,
       },
       {
         type: "button",

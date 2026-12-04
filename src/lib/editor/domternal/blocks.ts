@@ -79,43 +79,78 @@ export function blocksToHtml(blocks: Block[]): string {
       continue;
     }
 
-    /* 2. Listes groupées (puces, numérotées, tâches) */
-    if (block.task) {
-      const items: string[] = [];
-      while (i < blocks.length && blocks[i].task) {
-        const item = blocks[i];
-        items.push(
-          `<li data-type="taskItem" data-checked="${item.checked ? "true" : "false"}" data-block-id="${escapeAttr(item.id)}"><p>${sanitizeHtml(item.html)}</p></li>`,
-        );
-        i++;
-      }
-      out.push(`<ul data-type="taskList">${items.join("")}</ul>`);
-      continue;
-    }
+    /* 2. Listes groupées (puces, numérotées, tâches) avec imbrication `indent` */
+    if (block.task || block.bullet || block.ordered) {
+      type ListMode = "task" | "bullet" | "ordered";
+      const modeOf = (blk: Block): ListMode | null =>
+        blk.task ? "task" : blk.ordered ? "ordered" : blk.bullet ? "bullet" : null;
 
-    if (block.bullet) {
-      const items: string[] = [];
-      while (i < blocks.length && blocks[i].bullet && !blocks[i].task && !blocks[i].ordered) {
-        const item = blocks[i];
-        items.push(
-          `<li data-block-id="${escapeAttr(item.id)}"><p>${sanitizeHtml(item.html)}</p></li>`,
-        );
+      const listRun: Block[] = [];
+      const firstMode = modeOf(block);
+      while (i < blocks.length) {
+        const m = modeOf(blocks[i]);
+        if (!m || (listRun.length > 0 && blocks[i].indent === 0 && m !== firstMode)) break;
+        listRun.push(blocks[i]);
         i++;
       }
-      out.push(`<ul>${items.join("")}</ul>`);
-      continue;
-    }
 
-    if (block.ordered) {
-      const items: string[] = [];
-      while (i < blocks.length && blocks[i].ordered && !blocks[i].task) {
-        const item = blocks[i];
-        items.push(
-          `<li data-block-id="${escapeAttr(item.id)}"><p>${sanitizeHtml(item.html)}</p></li>`,
-        );
-        i++;
+      const openTag = (mode: ListMode) =>
+        mode === "task"
+          ? '<ul data-type="taskList">'
+          : mode === "ordered"
+            ? "<ol>"
+            : "<ul>";
+      const closeTag = (mode: ListMode) => (mode === "ordered" ? "</ol>" : "</ul>");
+
+      const stack: { mode: ListMode; openLi: boolean }[] = [];
+      let html = "";
+
+      for (const item of listRun) {
+        const mode = modeOf(item) ?? "bullet";
+        const targetDepth = Math.max(1, (item.indent ?? 0) + 1);
+
+        while (stack.length > targetDepth) {
+          const top = stack.pop()!;
+          if (top.openLi) html += "</li>";
+          html += closeTag(top.mode);
+        }
+
+        if (stack.length === targetDepth && stack[stack.length - 1].mode !== mode && targetDepth === 1) {
+          const top = stack.pop()!;
+          if (top.openLi) html += "</li>";
+          html += closeTag(top.mode);
+        }
+
+        while (stack.length < targetDepth) {
+          if (stack.length > 0 && !stack[stack.length - 1].openLi) {
+            html += "<li><p></p>";
+            stack[stack.length - 1].openLi = true;
+          }
+          html += openTag(mode);
+          stack.push({ mode, openLi: false });
+        }
+
+        const current = stack[stack.length - 1];
+        if (current.openLi) {
+          html += "</li>";
+          current.openLi = false;
+        }
+
+        const liAttrs =
+          mode === "task"
+            ? ` data-type="taskItem" data-checked="${item.checked ? "true" : "false"}"`
+            : "";
+        html += `<li${liAttrs} data-block-id="${escapeAttr(item.id)}"><p>${sanitizeHtml(item.html)}</p>`;
+        current.openLi = true;
       }
-      out.push(`<ol>${items.join("")}</ol>`);
+
+      while (stack.length > 0) {
+        const top = stack.pop()!;
+        if (top.openLi) html += "</li>";
+        html += closeTag(top.mode);
+      }
+
+      out.push(html);
       continue;
     }
 

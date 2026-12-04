@@ -6,52 +6,52 @@ import {
   type ReactNode,
 } from "react";
 import {
-  ArrowCounterClockwise,
-  ArrowLineDown,
-  ArrowLineUp,
-  ArrowUUpLeft,
-  BookmarkSimple,
-  CalendarBlank,
-  CaretDown,
+  RotateCcw,
+  ArrowDownToLine,
+  ArrowUpToLine,
+  Undo2,
+  Bookmark,
+  Calendar,
+  ChevronDown,
   Code,
   Copy,
-  CopySimple,
+  Copy as CopyIcon,
   SlidersHorizontal,
-  Columns,
-  Rows,
-  Table as TableIcon,
-  TextAa,
-  TextT,
+  Columns2,
+  Rows2,
+  Table2 as TableIcon,
+  CaseSensitive,
+  Type as TypeIcon,
   Eraser,
   Highlighter,
-  LinkSimple,
-  ListBullets,
+  Link,
+  List,
   ListChecks,
-  ListNumbers,
-  MagnifyingGlass,
+  ListOrdered,
+  Search,
   Minus,
   Plus,
-  Question,
-  Quotes,
+  CircleHelp,
+  Quote,
   Ruler,
-  ArrowsHorizontal,
-  TextAlignCenter,
-  TextAlignLeft,
-  TextAlignRight,
-  TextB,
-  TextHOne,
-  TextHThree,
-  TextHTwo,
-  TextIndent,
-  TextItalic,
-  TextOutdent,
-  TextStrikethrough,
-  TextSubscript,
-  TextSuperscript,
-  TextUnderline,
-  Trash,
+  MoveHorizontal,
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Bold,
+  Heading1,
+  Heading3,
+  Heading2,
+  IndentIncrease,
+  Italic,
+  IndentDecrease,
+  Strikethrough,
+  Subscript,
+  Superscript,
+  Underline,
+  Trash2,
   X,
-} from "@phosphor-icons/react";
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Align, EditorSnapshot } from "@/lib/editor/snapshot";
 import type { BlockTarget, EditorHost } from "@/lib/editor/host";
@@ -114,7 +114,7 @@ const KIND_LABELS: Record<BlockTarget, string> = {
  * Les types de bloc.
  *
  * Deux d’entre eux portent un **glyphe typographique** plutôt qu’une icône :
- * le paragraphe (`¶`) et le filet (`—`). C’est délibéré — `TextAlignLeft`
+ * le paragraphe (`¶`) et le filet (`—`). C’est délibéré — `AlignLeft`
  * servait aussi à « Aligner à gauche » et `Minus` à « Texte plus petit » : une
  * même image pour deux gestes oblige à lire l’infobulle. Le glyphe, lui, est
  * unique par nature.
@@ -128,16 +128,15 @@ const BLOCK_CHOICES: {
   glyph?: string;
 }[] = [
   { target: "p", label: "Texte", hint: "Paragraphe normal", shortcut: "Ctrl+Alt+0", glyph: "¶" },
-  { target: "h1", label: "Titre 1", hint: "Section principale", shortcut: "Ctrl+Alt+1", icon: TextHOne },
-  { target: "h2", label: "Titre 2", hint: "Sous-section", shortcut: "Ctrl+Alt+2", icon: TextHTwo },
-  { target: "h3", label: "Titre 3", hint: "Détail", shortcut: "Ctrl+Alt+3", icon: TextHThree },
-  { target: "quote", label: "Citation", hint: "Passage mis en avant", shortcut: "Ctrl+Maj+9", icon: Quotes },
+  { target: "h1", label: "Titre 1", hint: "Section principale", shortcut: "Ctrl+Alt+1", icon: Heading1 },
+  { target: "h2", label: "Titre 2", hint: "Sous-section", shortcut: "Ctrl+Alt+2", icon: Heading2 },
+  { target: "h3", label: "Titre 3", hint: "Détail", shortcut: "Ctrl+Alt+3", icon: Heading3 },
+  { target: "quote", label: "Citation", hint: "Passage mis en avant", shortcut: "Ctrl+Maj+9", icon: Quote },
   { target: "rule", label: "Filet", hint: "Séparateur horizontal", glyph: "—" },
 ];
 
 interface IconProps {
   size?: number | string;
-  weight?: "thin" | "light" | "regular" | "bold" | "fill" | "duotone";
   className?: string;
 }
 
@@ -214,7 +213,7 @@ function MenuItem({
         )}
         aria-hidden
       >
-        {glyph ?? (Icon ? <Icon size={16} weight={checked ? "bold" : "regular"} /> : null)}
+        {glyph ?? (Icon ? <Icon size={16} /> : null)}
       </span>
       <span className="min-w-0 flex-1 text-left">
         <span className="block truncate">{label}</span>
@@ -333,7 +332,7 @@ export function EditorToolbar({
       run: () => setFontSize(settings.fontSize - 1),
     },
     {
-      icon: TextAa,
+      icon: CaseSensitive,
       label: "Interligne",
       hint:
         personalization.noteLeading >= 36
@@ -345,7 +344,7 @@ export function EditorToolbar({
         }),
     },
     {
-      icon: ArrowsHorizontal,
+      icon: MoveHorizontal,
       label: "Largeur de lecture",
       hint: `${personalization.readingWidth} px`,
       run: () =>
@@ -408,10 +407,10 @@ export function EditorToolbar({
         {/* ------------------------------------------------- historique */}
         <div className="flex shrink-0 items-center gap-0.5">
           <ToolButton label="Annuler" hint="Ctrl+Z" onClick={chain((i) => i.undo())}>
-            <ArrowUUpLeft size={18} />
+            <Undo2 size={18} />
           </ToolButton>
           <ToolButton label="Rétablir" hint="Ctrl+Maj+Z" onClick={chain((i) => i.redo())}>
-            <ArrowCounterClockwise size={18} />
+            <RotateCcw size={18} />
           </ToolButton>
         </div>
         <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />
@@ -432,7 +431,7 @@ export function EditorToolbar({
             )}
           >
             {KIND_LABELS[snapshot.kind]}
-            <CaretDown size={12} weight="bold" aria-hidden />
+            <ChevronDown size={12} aria-hidden />
           </button>
           <MenuPanel label="Transformer le bloc" open={menu === "block"} onClose={close}>
             {BLOCK_CHOICES.map((choice) => (
@@ -454,16 +453,16 @@ export function EditorToolbar({
         {/* ------------------------------------------------- marques */}
         <div className="flex shrink-0 items-center gap-0.5">
           <ToolButton label="Gras" hint="Ctrl+B" active={snapshot.marks.bold} onClick={chain((i) => i.toggleMark("bold"))}>
-            <TextB size={18} weight={snapshot.marks.bold ? "bold" : "regular"} />
+            <Bold size={18} />
           </ToolButton>
           <ToolButton label="Italique" hint="Ctrl+I" active={snapshot.marks.italic} onClick={chain((i) => i.toggleMark("italic"))}>
-            <TextItalic size={18} />
+            <Italic size={18} />
           </ToolButton>
           <ToolButton label="Souligné" hint="Ctrl+U" active={snapshot.marks.underline} onClick={chain((i) => i.toggleMark("underline"))}>
-            <TextUnderline size={18} />
+            <Underline size={18} />
           </ToolButton>
           <ToolButton label="Barré" hint="Ctrl+Maj+X" active={snapshot.marks.strike} onClick={chain((i) => i.toggleMark("strike"))}>
-            <TextStrikethrough size={18} />
+            <Strikethrough size={18} />
           </ToolButton>
           <ToolButton label="Code en ligne" hint="Ctrl+E" active={snapshot.marks.code} onClick={chain((i) => i.toggleMark("code"))}>
             <Code size={18} />
@@ -499,7 +498,7 @@ export function EditorToolbar({
                   onClick={() => run((i) => i.highlight(null))}
                   className="flex h-7 w-7 items-center justify-center rounded-full border border-line text-muted"
                 >
-                  <X size={14} weight="bold" />
+                  <X size={14} />
                 </button>
               </div>
             </MenuPanel>
@@ -515,7 +514,7 @@ export function EditorToolbar({
               active={Boolean(snapshot.color)}
               onClick={() => setMenu(menu === "color" ? null : "color")}
             >
-              <TextT size={18} weight={snapshot.color ? "bold" : "regular"} />
+              <TypeIcon size={18} />
             </ToolButton>
             <MenuPanel label="Couleur du texte" open={menu === "color"} onClose={close}>
               <div className="flex flex-wrap items-center gap-2 px-2 pb-1.5">
@@ -558,7 +557,7 @@ export function EditorToolbar({
           </span>
 
           <ToolButton label="Lien" hint="Ctrl+K" active={snapshot.marks.link} onClick={setLink}>
-            <LinkSimple size={18} />
+            <Link size={18} />
           </ToolButton>
         </div>
         {/* À partir d’ici, les gestes de structure vont à **droite** quand la
@@ -569,19 +568,19 @@ export function EditorToolbar({
         {/* ------------------------------------------------- listes */}
         <div className="flex shrink-0 items-center gap-0.5">
           <ToolButton label="Liste à puces" hint="Ctrl+Maj+8" active={snapshot.bullet} onClick={chain((i) => i.toggleMeta("bullet"))}>
-            <ListBullets size={18} />
+            <List size={18} />
           </ToolButton>
           <ToolButton label="Liste numérotée" hint="Ctrl+Maj+7" active={snapshot.ordered} onClick={chain((i) => i.toggleMeta("ordered"))}>
-            <ListNumbers size={18} />
+            <ListOrdered size={18} />
           </ToolButton>
           <ToolButton label="Case à cocher" hint="Ctrl+Maj+4" active={snapshot.task} onClick={chain((i) => i.toggleTask())}>
             <ListChecks size={18} />
           </ToolButton>
           <ToolButton label="Décaler à droite" hint="Tab" onClick={chain((i) => i.changeIndent(1))} disabled={snapshot.indent >= 3}>
-            <TextIndent size={18} />
+            <IndentIncrease size={18} />
           </ToolButton>
           <ToolButton label="Décaler à gauche" hint="Maj+Tab" onClick={chain((i) => i.changeIndent(-1))} disabled={snapshot.indent <= 0}>
-            <TextOutdent size={18} />
+            <IndentDecrease size={18} />
           </ToolButton>
         </div>
         <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />
@@ -601,7 +600,7 @@ export function EditorToolbar({
             <TableIcon size={18} />
           </button>
           <MenuPanel label="Tableau" open={menu === "table"} onClose={close} wide>
-            <p className="px-2 pb-1 pt-1 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-muted">
+            <p className="px-2 pb-1 pt-1 text-[11.5px] font-semibold text-muted">
               Insérer un tableau
             </p>
             <div className="flex flex-wrap gap-1 px-2 pb-2">
@@ -627,29 +626,29 @@ export function EditorToolbar({
 
             <span className="editor-menu-sep" role="separator" />
 
-            <p className="px-2 pb-1 pt-1 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-muted">
+            <p className="px-2 pb-1 pt-1 text-[11.5px] font-semibold text-muted">
               Dans le tableau
             </p>
             <MenuItem
-              icon={Rows}
+              icon={Rows2}
               label="Insérer une ligne au-dessus"
               disabled={!snapshot.inTable}
               onSelect={() => run((i) => i.tableCommand("rowAbove"))}
             />
             <MenuItem
-              icon={Rows}
+              icon={Rows2}
               label="Insérer une ligne en dessous"
               disabled={!snapshot.inTable}
               onSelect={() => run((i) => i.tableCommand("rowBelow"))}
             />
             <MenuItem
-              icon={Columns}
+              icon={Columns2}
               label="Insérer une colonne à gauche"
               disabled={!snapshot.inTable}
               onSelect={() => run((i) => i.tableCommand("columnLeft"))}
             />
             <MenuItem
-              icon={Columns}
+              icon={Columns2}
               label="Insérer une colonne à droite"
               disabled={!snapshot.inTable}
               onSelect={() => run((i) => i.tableCommand("columnRight"))}
@@ -667,7 +666,7 @@ export function EditorToolbar({
               onSelect={() => run((i) => i.tableCommand("deleteColumn"))}
             />
             <MenuItem
-              icon={Trash}
+              icon={Trash2}
               label="Supprimer le tableau"
               disabled={!snapshot.inTable}
               onSelect={() => run((i) => i.tableCommand("deleteTable"))}
@@ -679,13 +678,13 @@ export function EditorToolbar({
         {/* ------------------------------------------------- alignement */}
         <div className="flex shrink-0 items-center gap-0.5">
           <ToolButton label="Aligner à gauche" hint="Ctrl+Maj+L" active={snapshot.align === "left"} onClick={chain((i) => i.setAlign("left"))}>
-            <TextAlignLeft size={18} />
+            <AlignLeft size={18} />
           </ToolButton>
           <ToolButton label="Centrer" hint="Ctrl+Maj+E" active={snapshot.align === "center"} onClick={chain((i) => i.setAlign("center"))}>
-            <TextAlignCenter size={18} />
+            <AlignCenter size={18} />
           </ToolButton>
           <ToolButton label="Aligner à droite" hint="Ctrl+Maj+R" active={snapshot.align === "right"} onClick={chain((i) => i.setAlign("right"))}>
-            <TextAlignRight size={18} />
+            <AlignRight size={18} />
           </ToolButton>
         </div>
 
@@ -699,7 +698,7 @@ export function EditorToolbar({
             onAsk();
           }}
         >
-          <Question size={18} />
+          <CircleHelp size={18} />
         </ToolButton>
 
         {/* ------------------------------------------------- plus */}
@@ -718,21 +717,21 @@ export function EditorToolbar({
           </button>
           <MenuPanel label="Plus d’options de mise en forme" open={menu === "more"} onClose={close} wide>
             <MenuItem
-              icon={TextSuperscript}
+              icon={Superscript}
               label="Exposant"
               shortcut="Ctrl+."
               checked={snapshot.marks.superscript}
               onSelect={() => run((i) => i.toggleMark("superscript"))}
             />
             <MenuItem
-              icon={TextSubscript}
+              icon={Subscript}
               label="Indice"
               shortcut="Ctrl+,"
               checked={snapshot.marks.subscript}
               onSelect={() => run((i) => i.toggleMark("subscript"))}
             />
             <MenuItem
-              icon={BookmarkSimple}
+              icon={Bookmark}
               label="Marquer comme réponse"
               hint="Surligne le passage qui répond à une question"
               checked={snapshot.marked}
@@ -743,14 +742,14 @@ export function EditorToolbar({
             <span className="editor-menu-sep" role="separator" />
 
             <MenuItem
-              icon={CopySimple}
+              icon={CopyIcon}
               label="Dupliquer le bloc"
               shortcut="Ctrl+Maj+D"
               onSelect={() => run((i) => i.duplicateBlock())}
             />
-            <MenuItem icon={ArrowLineUp} label="Monter le bloc" shortcut="Alt+↑" onSelect={() => run((i) => i.moveBlock(-1))} />
-            <MenuItem icon={ArrowLineDown} label="Descendre le bloc" shortcut="Alt+↓" onSelect={() => run((i) => i.moveBlock(1))} />
-            <MenuItem icon={Trash} label="Supprimer le bloc" onSelect={() => run((i) => i.deleteBlock())} />
+            <MenuItem icon={ArrowUpToLine} label="Monter le bloc" shortcut="Alt+↑" onSelect={() => run((i) => i.moveBlock(-1))} />
+            <MenuItem icon={ArrowDownToLine} label="Descendre le bloc" shortcut="Alt+↓" onSelect={() => run((i) => i.moveBlock(1))} />
+            <MenuItem icon={Trash2} label="Supprimer le bloc" onSelect={() => run((i) => i.deleteBlock())} />
 
             <span className="editor-menu-sep" role="separator" />
 
@@ -767,7 +766,7 @@ export function EditorToolbar({
               }}
             />
             <MenuItem
-              icon={CalendarBlank}
+              icon={Calendar}
               label="Insérer la date"
               hint={todayLabel()}
               onSelect={() => run((i) => i.insertText(todayLabel()))}
@@ -787,11 +786,11 @@ export function EditorToolbar({
 
             <span className="editor-menu-sep" role="separator" />
 
-            <MenuItem icon={MagnifyingGlass} label="Rechercher dans la note" shortcut="Ctrl+F" onSelect={() => { setMenu(null); onFind(); }} />
+            <MenuItem icon={Search} label="Rechercher dans la note" shortcut="Ctrl+F" onSelect={() => { setMenu(null); onFind(); }} />
             <MenuItem icon={Eraser} label="Effacer la mise en forme" hint="Marques et type de bloc" onSelect={() => run((i) => i.clearFormatting())} />
 
             <span className="editor-menu-sep" role="separator" />
-            <p className="px-2 pb-1 pt-1 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-muted">
+            <p className="px-2 pb-1 pt-1 text-[11.5px] font-semibold text-muted">
               Affichage de la note
             </p>
             {noteSettings.map((item) => (
@@ -830,7 +829,7 @@ export function EditorToolbar({
           }
           className="editor-tool shrink-0 text-accent"
         >
-          <Plus size={19} weight="bold" />
+          <Plus size={19} />
         </button>
 
         <button

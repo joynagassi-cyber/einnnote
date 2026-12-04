@@ -1,6 +1,11 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ImageSquare, LinkSimple, Sparkle, X } from "@phosphor-icons/react";
+import {
+  Image as ImageIcon,
+  Link,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { Screen, Sheet } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { useContentStore } from "@/stores/useContentStore";
@@ -167,7 +172,7 @@ export default function ZettelForm() {
         {!editing && (
           <div className="mb-5">
             <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-muted">
-              <Sparkle size={13} weight="fill" className="text-accent" aria-hidden />
+              <Sparkles size={13} className="text-accent" aria-hidden />
               Partir d’un modèle
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -374,7 +379,7 @@ export default function ZettelForm() {
                 image && "border-accent bg-accent-soft text-accent-ink",
               )}
             >
-              <ImageSquare size={15} /> Image
+              <ImageIcon size={15} /> Image
             </button>
             <button
               type="button"
@@ -385,14 +390,14 @@ export default function ZettelForm() {
                 showLink && "border-accent bg-accent-soft text-accent-ink",
               )}
             >
-              <LinkSimple size={15} /> Lien
+              <Link size={15} /> Lien
             </button>
             <button
               type="button"
               onClick={() => setRefsOpen(true)}
               className="notion-btn"
             >
-              <LinkSimple size={15} /> Référence
+              <Link size={15} /> Référence
             </button>
           </div>
 
@@ -419,7 +424,7 @@ export default function ZettelForm() {
                         aria-label={`Retirer la référence ${ref}`}
                         onClick={() => setRefs((list) => list.filter((r) => r !== ref))}
                       >
-                        <X size={12} weight="bold" />
+                        <X size={12} />
                       </button>
                     </span>
                   );

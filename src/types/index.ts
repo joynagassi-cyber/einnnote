@@ -97,8 +97,9 @@ export interface Project {
 }
 
 export interface NoteIcon {
-  kind: "emoji" | "phosphor" | "image";
+  kind: "emoji" | "lucide" | "phosphor" | "image";
   value: string;
+  color?: string;
 }
 
 export interface NoteCover {
@@ -106,6 +107,22 @@ export interface NoteCover {
   value: string;
   /** Position verticale en pourcentage (0–100, défaut 50). */
   y?: number;
+}
+
+export type WhiteboardElementKind = "rect" | "diamond" | "text" | "pen" | "arrow";
+
+export interface WhiteboardElement {
+  id: string;
+  kind: WhiteboardElementKind;
+  x: number;
+  y: number;
+  w?: number;
+  h?: number;
+  x2?: number;
+  y2?: number;
+  points?: [number, number][];
+  text?: string;
+  color: string;
 }
 
 export interface Note {
@@ -123,12 +140,14 @@ export interface Note {
   /** identifiants liés (mindmap / vault) */
   mindmapId?: string;
   vaultId?: string;
-  /** icône de page (emoji, icône Phosphor, ou image locale) */
+  /** icône de page (emoji, icône Lucide, ou image locale) */
   icon?: NoteIcon;
   /** couverture de page (couleur token, fond Einnote, image locale ou lien https) */
   cover?: NoteCover;
   /** synthèse Cornell en bas de page */
   summary?: string;
+  /** éléments du tableau blanc (.wbx) */
+  whiteboard?: WhiteboardElement[];
 }
 
 /**

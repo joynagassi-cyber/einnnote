@@ -1,6 +1,9 @@
 import { useRef, useState } from "react";
 import { Handle, Position, useStore, type NodeProps } from "@xyflow/react";
-import { PencilSimple, Plus } from "@phosphor-icons/react";
+import {
+  Pencil,
+  Plus,
+} from "lucide-react";
 import type { MindNode } from "@/types";
 import type { MindDirection } from "@/stores/useContentStore";
 import { nodeLook, textureBackground } from "@/lib/graph/paint";
@@ -269,7 +272,7 @@ export function EinnoteNode({ id, data }: NodeProps<FlowNode>) {
                 SIDE_OF[direction].y,
               )}
             >
-              <Plus size={13} weight="bold" />
+              <Plus size={13} />
             </button>
           ))}
 
@@ -308,7 +311,7 @@ export function EinnoteNode({ id, data }: NodeProps<FlowNode>) {
             }}
             className="nodrag absolute -right-2 -top-6 flex h-6 w-6 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-float"
           >
-            <PencilSimple size={12} weight="bold" />
+            <Pencil size={12} />
           </button>
         </>
       )}
