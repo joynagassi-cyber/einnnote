@@ -32,8 +32,8 @@
   --dm-editor-border-radius: 0;
   --dm-editor-shadow: none;
   --dm-editor-focus-ring: none;
-  --dm-block-handle-gutter: 2rem;
-  --dm-block-handle-left: -2rem;
+  --dm-block-handle-gutter: 2.5rem;
+  --dm-block-handle-left: -2.75rem;
   --dm-blockquote-border: 3px solid var(--accent);
   --dm-blockquote-color: var(--muted);
   --dm-table-border: 1px solid var(--line);
@@ -57,7 +57,7 @@
 @media (max-width: 767px) {
   .einnote-editor-shell {
     --dm-editor-padding: 0.25rem 0 1rem 0;
-    --dm-block-handle-left: -1.15rem;
+    --dm-block-handle-left: -2.5rem;
     padding-inline: 0;
   }
 }
@@ -236,18 +236,31 @@
   }
 }
 
+.einnote-editor-shell .dm-editor[data-reading="true"] .dm-block-handle,
+.einnote-editor-shell .dm-editor[data-reading="true"] .dm-bubble-menu,
+.einnote-editor-shell .dm-editor[data-reading="true"] .dm-emoji-picker {
+  display: none !important;
+}
+
 .einnote-editor-shell .dm-editor {
   border: 0;
   box-shadow: none;
   background: transparent;
   border-radius: 0;
   overflow: visible;
+  outline: none;
+}
+
+.einnote-editor-shell .dm-editor:focus-within {
+  outline: none;
+  box-shadow: none;
 }
 
 /* Override @domternal/theme `.dm-editor > div:has(>.ProseMirror) { overflow: hidden }`
    qui coupait la poignée de bloc gauche et bloquait le ressenti du texte. */
 .einnote-editor-shell .dm-editor > div {
   overflow: visible !important;
+  outline: none;
 }
 
 .einnote-editor-shell .dm-editor .ProseMirror {
@@ -266,9 +279,16 @@
 }
 
 .einnote-editor-shell .dm-editor .ProseMirror:focus,
-.einnote-editor-shell .dm-editor .ProseMirror:focus-visible {
+.einnote-editor-shell .dm-editor .ProseMirror:focus-visible,
+.einnote-editor-shell .ProseMirror:focus,
+.einnote-editor-shell .ProseMirror:focus-visible {
   outline: none;
   box-shadow: none;
+}
+
+.einnote-editor-shell .dm-editor .ProseMirror > h1:first-child,
+.einnote-editor-shell .dm-editor .ProseMirror > h2:first-child {
+  margin-top: 0.25rem;
 }
 
 .einnote-editor-shell .dm-editor .ProseMirror p {

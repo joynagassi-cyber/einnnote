@@ -411,7 +411,7 @@
     color: var(--ink);
   }
 
-  :focus-visible {
+  :focus-visible:not(.ProseMirror):not([contenteditable="true"]):not([data-dm-editor-ui]) {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
@@ -1451,7 +1451,7 @@
   width: 100%;
   max-width: 760px;
   margin-inline: auto;
-  padding: 0 clamp(20px, 4vw, 64px) 120px;
+  padding: 0 clamp(44px, 5vw, 64px) 120px;
   overflow-wrap: anywhere;
 }
 
@@ -1461,7 +1461,7 @@
 
 @media (max-width: 767.98px) {
   .note-pg {
-    padding: 0 16px 100px 28px;
+    padding: 0 16px 100px 44px;
   }
   .note-pg--nocov {
     padding-top: 24px;

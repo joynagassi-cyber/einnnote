@@ -411,7 +411,13 @@ export default function Editor() {
     if (!questionsOpen) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (document.querySelector('[role="menu"],[role="dialog"]')) return;
+      if (
+        document.querySelector(
+          '[role="menu"]:not([hidden]):not([aria-hidden="true"]),[role="dialog"]:not([hidden]):not([aria-hidden="true"])',
+        )
+      ) {
+        return;
+      }
       setQuestionsOpen(false);
       window.requestAnimationFrame(() => questionsTriggerRef.current?.focus());
     };
