@@ -5,6 +5,7 @@ import {
   Download,
   FileText,
   Lock,
+  RotateCcw,
   ShieldCheck,
   Upload,
   AlertCircle,
@@ -12,6 +13,7 @@ import {
 import { Screen, Sheet } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { useContentStore } from "@/stores/useContentStore";
+import { useJournalStore } from "@/stores/useJournalStore";
 import { useAppStore } from "@/stores/useAppStore";
 import { StorageMeter } from "@/components/StorageGuard";
 import { useStorageUsage } from "@/lib/useStorage";
@@ -42,6 +44,8 @@ export default function DataBackup() {
   const toast = useToast((s) => s.show);
   const exportPayload = useContentStore((s) => s.exportPayload);
   const replaceAll = useContentStore((s) => s.replaceAll);
+  const resetDemoData = useContentStore((s) => s.resetDemoData);
+  const resetDemoJournals = useJournalStore((s) => s.resetDemoJournals);
   const projects = useContentStore((s) => s.projects);
   const vaults = useContentStore((s) => s.vaults);
   const markBackup = useAppStore((s) => s.markBackup);
@@ -344,6 +348,27 @@ export default function DataBackup() {
         >
           <Upload size={18} />
           Choisir un fichier
+        </button>
+      </div>
+
+      <h2 className="mb-2 mt-6 text-[14px] font-semibold text-muted">Démonstration</h2>
+      <div className="rounded-card border border-line bg-surface p-4">
+        <p className="text-[14px] leading-[21px] text-muted">
+          Rechargez le jeu de données complet (notes, tableaux blancs, cartes mentales,
+          fiches Zettelkasten, révisions, journaux et corbeille) pour explorer toutes
+          les fonctionnalités.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            resetDemoData();
+            resetDemoJournals();
+            toast("Données de démonstration rechargées", "accent");
+          }}
+          className="btn-secondary mt-3 w-full"
+        >
+          <RotateCcw size={18} />
+          Recharger les données de démonstration
         </button>
       </div>
 

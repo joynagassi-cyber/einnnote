@@ -109,7 +109,17 @@ export interface NoteCover {
   y?: number;
 }
 
-export type WhiteboardElementKind = "rect" | "diamond" | "text" | "pen" | "arrow";
+export type WhiteboardElementKind =
+  | "rect"
+  | "diamond"
+  | "ellipse"
+  | "line"
+  | "text"
+  | "pen"
+  | "arrow"
+  | "sticky"
+  | "frame"
+  | "image";
 
 export interface WhiteboardElement {
   id: string;
@@ -123,6 +133,12 @@ export interface WhiteboardElement {
   points?: [number, number][];
   text?: string;
   color: string;
+  fill?: string;
+  strokeWidth?: number;
+  locked?: boolean;
+  alt?: string;
+  src?: string;
+  questionCount?: number;
 }
 
 export interface Note {
