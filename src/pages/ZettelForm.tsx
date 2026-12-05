@@ -214,7 +214,7 @@ export default function ZettelForm() {
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder="Une idée, en quelques mots"
-            className="notion-h1 w-full border-0 bg-transparent outline-none placeholder:text-muted/50"
+            className="notion-h1 w-full border-0 bg-transparent outline-none focus:outline-none focus-visible:outline-none placeholder:text-muted/50"
           />
 
           <dl className="notion-props mt-3">
@@ -235,7 +235,7 @@ export default function ZettelForm() {
                 value={source}
                 onChange={(event) => setSource(event.target.value)}
                 placeholder="Auteur, ouvrage, page"
-                className="w-full border-0 bg-transparent text-[13.5px] text-ink outline-none placeholder:text-muted/60"
+                className="w-full border-0 bg-transparent text-[13.5px] text-ink outline-none focus:outline-none focus-visible:outline-none placeholder:text-muted/60"
               />
             </dd>
           </dl>
@@ -314,7 +314,7 @@ export default function ZettelForm() {
               }}
               rows={7}
               placeholder="Reformulez l’idée sans copier la source. Tapez [[ pour lier une fiche."
-              className="note-text w-full resize-none border-0 bg-transparent py-1 text-ink outline-none placeholder:text-muted/60"
+              className="note-text w-full resize-none border-0 bg-transparent py-1 text-ink outline-none focus:outline-none focus-visible:outline-none placeholder:text-muted/60"
             />
             {mentionQuery !== null && (
               <div
