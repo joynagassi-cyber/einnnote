@@ -22,6 +22,7 @@ import type {
   ZettelVault,
 } from "@/types";
 import { seedLessons } from "@/data/lessons";
+import { createDemoContent } from "@/data/demo";
 import { nextCardState } from "@/lib/scheduler";
 import {
   normalizeTagName,
@@ -183,6 +184,7 @@ interface ContentState {
   /* Données */
   replaceAll: (payload: unknown) => { notes: number; cards: number; zettel: number; lessons: number };
   exportPayload: () => unknown;
+  resetDemoData: () => void;
 }
 
 function blockHtmlToText(html: string): string {
@@ -231,6 +233,12 @@ export function migrateContentData(persisted: unknown, version: number) {
   let next = state;
   if (version < 2) next = migrateToProjects(next);
   if (version < 3) next = migrateToTags(next);
+  if (
+    version < 4 &&
+    !(next.projects?.length || next.notes?.length || next.vaults?.length || next.zettel?.length || next.mindmaps?.length || next.tags?.length)
+  ) {
+    next = { ...next, ...createDemoContent() };
+  }
   return next as never;
 }
 
@@ -294,18 +302,7 @@ function migrateToTags(state: Partial<ContentState>): Partial<ContentState> {
 export const useContentStore = create<ContentState>()(
   persist(
     (set, get) => ({
-      /* Aucun exemple : un nouveau compte s’ouvre sur des espaces vides. */
-      projects: [],
-      notes: [],
-      questions: [],
-      links: [],
-      cards: [],
-      logs: [],
-      vaults: [],
-      zettel: [],
-      mindmaps: [],
-      progress: [],
-      tags: [],
+      ...createDemoContent(),
 
       createProject: (name, description) => {
         const project: Project = {
@@ -1104,7 +1101,7 @@ export const useContentStore = create<ContentState>()(
         } = get();
         return {
           app: "Einnote",
-          version: 3,
+          version: 4,
           exportedAt: new Date().toISOString(),
           projects,
           notes,
@@ -1119,10 +1116,12 @@ export const useContentStore = create<ContentState>()(
           tags,
         };
       },
+
+      resetDemoData: () => set({ ...createDemoContent() }),
     }),
     {
       name: "engram.content.v1",
-      version: 3,
+      version: 4,
       /* v1 n’avait pas de projets : tout est rattaché au projet par défaut,
          et les vaults héritent du même projet. */
       migrate: migrateContentData,
