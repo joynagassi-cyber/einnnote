@@ -111,14 +111,9 @@
     padding: 4px 0;
   }
   .editor-bar.einnote-toolbar-sticky .dm-toolbar {
-    --dm-button-size: 36px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  .editor-bar.einnote-toolbar-sticky .dm-toolbar::-webkit-scrollbar {
-    display: none;
+    --dm-button-size: 32px;
+    flex-wrap: wrap;
+    overflow: visible;
   }
   .editor-bar.einnote-toolbar-sticky [aria-label="Case à cocher"],
   .editor-bar.einnote-toolbar-sticky [aria-label="Annuler"],
@@ -131,6 +126,8 @@
   width: auto;
   padding: 0 8px;
   gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
   background: transparent;
   color: var(--accent);
   font-weight: 600;
@@ -166,13 +163,20 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
-  flex: 1;
+  flex: 1 1 0%;
   min-width: 0;
   overflow: visible;
 }
 
-@media (min-width: 1024px) {
+.editor-bar.einnote-toolbar-sticky .dm-toolbar-group {
+  flex-wrap: wrap;
+}
+
+@media (min-width: 1180px) {
   .editor-bar.einnote-toolbar-sticky .dm-toolbar {
+    flex-wrap: nowrap;
+  }
+  .editor-bar.einnote-toolbar-sticky .dm-toolbar-group {
     flex-wrap: nowrap;
   }
 }

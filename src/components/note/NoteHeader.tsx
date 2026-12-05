@@ -300,7 +300,7 @@ export function NoteHeader({
               type="button"
               onClick={() => setPropsOpen((v) => !v)}
               aria-expanded={propsOpen}
-              className="ml-auto inline-flex items-center gap-1 rounded-rect px-1.5 py-0.5 text-[12px] font-medium text-muted hover:bg-surface-2 hover:text-ink"
+              className="ml-auto inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-rect px-1.5 py-0.5 text-[12px] font-medium text-muted hover:bg-surface-2 hover:text-ink"
             >
               {propsOpen ? <ChevronDown size={12} aria-hidden /> : <ChevronRight size={12} aria-hidden />}
               Propriétés

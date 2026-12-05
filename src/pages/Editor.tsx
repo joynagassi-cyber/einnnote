@@ -1007,7 +1007,7 @@ export default function Editor() {
           type="button"
           onClick={() => setQuestionsOpen(true)}
           aria-label={`Ouvrir les questions (${questions.length})`}
-          className="fixed bottom-[calc(72px+var(--safe-bottom))] right-3 z-[24] flex h-8 items-center gap-1.5 rounded-full border border-line bg-bg/95 px-3 text-[12.5px] font-medium text-ink shadow-xs hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:bottom-auto md:top-[54px]"
+          className="fixed bottom-[calc(72px+var(--safe-bottom))] right-4 z-[24] flex h-8 items-center gap-1.5 rounded-full border border-line bg-bg/95 px-3 text-[12.5px] font-medium text-ink shadow-xs hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:bottom-5"
         >
           <MessageSquare size={14} aria-hidden />
           <span>Questions ({questions.length})</span>
