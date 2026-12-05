@@ -3763,5 +3763,191 @@
   background-size: 22px 22px;
 }
 
+/* ------------------------------------------------------------
+   Carte mentale & Tableau blanc v10 — barres plates & panneaux
+   ------------------------------------------------------------ */
+
+.v10-mmbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.v10-mmbar button,
+.v10-selbar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--ink);
+  white-space: nowrap;
+  transition: background-color 120ms ease;
+}
+
+.v10-mmbar button:hover:not(:disabled),
+.v10-selbar button:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.v10-mmbar button:disabled,
+.v10-selbar button:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.v10-mmbar select,
+.v10-mmbar input[type="search"] {
+  min-height: 28px;
+  padding: 2px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: transparent;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.v10-sep {
+  display: inline-block;
+  width: 1px;
+  height: 18px;
+  margin: 0 6px;
+  background: var(--line);
+  flex-shrink: 0;
+}
+
+.v10-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.v10-seg [aria-selected="true"],
+.v10-seg [aria-pressed="true"],
+.v10-mmbar button[aria-pressed="true"],
+.v10-selbar button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  font-weight: 600;
+}
+
+.v10-selbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-height: 38px;
+  padding: 3px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.v10-swatches {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.v10-swatches button {
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  justify-content: center;
+}
+
+.v10-swatches button[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  background: inherit;
+}
+
+.v10-wb-tools {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 44px;
+  flex: none;
+  padding: 6px 0;
+  border-right: 1px solid var(--line);
+  background: var(--bg);
+  overflow-y: auto;
+}
+
+.v10-wb-tools button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  color: var(--ink);
+}
+
+.v10-wb-tools button:hover {
+  background: var(--surface-2);
+}
+
+.v10-wb-tools button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.v10-wb-tools hr {
+  width: 24px;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.v10-wbl {
+  width: 240px;
+  flex: none;
+  overflow-y: auto;
+  padding: 12px;
+  border-left: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.v10-mmst {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.v10-mmst button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+}
+
+.v10-mmst button:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+
 
 

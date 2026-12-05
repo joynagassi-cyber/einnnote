@@ -23,14 +23,22 @@ import { tagsInBlocks } from "@/lib/editor/tags";
 import { cn } from "@/lib/utils";
 import type { Note, NoteCover, NoteIcon, NoteStatus, Project, ZettelVault } from "@/types";
 
+const METHOD_TAG_TONE: Record<string, string> = {
+  cornell: "violet",
+  outline: "blue",
+  zettelkasten: "amber",
+  mindmap: "green",
+  whiteboard: "rose",
+};
+
 const STATUS_META: Record<
   NoteStatus,
-  { label: string; icon: typeof CircleDashed }
+  { label: string; icon: typeof CircleDashed; tone: string }
 > = {
-  draft: { label: "Brouillon", icon: CircleDashed },
-  captured: { label: "Capturée", icon: Pencil },
-  questioned: { label: "Questionnée", icon: Sparkles },
-  done: { label: "Maîtrisée", icon: CircleCheck },
+  draft: { label: "Brouillon", icon: CircleDashed, tone: "amber" },
+  captured: { label: "En cours", icon: Pencil, tone: "amber" },
+  questioned: { label: "Questionnée", icon: Sparkles, tone: "violet" },
+  done: { label: "Maîtrisée", icon: CircleCheck, tone: "green" },
 };
 
 export function NoteCoverBanner({
@@ -272,11 +280,11 @@ export function NoteHeader({
           <span>Méthode</span>
         </dt>
         <dd className="flex flex-wrap items-center gap-2">
-          <span className="notion-tag" data-tone="accent">
+          <span className="notion-tag" data-tone={METHOD_TAG_TONE[note.method] ?? "accent"}>
             <MethodIcon size={12} aria-hidden />
             {METHODS[note.method].label}
           </span>
-          <span className="notion-tag" data-tone="muted">
+          <span className="notion-tag" data-tone={StatusMeta.tone}>
             <StatusIcon size={12} aria-hidden />
             {StatusMeta.label}
           </span>

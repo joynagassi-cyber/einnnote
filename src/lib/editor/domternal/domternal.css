@@ -182,9 +182,19 @@
 }
 
 .editor-bar.einnote-toolbar-sticky .dm-toolbar-dropdown-trigger {
-  height: 29px;
+  height: 28px;
   padding: 0 7px;
   gap: 3px;
+  border-radius: 6px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+}
+
+.editor-bar.einnote-toolbar-sticky .dm-toolbar-dropdown-trigger:hover,
+.editor-bar.einnote-toolbar-sticky .dm-toolbar-dropdown-trigger[aria-expanded="true"] {
+  background: var(--surface-2);
+  color: var(--ink);
 }
 
 .editor-bar.einnote-toolbar-sticky .dm-toolbar-trigger-label {
@@ -252,6 +262,13 @@
   font-size: var(--note-size, 16px);
   line-height: var(--note-leading, 1.75);
   caret-color: var(--accent);
+  outline: none;
+}
+
+.einnote-editor-shell .dm-editor .ProseMirror:focus,
+.einnote-editor-shell .dm-editor .ProseMirror:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .einnote-editor-shell .dm-editor .ProseMirror p {

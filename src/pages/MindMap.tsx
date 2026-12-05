@@ -17,17 +17,25 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import {
-  Eraser,
+  ChevronDown,
+  ChevronRight,
   Circle,
   Diamond,
+  Download,
+  Eraser,
   Hexagon,
   ListTree,
+  Maximize,
   Palette,
   Plus,
   RectangleHorizontal,
+  Redo2,
   Sparkles,
   Square,
   Trash2,
+  Undo2,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import { AppBar, EmptyState, Screen, Sheet } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
@@ -62,6 +70,7 @@ import { GraphStyleGallery } from "@/components/GraphStyleGallery";
 import {
   graphStyleById,
   type GraphEdgeKind,
+  type GraphLayoutKind,
   type GraphStyle,
 } from "@/lib/graph/styles";
 import { relayoutMindmap } from "@/lib/graph/mindmapStyle";
@@ -110,8 +119,58 @@ export default function MindMap() {
   /* Replié au départ : sur un canevas, le premier regard doit aller au dessin. */
   const [dockOpen, setDockOpen] = useState(false);
   const [planSheetOpen, setPlanSheetOpen] = useState(false);
+  const [planOpen, setPlanOpen] = useState(true);
+  const [minimapOpen, setMinimapOpen] = useState(true);
+  const [zoomPct, setZoomPct] = useState(100);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [collapsedIds, setCollapsedIds] = useState<string[]>([]);
+  const [past, setPast] = useState<{ nodes: MindNode[]; edges: MindEdge[] }[]>([]);
+  const [future, setFuture] = useState<{ nodes: MindNode[]; edges: MindEdge[] }[]>([]);
   const [flow, setFlow] = useState<ReactFlowInstance<FlowNode, Edge> | null>(null);
   const mapRef = useRef<HTMLDivElement>(null);
+
+  const pushHistory = useCallback(() => {
+    const current = useContentStore.getState().mindmaps.find((m) => m.id === id);
+    if (!current) return;
+    setPast((prev) => [
+      ...prev.slice(-40),
+      {
+        nodes: JSON.parse(JSON.stringify(current.nodes)) as MindNode[],
+        edges: JSON.parse(JSON.stringify(current.edges)) as MindEdge[],
+      },
+    ]);
+    setFuture([]);
+  }, [id]);
+
+  const undoMap = useCallback(() => {
+    const current = useContentStore.getState().mindmaps.find((m) => m.id === id);
+    if (!current || past.length === 0) return;
+    const prev = past[past.length - 1];
+    setPast((p) => p.slice(0, -1));
+    setFuture((f) => [
+      {
+        nodes: JSON.parse(JSON.stringify(current.nodes)) as MindNode[],
+        edges: JSON.parse(JSON.stringify(current.edges)) as MindEdge[],
+      },
+      ...f,
+    ]);
+    updateMindMap(id, { nodes: prev.nodes, edges: prev.edges });
+  }, [id, past, updateMindMap]);
+
+  const redoMap = useCallback(() => {
+    const current = useContentStore.getState().mindmaps.find((m) => m.id === id);
+    if (!current || future.length === 0) return;
+    const next = future[0];
+    setFuture((f) => f.slice(1));
+    setPast((p) => [
+      ...p,
+      {
+        nodes: JSON.parse(JSON.stringify(current.nodes)) as MindNode[],
+        edges: JSON.parse(JSON.stringify(current.edges)) as MindEdge[],
+      },
+    ]);
+    updateMindMap(id, { nodes: next.nodes, edges: next.edges });
+  }, [future, id, updateMindMap]);
 
   const openEditor = useCallback((nodeId: string) => {
     const node = useContentStore
@@ -128,13 +187,26 @@ export default function MindMap() {
    */
   const addChild = useCallback(
     (parentId: string, direction: MindDirection, shape?: MindNode["shape"]) => {
+      pushHistory();
       const createdId = addMindNode(id, parentId, shape ?? defaultShape, direction);
       if (!createdId) return;
+      setCollapsedIds((prev) => prev.filter((cid) => cid !== parentId));
       setSelectedId(createdId);
       setEditingId(createdId);
       setDraftText("Nouvelle idée");
     },
-    [addMindNode, id, defaultShape],
+    [addMindNode, id, defaultShape, pushHistory],
+  );
+
+  const addSibling = useCallback(
+    (nodeId: string) => {
+      const current = useContentStore.getState().mindmaps.find((m) => m.id === id);
+      const target = current?.nodes.find((n) => n.id === nodeId);
+      if (!target) return;
+      const parentId = target.parentId ?? target.id;
+      addChild(parentId, "bottom");
+    },
+    [addChild, id],
   );
 
   /**
@@ -144,6 +216,7 @@ export default function MindMap() {
    */
   const createShape = useCallback(
     (shape: MindNode["shape"]) => {
+      pushHistory();
       const rect = mapRef.current?.getBoundingClientRect();
       const center = flow && rect
         ? flow.screenToFlowPosition({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 })
@@ -162,7 +235,7 @@ export default function MindMap() {
       setDraftText("Nouvelle idée");
       setSelectedEdgeId(null);
     },
-    [addMindNodeAt, flow, id, map?.nodes.length],
+    [addMindNodeAt, flow, id, map?.nodes.length, pushHistory],
   );
 
   const initial = useMemo(
@@ -201,10 +274,48 @@ export default function MindMap() {
     .map((edge) => `${edge.id}:${JSON.stringify(edge.paint ?? null)}`)
     .join("|");
 
+  const collapsedSet = useMemo(() => new Set(collapsedIds), [collapsedIds]);
+
+  const hiddenByCollapse = useMemo(() => {
+    if (!map || collapsedIds.length === 0) return new Set<string>();
+    const childrenByParent = new Map<string, string[]>();
+    map.nodes.forEach((n) => {
+      if (!n.parentId) return;
+      const list = childrenByParent.get(n.parentId) ?? [];
+      list.push(n.id);
+      childrenByParent.set(n.parentId, list);
+    });
+    const hidden = new Set<string>();
+    const walk = (nodeId: string) => {
+      for (const childId of childrenByParent.get(nodeId) ?? []) {
+        if (!hidden.has(childId)) {
+          hidden.add(childId);
+          walk(childId);
+        }
+      }
+    };
+    collapsedIds.forEach(walk);
+    return hidden;
+  }, [collapsedIds, map]);
+
+  const visibleMap = useMemo(() => {
+    if (!map) return undefined;
+    if (hiddenByCollapse.size === 0) return map;
+    return {
+      ...map,
+      nodes: map.nodes.filter((n) => !hiddenByCollapse.has(n.id)),
+      edges: map.edges.filter(
+        (e) => !hiddenByCollapse.has(e.source) && !hiddenByCollapse.has(e.target),
+      ),
+    };
+  }, [hiddenByCollapse, map]);
+
+  const collapsedKey = collapsedIds.join(",");
+
   useEffect(() => {
-    if (!map) return;
-    const flow = toFlow(
-      map,
+    if (!visibleMap) return;
+    const flowData = toFlow(
+      visibleMap,
       {
         onAdd: (nodeId, direction) => addChild(nodeId, direction),
         onOpen: openEditor,
@@ -213,10 +324,10 @@ export default function MindMap() {
       selectedId,
       graphStyle,
     );
-    setNodes(flow.nodes);
-    setEdges(flow.edges);
+    setNodes(flowData.nodes);
+    setEdges(flowData.edges);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodesKey, edgesKey, map?.edgeStyle, map?.styleId, map?.title, selectedId]);
+  }, [nodesKey, edgesKey, collapsedKey, map?.edgeStyle, map?.styleId, map?.title, selectedId]);
 
   /* Un clic sur le fond referme aussi le panneau du trait. */
 
@@ -225,6 +336,17 @@ export default function MindMap() {
      déclarés avant la sortie « carte introuvable » : un retour anticipé ne
      doit jamais changer l’ordre des hooks. */
   const desktop = useIsDesktop();
+  const selectedHasChildren = useMemo(
+    () => Boolean(selectedId && map?.nodes.some((n) => n.parentId === selectedId)),
+    [map?.nodes, selectedId],
+  );
+  const searchMatches = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q || !map) return new Set<string>();
+    return new Set(
+      map.nodes.filter((n) => n.text.toLowerCase().includes(q)).map((n) => n.id),
+    );
+  }, [map, searchQuery]);
 
   if (!map) {
   return (
@@ -371,6 +493,53 @@ export default function MindMap() {
     toast(`Modèle « ${template.name} » appliqué`, "accent");
   };
 
+  const selectedCollapsed = Boolean(selected && collapsedSet.has(selected.id));
+
+  const toggleCollapse = (nodeId: string) => {
+    setCollapsedIds((prev) =>
+      prev.includes(nodeId) ? prev.filter((id) => id !== nodeId) : [...prev, nodeId],
+    );
+  };
+
+  const applyDisposition = (layout: GraphLayoutKind | "free") => {
+    if (layout === "free") {
+      setKeepPositions(true);
+      toast("Mode libre : positions conservées");
+      return;
+    }
+    pushHistory();
+    setKeepPositions(false);
+    const matching =
+      layout === "tree-both"
+        ? "arbre-binaire"
+        : layout === "radial"
+          ? "reseau"
+          : layout === "tree-tb"
+            ? "direct"
+            : layout === "columns"
+              ? "colonnes"
+              : layout === "timeline"
+                ? "frise"
+                : "carte-conceptuelle";
+    updateMindMap(map.id, {
+      styleId: matching,
+      nodes: relayoutMindmap(map, layout),
+    });
+    window.setTimeout(() => flow?.fitView({ padding: 0.25, duration: 240 }), 40);
+  };
+
+  const exportMapJson = () => {
+    const payload = JSON.stringify(map, null, 2);
+    const blob = new Blob([payload], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${(map.title || "carte-mentale").toLowerCase().replace(/\s+/g, "-")}.json`;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+    toast("Carte exportée en JSON", "accent");
+  };
+
   return (
     <div className="screen screen-canvas" data-canvas="blank">
       <TopBar
@@ -395,16 +564,8 @@ export default function MindMap() {
             )}
             <button
               type="button"
-              onClick={() => createShape(defaultShape)}
-              className="notion-btn hidden sm:inline-flex"
-            >
-              <Plus size={14} aria-hidden />
-              Nœud
-            </button>
-            <button
-              type="button"
               onClick={() => setStyleOpen(true)}
-              className="notion-btn hidden sm:inline-flex"
+              className="notion-btn hidden h-7 min-h-0 px-2.5 text-[12.5px] sm:inline-flex"
             >
               <Palette size={14} aria-hidden />
               {graphStyle.label}
@@ -419,19 +580,181 @@ export default function MindMap() {
               <Sparkles size={14} aria-hidden />
               {desktop && "Modèles"}
             </button>
+            <button
+              type="button"
+              onClick={exportMapJson}
+              className="notion-btn-primary hidden h-7 min-h-0 px-2.5 text-[12.5px] md:inline-flex"
+            >
+              <Download size={13} aria-hidden />
+              Exporter
+            </button>
           </div>
         }
       />
 
-      <div className="flex min-h-0 flex-1">
+      {/* Barre d’outils plate v10 (.v10-mmbar) */}
+      <div className="v10-mmbar" role="toolbar" aria-label="Outils de la carte mentale">
+        <button
+          type="button"
+          onClick={() => {
+            const targetId = selectedId ?? map.nodes[0]?.id;
+            if (targetId) addChild(targetId, "right");
+            else createShape(defaultShape);
+          }}
+        >
+          <Plus size={14} aria-hidden />
+          Enfant (Tab)
+        </button>
+        <button
+          type="button"
+          disabled={!selectedId}
+          onClick={() => {
+            if (selectedId) addSibling(selectedId);
+          }}
+        >
+          <Plus size={14} aria-hidden />
+          Frère (Entrée)
+        </button>
+        <button type="button" onClick={() => createShape(defaultShape)}>
+          <Plus size={14} aria-hidden />
+          Libre
+        </button>
+
+        <span className="v10-sep" aria-hidden />
+
+        <button
+          type="button"
+          onClick={undoMap}
+          disabled={past.length === 0}
+          aria-label="Annuler (Ctrl Z)"
+          title="Annuler (Ctrl Z)"
+        >
+          <Undo2 size={14} aria-hidden />
+        </button>
+        <button
+          type="button"
+          onClick={redoMap}
+          disabled={future.length === 0}
+          aria-label="Rétablir (Ctrl Y)"
+          title="Rétablir (Ctrl Y)"
+        >
+          <Redo2 size={14} aria-hidden />
+        </button>
+
+        <span className="v10-sep" aria-hidden />
+
+        <button
+          type="button"
+          onClick={() => flow?.zoomOut({ duration: 180 })}
+          aria-label="Zoom arrière"
+        >
+          <ZoomOut size={14} aria-hidden />
+        </button>
+        <span className="min-w-[40px] text-center text-[12.5px] tabular-nums text-muted">
+          {zoomPct} %
+        </span>
+        <button
+          type="button"
+          onClick={() => flow?.zoomIn({ duration: 180 })}
+          aria-label="Zoom avant"
+        >
+          <ZoomIn size={14} aria-hidden />
+        </button>
+        <button
+          type="button"
+          onClick={() => flow?.fitView({ padding: 0.25, duration: 240 })}
+          aria-label="Ajuster la vue"
+        >
+          <Maximize size={14} aria-hidden />
+        </button>
+
+        <span className="v10-sep" aria-hidden />
+
+        <label className="sr-only" htmlFor="mm-disposition">
+          Disposition
+        </label>
+        <select
+          id="mm-disposition"
+          value={keepPositions ? "free" : graphStyle.layout}
+          onChange={(e) => applyDisposition(e.target.value as GraphLayoutKind | "free")}
+        >
+          <option value="tree-both">Organique</option>
+          <option value="radial">Radial</option>
+          <option value="tree-lr">Arbre horizontal</option>
+          <option value="tree-tb">Arbre vertical</option>
+          <option value="columns">Colonnes</option>
+          <option value="timeline">Frise</option>
+          <option value="free">Libre</option>
+        </select>
+
+        {selectedHasChildren && selected && (
+          <button
+            type="button"
+            aria-pressed={selectedCollapsed}
+            onClick={() => toggleCollapse(selected.id)}
+          >
+            {selectedCollapsed ? (
+              <ChevronRight size={14} aria-hidden />
+            ) : (
+              <ChevronDown size={14} aria-hidden />
+            )}
+            {selectedCollapsed ? "Déplier" : "Replier"}
+          </button>
+        )}
+
+        <span className="flex-1" />
+
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && searchMatches.size > 0) {
+              const firstId = Array.from(searchMatches)[0];
+              const target = map.nodes.find((n) => n.id === firstId);
+              if (target) {
+                setSelectedId(target.id);
+                flow?.setCenter(target.x + 70, target.y + 24, {
+                  duration: 240,
+                  zoom: Math.max(flow.getZoom(), 0.9),
+                });
+              }
+            }
+          }}
+          placeholder="Chercher un nœud…"
+          aria-label="Chercher un nœud"
+          className="hidden w-[160px] md:inline-block"
+        />
+
         {desktop && (
+          <>
+            <button
+              type="button"
+              aria-pressed={planOpen}
+              onClick={() => setPlanOpen((v) => !v)}
+            >
+              Plan
+            </button>
+            <button
+              type="button"
+              aria-pressed={minimapOpen}
+              onClick={() => setMinimapOpen((v) => !v)}
+            >
+              Mini-carte
+            </button>
+          </>
+        )}
+      </div>
+
+      <div className="flex min-h-0 flex-1">
+        {desktop && planOpen && (
           <aside
             id="mmplan"
-            aria-label="Plan de la carte"
-            className="flex w-[232px] shrink-0 flex-col border-r border-line bg-surface px-2.5 py-3"
+            aria-label="Plan et inspecteur de la carte"
+            className="flex w-[240px] shrink-0 flex-col border-r border-line bg-bg"
           >
-            <div className="mb-2 flex items-center justify-between px-1.5">
-              <span className="text-[12px] font-semibold text-muted">
+            <div className="flex items-center justify-between border-b border-line px-3 py-2">
+              <span className="text-[12.5px] font-semibold text-ink">
                 Plan ({map.nodes.length})
               </span>
               <button
@@ -445,11 +768,13 @@ export default function MindMap() {
                 <Plus size={12} aria-hidden />
               </button>
             </div>
-            <ul className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
-              {map.nodes.map((node) => {
+            <ul className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2">
+              {(visibleMap?.nodes ?? map.nodes).map((node) => {
                 const depth = depthOf(node.id);
                 const isSelected = selectedId === node.id;
+                const isMatch = searchMatches.has(node.id);
                 const isRoot = !node.parentId;
+                const isFolded = collapsedSet.has(node.id);
                 return (
                   <li key={node.id}>
                     <button
@@ -467,8 +792,10 @@ export default function MindMap() {
                       className={cn(
                         "flex w-full items-center gap-2 rounded-field py-1.5 pr-2 text-left text-[12.5px] transition-colors",
                         isSelected
-                          ? "bg-surface-2 font-medium text-ink"
-                          : "text-muted hover:bg-surface-2 hover:text-ink",
+                          ? "bg-surface-2 font-semibold text-ink"
+                          : isMatch
+                            ? "bg-accent-soft text-accent-ink"
+                            : "text-muted hover:bg-surface-2 hover:text-ink",
                       )}
                     >
                       <span
@@ -478,12 +805,97 @@ export default function MindMap() {
                         )}
                         aria-hidden
                       />
-                      <span className="truncate">{node.text || "Sans titre"}</span>
+                      <span className="flex-1 truncate">{node.text || "Sans titre"}</span>
+                      {isFolded && (
+                        <span className="text-[11px] font-medium text-muted">…</span>
+                      )}
                     </button>
                   </li>
                 );
               })}
             </ul>
+
+            {/* Inspecteur du nœud intégré en bas du volet Plan (maquette v10) */}
+            <div id="mminsp" className="border-t border-line px-3 py-3">
+              <p className="mb-2 text-[12px] font-semibold text-muted">
+                Inspecteur du nœud
+              </p>
+              {selected ? (
+                <div className="flex flex-col gap-2.5">
+                  <label htmlFor="mm-insp-text" className="sr-only">
+                    Libellé
+                  </label>
+                  <input
+                    id="mm-insp-text"
+                    value={selected.text}
+                    onChange={(e) =>
+                      updateMindNode(map.id, selected.id, { text: e.target.value })
+                    }
+                    className="field h-8 px-2 text-[12.5px]"
+                  />
+                  <div className="grid grid-cols-6 gap-1">
+                    {(["circle", "rect", "square", "diamond", "pill", "hex"] as const).map(
+                      (shape) => (
+                        <button
+                          key={shape}
+                          type="button"
+                          onClick={() => updateMindNode(map.id, selected.id, { shape })}
+                          aria-label={`Forme ${shapeLabel(shape)}`}
+                          aria-pressed={selected.shape === shape}
+                          className={cn(
+                            "flex h-7 items-center justify-center rounded-field border",
+                            selected.shape === shape
+                              ? "border-accent bg-accent-soft text-accent-ink"
+                              : "border-line bg-surface text-ink hover:bg-surface-2",
+                          )}
+                        >
+                          {shapeIcon(shape)}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {PAINT_COLORS.slice(0, 7).map((c) => {
+                      const key = c.value ?? "auto";
+                      const active = (selected.paint?.fill ?? null) === c.value;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => paintNode({ fill: c.value ?? undefined })}
+                          aria-label={`Couleur ${c.label}`}
+                          aria-pressed={active}
+                          className={cn(
+                            "h-5 w-5 rounded-full border",
+                            active ? "ring-2 ring-accent ring-offset-1" : "border-line",
+                          )}
+                          style={{ background: c.swatch }}
+                        />
+                      );
+                    })}
+                  </div>
+                  {selected.parentId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        pushHistory();
+                        removeMindNode(map.id, selected.id);
+                        setSelectedId(selected.parentId ?? null);
+                        toast("Branche supprimée");
+                      }}
+                      className="notion-btn min-h-[28px] justify-start text-[12px] text-danger"
+                    >
+                      <Trash2 size={13} aria-hidden />
+                      Supprimer la branche
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <p className="text-[12px] text-muted">
+                  Sélectionnez un nœud pour éditer sa couleur, sa forme ou le lier.
+                </p>
+              )}
+            </div>
           </aside>
         )}
 
@@ -495,9 +907,25 @@ export default function MindMap() {
           const target = event.target as HTMLElement | null;
           if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
           if (editingId) return;
-          const ordered = map.nodes;
+          if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
+            event.preventDefault();
+            if (event.shiftKey) redoMap();
+            else undoMap();
+            return;
+          }
+          if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "y") {
+            event.preventDefault();
+            redoMap();
+            return;
+          }
+          const ordered = visibleMap?.nodes ?? map.nodes;
           if (ordered.length === 0) return;
 
+          if (event.key === " " && selectedId) {
+            event.preventDefault();
+            toggleCollapse(selectedId);
+            return;
+          }
           if (event.key === "Tab") {
             event.preventDefault();
             const idx = ordered.findIndex((n) => n.id === selectedId);
@@ -561,7 +989,13 @@ export default function MindMap() {
       >
         <div className="flow-fill">
         <ReactFlow
-          onInit={setFlow}
+          onInit={(instance) => {
+            setFlow(instance);
+            setZoomPct(Math.round(instance.getZoom() * 100));
+          }}
+          onMoveEnd={(_, viewport) => {
+            setZoomPct(Math.round(viewport.zoom * 100));
+          }}
           nodes={nodes}
           edges={edges}
           onNodesChange={onNodesChange}
@@ -646,21 +1080,23 @@ export default function MindMap() {
               <Controls
                 showInteractive={false}
                 position="bottom-left"
-                className="!bottom-24 !left-4 !rounded-rect !border !border-line !bg-surface !shadow-float [&_button]:!border-line [&_button]:!bg-surface [&_button]:!fill-ink"
+                className="!bottom-14 !left-4 !rounded-rect !border !border-line !bg-surface !shadow-float [&_button]:!border-line [&_button]:!bg-surface [&_button]:!fill-ink"
               />
-              <MiniMap
-                pannable
-                zoomable
-                position="bottom-right"
-                ariaLabel="Aperçu de la carte"
-                className="!bottom-24 !right-4 !rounded-rect !border !border-line !bg-surface"
-                maskColor="var(--surface-2)"
-                nodeColor={(node) =>
-                  (node.data as FlowNodeData).root ? "var(--accent)" : "var(--line-strong)"
-                }
-                nodeStrokeWidth={0}
-                nodeBorderRadius={4}
-              />
+              {minimapOpen && (
+                <MiniMap
+                  pannable
+                  zoomable
+                  position="bottom-right"
+                  ariaLabel="Aperçu de la carte"
+                  className="!bottom-14 !right-4 !rounded-rect !border !border-line !bg-surface"
+                  maskColor="var(--surface-2)"
+                  nodeColor={(node) =>
+                    (node.data as FlowNodeData).root ? "var(--accent)" : "var(--line-strong)"
+                  }
+                  nodeStrokeWidth={0}
+                  nodeBorderRadius={4}
+                />
+              )}
             </>
           )}
         </ReactFlow>
@@ -707,149 +1143,18 @@ export default function MindMap() {
             Touchez un nœud, puis « + » pour créer une liane
           </div>
         )}
-      </div>
 
-      {desktop && (
-        <aside
-          id="mminsp"
-          aria-label="Inspecteur de la carte"
-          className="flex w-[244px] shrink-0 flex-col gap-4 border-l border-line bg-bg px-3.5 py-3 overflow-y-auto"
-        >
-          <span className="text-[12px] font-semibold text-muted">
-            Inspecteur
+        {/* Barre d’état v10 en bas de la carte (.v10-mmst) */}
+        <div className="v10-mmst">
+          <span className="hidden truncate sm:inline">
+            Tab : enfant · Entrée : frère · Espace : plier · Double-clic ou F2 : éditer · Flèches : naviguer
           </span>
-          {selected ? (
-            <div className="flex flex-col gap-3.5">
-              <div>
-                <label
-                  htmlFor="mm-insp-text"
-                  className="mb-1 block text-[11.5px] font-medium text-muted"
-                >
-                  Libellé
-                </label>
-                <input
-                  id="mm-insp-text"
-                  value={selected.text}
-                  onChange={(e) =>
-                    updateMindNode(map.id, selected.id, { text: e.target.value })
-                  }
-                  className="field h-9 px-2.5 text-[13px]"
-                />
-              </div>
-
-              <div>
-                <p className="mb-1.5 text-[11.5px] font-medium text-muted">Forme</p>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {(["circle", "rect", "square", "diamond", "pill", "hex"] as const).map(
-                    (shape) => (
-                      <button
-                        key={shape}
-                        type="button"
-                        onClick={() => updateMindNode(map.id, selected.id, { shape })}
-                        aria-label={`Forme ${shapeLabel(shape)}`}
-                        aria-pressed={selected.shape === shape}
-                        className={cn(
-                          "flex h-9 items-center justify-center rounded-field border",
-                          selected.shape === shape
-                            ? "border-accent bg-accent-soft text-accent-ink"
-                            : "border-line bg-surface text-ink hover:bg-surface-2",
-                        )}
-                      >
-                        {shapeIcon(shape)}
-                      </button>
-                    ),
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <p className="mb-1.5 text-[11.5px] font-medium text-muted">Couleur</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {PAINT_COLORS.slice(0, 7).map((c) => {
-                    const key = c.value ?? "auto";
-                    const active = (selected.paint?.fill ?? null) === c.value;
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => paintNode({ fill: c.value ?? undefined })}
-                        aria-label={`Couleur ${c.label}`}
-                        aria-pressed={active}
-                        className={cn(
-                          "h-6 w-6 rounded-full border",
-                          active ? "ring-2 ring-accent ring-offset-1" : "border-line",
-                        )}
-                        style={{ background: c.swatch }}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-1.5 border-t border-line pt-3">
-                <button
-                  type="button"
-                  onClick={() => addChild(selected.id, "right")}
-                  className="notion-btn justify-start"
-                >
-                  <Plus size={14} aria-hidden />
-                  Ajouter une branche
-                </button>
-                {selected.parentId && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      removeMindNode(map.id, selected.id);
-                      setSelectedId(selected.parentId ?? null);
-                      toast("Branche supprimée");
-                    }}
-                    className="notion-btn justify-start text-danger"
-                  >
-                    <Trash2 size={14} aria-hidden />
-                    Supprimer le nœud
-                  </button>
-                )}
-              </div>
-            </div>
-          ) : selectedEdge ? (
-            <div className="flex flex-col gap-3">
-              <p className="text-[12.5px] text-muted">Lien sélectionné</p>
-              <div className="flex flex-wrap gap-1.5">
-                {PAINT_COLORS.slice(0, 7).map((c) => (
-                  <button
-                    key={c.value ?? "auto"}
-                    type="button"
-                    onClick={() => paintEdge({ color: c.value ?? undefined })}
-                    aria-label={`Couleur du lien ${c.label}`}
-                    className="h-6 w-6 rounded-full border border-line"
-                    style={{ background: c.swatch }}
-                  />
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-3 text-[12.5px] text-muted">
-              <p>Cliquez sur un nœud du canevas ou du plan pour modifier son texte, sa forme ou sa couleur.</p>
-              <dl className="notion-props">
-                <dt>Nœuds</dt>
-                <dd className="tabular-nums text-ink">{map.nodes.length}</dd>
-                <dt>Liens</dt>
-                <dd className="tabular-nums text-ink">{map.edges.length}</dd>
-                <dt>Style</dt>
-                <dd className="text-ink">{graphStyle.label}</dd>
-              </dl>
-              <button
-                type="button"
-                onClick={() => setStyleOpen(true)}
-                className="notion-btn justify-start"
-              >
-                <Palette size={14} aria-hidden />
-                Changer de style
-              </button>
-            </div>
-          )}
-        </aside>
-      )}
+          <span className="flex-1" />
+          <span className="tabular-nums">
+            {(visibleMap?.nodes ?? map.nodes).length} nœuds · {(visibleMap?.edges ?? map.edges).length} liens
+          </span>
+        </div>
+      </div>
       </div>
 
       <MapDock
