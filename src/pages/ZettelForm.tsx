@@ -13,6 +13,8 @@ import { useToast } from "@/stores/useToast";
 import { cn } from "@/lib/utils";
 import { ZETTEL_TEMPLATES } from "@/lib/templates/notes";
 import { titleFromTemplate } from "@/lib/templates/apply";
+import { LinkTextarea } from "@/components/zettel/LinkTextarea";
+import { nextZettelCode } from "@/lib/zettel/wikilink";
 
 export default function ZettelForm() {
   const { id = "" } = useParams();
@@ -40,13 +42,6 @@ export default function ZettelForm() {
   const [image, setImage] = useState(editing?.image ?? false);
   const [refs, setRefs] = useState<string[]>(editing?.refs ?? []);
   const [refsOpen, setRefsOpen] = useState(false);
-  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
-  const [mentionCursor, setMentionCursor] = useState(0);
-
-  const wordCount = useMemo(() => {
-    const clean = body.trim();
-    return clean ? clean.split(/\s+/).length : 0;
-  }, [body]);
 
   const backlinks = useMemo(() => {
     if (!editing) return [];
@@ -55,33 +50,12 @@ export default function ZettelForm() {
     );
   }, [editing, vaultCards]);
 
-  const mentionMatches = useMemo(() => {
-    if (mentionQuery === null) return [];
-    const q = mentionQuery.trim().toLowerCase();
-    return vaultCards
-      .filter(
-        (c) =>
-          c.id !== editing?.id &&
-          (!q || c.title.toLowerCase().includes(q) || c.code.toLowerCase().includes(q)),
-      )
-      .slice(0, 6);
-  }, [mentionQuery, vaultCards, editing?.id]);
+  const mentionCards = useMemo(
+    () => vaultCards.filter((card) => card.id !== editing?.id),
+    [vaultCards, editing?.id],
+  );
 
-  const insertCardMention = (code: string, titleText: string) => {
-    const replaced = body.replace(/\[\[[^[\]\n]*$/, `[[${code} ${titleText}]] `);
-    setBody(replaced);
-    if (!refs.includes(code)) setRefs((list) => [...list, code]);
-    setMentionQuery(null);
-    setMentionCursor(0);
-  };
-
-  const nextCode = useMemo(() => {
-    if (editing) return editing.code;
-    const nextIndex = vaultCards.length + 1;
-    const letter = String.fromCharCode(65 + Math.min(25, Math.ceil(nextIndex / 9) - 1));
-    const number = nextIndex % 9 === 0 ? 9 : nextIndex % 9;
-    return `#1${letter}${nextIndex <= 9 ? "" : number}`;
-  }, [editing, vaultCards.length]);
+  const nextCode = editing ? editing.code : nextZettelCode(vaultCards, id);
 
   const canSave = title.trim().length > 0 && body.trim().length > 0;
 
@@ -251,122 +225,27 @@ export default function ZettelForm() {
             />
           )}
 
-          <div className="mt-5 flex items-center justify-between gap-2">
-            <label htmlFor="zettel-body" className="text-[12.5px] font-medium text-muted">
+          <div className="mt-5">
+            <label htmlFor="zettel-body" className="mb-1.5 block text-[12.5px] font-medium text-muted">
               Dans vos propres mots
             </label>
-            <span
-              aria-live="polite"
-              className={cn(
-                "text-[12px] font-medium",
-                wordCount > 150 ? "text-danger" : "text-muted",
-              )}
-            >
-              {wordCount} mot{wordCount > 1 ? "s" : ""} sur 150
-              {wordCount > 150 ? " — une idée par fiche conseillée" : ""}
-            </span>
-          </div>
-          <div className="relative mt-1.5">
-            <textarea
-              id="zettel-body"
+            <LinkTextarea
               value={body}
-              onChange={(event) => {
-                const nextVal = event.target.value;
-                setBody(nextVal);
-                const match = nextVal.match(/\[\[([^[\]\n]*)$/);
-                if (match) {
-                  setMentionQuery(match[1]);
-                  setMentionCursor(0);
-                } else {
-                  setMentionQuery(null);
-                }
+              onChange={setBody}
+              cards={mentionCards}
+              onLinked={(code) => setRefs((current) => current.includes(code) ? current : [...current, code])}
+              onCreate={(titleText) => {
+                const created = addZettelCard({
+                  vaultId: id,
+                  title: titleText,
+                  body: "À compléter.",
+                  source: vault.name,
+                  refs: [],
+                });
+                toast(`Fiche « ${created.title} » créée`, "accent");
+                return created;
               }}
-              onKeyDown={(event) => {
-                if (mentionQuery === null) return;
-                const total = mentionMatches.length + (mentionQuery.trim() ? 1 : 0);
-                if (total === 0) return;
-                if (event.key === "ArrowDown") {
-                  event.preventDefault();
-                  setMentionCursor((c) => (c + 1) % total);
-                } else if (event.key === "ArrowUp") {
-                  event.preventDefault();
-                  setMentionCursor((c) => (c - 1 + total) % total);
-                } else if (event.key === "Enter") {
-                  event.preventDefault();
-                  if (mentionCursor < mentionMatches.length) {
-                    const chosen = mentionMatches[mentionCursor];
-                    insertCardMention(chosen.code, chosen.title);
-                  } else if (mentionQuery.trim()) {
-                    const created = addZettelCard({
-                      vaultId: id,
-                      title: mentionQuery.trim(),
-                      body: "À compléter.",
-                      source: vault.name,
-                      refs: [],
-                    });
-                    insertCardMention(created.code, created.title);
-                    toast(`Fiche « ${created.title} » créée`, "accent");
-                  }
-                } else if (event.key === "Escape") {
-                  event.preventDefault();
-                  setMentionQuery(null);
-                }
-              }}
-              rows={7}
-              placeholder="Reformulez l’idée sans copier la source. Tapez [[ pour lier une fiche."
-              className="note-text w-full resize-none border-0 bg-transparent py-1 text-ink outline-none focus:outline-none focus-visible:outline-none placeholder:text-muted/60"
             />
-            {mentionQuery !== null && (
-              <div
-                role="listbox"
-                aria-label="Fiches à lier"
-                className="mt-1 rounded-card border border-line bg-surface p-1.5"
-              >
-                {mentionMatches.map((card, idx) => (
-                  <button
-                    key={card.id}
-                    type="button"
-                    role="option"
-                    aria-selected={idx === mentionCursor}
-                    onClick={() => insertCardMention(card.code, card.title)}
-                    className={cn(
-                      "notion-list-row min-h-[32px] py-1 text-[13px]",
-                      idx === mentionCursor && "bg-accent-soft text-accent-ink",
-                    )}
-                  >
-                    <span className="font-mono text-[12px] font-semibold text-accent">
-                      {card.code}
-                    </span>
-                    <span className="truncate">{card.title}</span>
-                  </button>
-                ))}
-                {mentionQuery.trim() && (
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={mentionCursor === mentionMatches.length}
-                    onClick={() => {
-                      const created = addZettelCard({
-                        vaultId: id,
-                        title: mentionQuery.trim(),
-                        body: "À compléter.",
-                        source: vault.name,
-                        refs: [],
-                      });
-                      insertCardMention(created.code, created.title);
-                      toast(`Fiche « ${created.title} » créée`, "accent");
-                    }}
-                    className={cn(
-                      "notion-list-row min-h-[32px] py-1 text-[13px] font-medium",
-                      mentionCursor === mentionMatches.length &&
-                        "bg-accent-soft text-accent-ink",
-                    )}
-                  >
-                    Créer la fiche « {mentionQuery.trim()} »
-                  </button>
-                )}
-              </div>
-            )}
           </div>
 
           <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">

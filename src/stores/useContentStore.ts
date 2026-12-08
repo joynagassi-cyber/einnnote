@@ -24,6 +24,7 @@ import type {
 import { seedLessons } from "@/data/lessons";
 import { createDemoContent } from "@/data/demo";
 import { nextCardState } from "@/lib/scheduler";
+import { nextZettelCode } from "@/lib/zettel/wikilink";
 import {
   normalizeTagName,
   renameTagInBlocks,
@@ -763,9 +764,8 @@ export const useContentStore = create<ContentState>()(
       },
 
       addZettelCard: ({ vaultId, title, body, source, refs = [] }) => {
-        const cards = get().zettel.filter((c) => c.vaultId === vaultId);
-        const nextIndex = cards.length + 1;
-        const code = `#1${String.fromCharCode(64 + Math.min(26, Math.ceil(nextIndex / 9)))}${nextIndex % 9 || ""}`;
+        const cards = get().zettel;
+        const code = nextZettelCode(cards, vaultId);
         const card: ZettelCard = {
           id: uid("z"),
           code,
