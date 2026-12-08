@@ -73,7 +73,7 @@ const CORNERS: {
  *    `border` sur un `clip-path` se fait couper aux pointes.
  */
 export function EinnoteNode({ id, data }: NodeProps<FlowNode>) {
-  const { text, shape, root, depth, sel, paint, onAdd, onOpen, onResize } = data;
+  const { text, shape, root, depth, sel, paint, onAdd, onOpen, onResize, collapsed, childCount, onToggleCollapse } = data;
   const w = data.w;
   const h = data.h;
   const pos = data.pos;
@@ -244,7 +244,7 @@ export function EinnoteNode({ id, data }: NodeProps<FlowNode>) {
             }}
           />
         )}
-        <span className={cn("relative line-clamp-3", poly && "px-3")}>{text}</span>
+        <span className={cn("relative line-clamp-3", poly && "px-3", data.masked && "italic text-muted")}>{text}</span>
       </div>
 
       <Handle type="source" id="s-left" position={Position.Left} isConnectable={false} style={HIDDEN} />
@@ -275,7 +275,6 @@ export function EinnoteNode({ id, data }: NodeProps<FlowNode>) {
               <Plus size={13} />
             </button>
           ))}
-
           {/* Les quatre coins : redimensionner. `nodrag` empêche React Flow de
               lire le geste comme un déplacement du nœud. */}
           {CORNERS.map((corner) => (
@@ -314,6 +313,17 @@ export function EinnoteNode({ id, data }: NodeProps<FlowNode>) {
             <Pencil size={12} />
           </button>
         </>
+      )}
+      {Boolean(childCount) && onToggleCollapse && (
+        <button
+          type="button"
+          aria-label={`${collapsed ? "Déplier" : "Replier"} la branche de ${text}`}
+          title={`${childCount} idée(s) liée(s)`}
+          onClick={(event) => { event.stopPropagation(); onToggleCollapse(id); }}
+          className="nodrag absolute -bottom-2.5 right-1 grid h-[18px] min-w-[18px] place-items-center rounded-full border border-line-strong bg-bg px-1 text-[11px] text-ink"
+        >
+          {collapsed ? childCount : "−"}
+        </button>
       )}
     </div>
   );

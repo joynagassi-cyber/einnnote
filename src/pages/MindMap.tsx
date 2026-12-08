@@ -32,6 +32,7 @@ import {
   Redo2,
   Sparkles,
   Square,
+  Target,
   Trash2,
   Undo2,
   ZoomIn,
@@ -78,6 +79,7 @@ import { GRAPH_EDGE_TYPES } from "@/lib/graph/edgeTypes";
 import { MapDock } from "@/components/canvas/MapDock";
 import { EinnoteNode } from "@/components/canvas/mindFlow";
 import { toFlow, type FlowNode, type FlowNodeData } from "@/components/canvas/flowData";
+import { depthOf as treeDepth, neighbour, type ArrowKey } from "@/lib/mindmap/tree";
 
 export default function MindMap() {
   const { id = "" } = useParams();
@@ -123,9 +125,13 @@ export default function MindMap() {
   const [minimapOpen, setMinimapOpen] = useState(true);
   const [zoomPct, setZoomPct] = useState(100);
   const [searchQuery, setSearchQuery] = useState("");
-  const [collapsedIds, setCollapsedIds] = useState<string[]>([]);
-  const [past, setPast] = useState<{ nodes: MindNode[]; edges: MindEdge[] }[]>([]);
-  const [future, setFuture] = useState<{ nodes: MindNode[]; edges: MindEdge[] }[]>([]);
+  const collapsedIds = useMemo(() => map?.nodes.filter((node) => node.collapsed).map((node) => node.id) ?? [], [map?.nodes]);
+  const [testMode, setTestMode] = useState(false);
+  const [revealedIds, setRevealedIds] = useState<string[]>([]);
+  const [relationFromId, setRelationFromId] = useState<string | null>(null);
+  const [selectedRelationId, setSelectedRelationId] = useState<string | null>(null);
+  const [past, setPast] = useState<{ nodes: MindNode[]; edges: MindEdge[]; relations?: MindMapType["relations"] }[]>([]);
+  const [future, setFuture] = useState<{ nodes: MindNode[]; edges: MindEdge[]; relations?: MindMapType["relations"] }[]>([]);
   const [flow, setFlow] = useState<ReactFlowInstance<FlowNode, Edge> | null>(null);
   const mapRef = useRef<HTMLDivElement>(null);
 
@@ -137,6 +143,7 @@ export default function MindMap() {
       {
         nodes: JSON.parse(JSON.stringify(current.nodes)) as MindNode[],
         edges: JSON.parse(JSON.stringify(current.edges)) as MindEdge[],
+        relations: JSON.parse(JSON.stringify(current.relations ?? [])) as NonNullable<MindMapType["relations"]>,
       },
     ]);
     setFuture([]);
@@ -151,10 +158,11 @@ export default function MindMap() {
       {
         nodes: JSON.parse(JSON.stringify(current.nodes)) as MindNode[],
         edges: JSON.parse(JSON.stringify(current.edges)) as MindEdge[],
+        relations: JSON.parse(JSON.stringify(current.relations ?? [])) as NonNullable<MindMapType["relations"]>,
       },
       ...f,
     ]);
-    updateMindMap(id, { nodes: prev.nodes, edges: prev.edges });
+    updateMindMap(id, { nodes: prev.nodes, edges: prev.edges, relations: prev.relations });
   }, [id, past, updateMindMap]);
 
   const redoMap = useCallback(() => {
@@ -167,9 +175,10 @@ export default function MindMap() {
       {
         nodes: JSON.parse(JSON.stringify(current.nodes)) as MindNode[],
         edges: JSON.parse(JSON.stringify(current.edges)) as MindEdge[],
+        relations: JSON.parse(JSON.stringify(current.relations ?? [])) as NonNullable<MindMapType["relations"]>,
       },
     ]);
-    updateMindMap(id, { nodes: next.nodes, edges: next.edges });
+    updateMindMap(id, { nodes: next.nodes, edges: next.edges, relations: next.relations });
   }, [future, id, updateMindMap]);
 
   const openEditor = useCallback((nodeId: string) => {
@@ -190,12 +199,14 @@ export default function MindMap() {
       pushHistory();
       const createdId = addMindNode(id, parentId, shape ?? defaultShape, direction);
       if (!createdId) return;
-      setCollapsedIds((prev) => prev.filter((cid) => cid !== parentId));
+      if (map?.nodes.find((node) => node.id === parentId)?.collapsed) {
+        updateMindNode(id, parentId, { collapsed: false });
+      }
       setSelectedId(createdId);
       setEditingId(createdId);
       setDraftText("Nouvelle idée");
     },
-    [addMindNode, id, defaultShape, pushHistory],
+    [addMindNode, id, defaultShape, pushHistory, map?.nodes, updateMindNode],
   );
 
   const addSibling = useCallback(
@@ -263,16 +274,17 @@ export default function MindMap() {
   const nodesKey = (map?.nodes ?? [])
     .map(
       (node) =>
-        `${node.id}:${node.text}:${node.shape}:${node.x}:${node.y}:${node.w ?? 0}x${node.h ?? 0}:${JSON.stringify(node.paint ?? null)}`,
+        `${node.id}:${node.text}:${node.shape}:${node.x}:${node.y}:${node.w ?? 0}x${node.h ?? 0}:${node.collapsed ? 1 : 0}:${node.note ?? ""}:${node.link ?? ""}:${JSON.stringify(node.paint ?? null)}`,
     )
     .join("|");
 
   /* L’habillage d’un trait vit dans l’arête, pas dans le style : il faut donc
      suivre aussi son contenu, sinon une couleur choisie n’arriverait jamais au
      dessin. */
-  const edgesKey = (map?.edges ?? [])
-    .map((edge) => `${edge.id}:${JSON.stringify(edge.paint ?? null)}`)
-    .join("|");
+  const edgesKey = [
+    ...(map?.edges ?? []).map((edge) => `${edge.id}:${JSON.stringify(edge.paint ?? null)}`),
+    ...(map?.relations ?? []).map((relation) => `${relation.id}:${relation.source}:${relation.target}:${relation.label}`),
+  ].join("|");
 
   const collapsedSet = useMemo(() => new Set(collapsedIds), [collapsedIds]);
 
@@ -307,6 +319,9 @@ export default function MindMap() {
       edges: map.edges.filter(
         (e) => !hiddenByCollapse.has(e.source) && !hiddenByCollapse.has(e.target),
       ),
+      relations: map.relations?.filter(
+        (relation) => !hiddenByCollapse.has(relation.source) && !hiddenByCollapse.has(relation.target),
+      ),
     };
   }, [hiddenByCollapse, map]);
 
@@ -324,10 +339,39 @@ export default function MindMap() {
       selectedId,
       graphStyle,
     );
-    setNodes(flowData.nodes);
-    setEdges(flowData.edges);
+    const childCounts = new Map<string, number>();
+    map?.nodes.forEach((node) => {
+      if (node.parentId) childCounts.set(node.parentId, (childCounts.get(node.parentId) ?? 0) + 1);
+    });
+    const flowNodes = flowData.nodes.map((node) => {
+      const source = map?.nodes.find((idea) => idea.id === node.id);
+      const masked = Boolean(testMode && treeDepth(map?.nodes ?? [], node.id) >= 2 && !revealedIds.includes(node.id));
+      return {
+        ...node,
+        data: {
+          ...node.data,
+          text: masked ? "Idée masquée" : node.data.text,
+          masked,
+          collapsed: Boolean(source?.collapsed),
+          childCount: childCounts.get(node.id) ?? 0,
+          onToggleCollapse: toggleCollapse,
+        },
+      };
+    });
+    const relationEdges: Edge[] = (visibleMap.relations ?? []).map((relation) => ({
+      id: relation.id,
+      source: relation.source,
+      target: relation.target,
+      type: "straight",
+      label: relation.label,
+      style: { stroke: "var(--accent)", strokeDasharray: "6 5", strokeWidth: 1.75 },
+      labelStyle: { fill: "var(--ink)", fontSize: 12 },
+      labelBgStyle: { fill: "var(--bg)" },
+    }));
+    setNodes(flowNodes);
+    setEdges([...flowData.edges, ...relationEdges]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodesKey, edgesKey, collapsedKey, map?.edgeStyle, map?.styleId, map?.title, selectedId]);
+  }, [nodesKey, edgesKey, collapsedKey, map?.edgeStyle, map?.styleId, map?.title, selectedId, testMode, revealedIds]);
 
   /* Un clic sur le fond referme aussi le panneau du trait. */
 
@@ -364,6 +408,9 @@ export default function MindMap() {
       </Screen>
     );
   }
+
+  const selectedRelation = map.relations?.find((relation) => relation.id === selectedRelationId);
+  const maskedCount = testMode ? map.nodes.filter((node) => treeDepth(map.nodes, node.id) >= 2 && !revealedIds.includes(node.id)).length : 0;
 
   /* Alignement et répartition : les deux gestes de rangement attendus sur un
      canevas infini. Ils écrivent des positions entières, donc stables après
@@ -408,6 +455,7 @@ export default function MindMap() {
 
   const editing = map.nodes.find((n) => n.id === editingId);
   const selected = map.nodes.find((n) => n.id === selectedId);
+  const selectedMasked = Boolean(selected && testMode && treeDepth(map.nodes, selected.id) >= 2 && !revealedIds.includes(selected.id));
 
   /**
    * La barre de formes fait exactement deux choses, et elles sont distinctes :
@@ -496,9 +544,11 @@ export default function MindMap() {
   const selectedCollapsed = Boolean(selected && collapsedSet.has(selected.id));
 
   const toggleCollapse = (nodeId: string) => {
-    setCollapsedIds((prev) =>
-      prev.includes(nodeId) ? prev.filter((id) => id !== nodeId) : [...prev, nodeId],
-    );
+    const current = map.nodes.find((node) => node.id === nodeId);
+    if (!current) return;
+    pushHistory();
+    updateMindNode(map.id, nodeId, { collapsed: !current.collapsed });
+    toast(current.collapsed ? "Branche dépliée" : "Branche repliée");
   };
 
   const applyDisposition = (layout: GraphLayoutKind | "free") => {
@@ -618,6 +668,26 @@ export default function MindMap() {
         <button type="button" onClick={() => createShape(defaultShape)}>
           <Plus size={14} aria-hidden />
           Libre
+        </button>
+        <button
+          type="button"
+          aria-pressed={testMode}
+          onClick={() => { setTestMode((value) => !value); setRevealedIds([]); }}
+        >
+          <Target size={14} aria-hidden />Mode test{testMode ? ` · ${maskedCount} masquée(s)` : ""}
+        </button>
+        <button
+          type="button"
+          disabled={!selectedId}
+          aria-pressed={Boolean(relationFromId)}
+          onClick={() => {
+            if (!selectedId) return;
+            setRelationFromId(selectedId);
+            setSelectedRelationId(null);
+            toast("Choisissez l’idée cible sur la carte");
+          }}
+        >
+          Relier
         </button>
 
         <span className="v10-sep" aria-hidden />
@@ -751,7 +821,7 @@ export default function MindMap() {
           <aside
             id="mmplan"
             aria-label="Plan et inspecteur de la carte"
-            className="flex w-[240px] shrink-0 flex-col border-r border-line bg-bg"
+            className="flex w-[230px] shrink-0 flex-col border-r border-line bg-bg"
           >
             <div className="flex items-center justify-between border-b border-line px-3 py-2">
               <span className="text-[12.5px] font-semibold text-ink">
@@ -768,21 +838,33 @@ export default function MindMap() {
                 <Plus size={12} aria-hidden />
               </button>
             </div>
-            <ul className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2">
+            <ul role="tree" aria-label="Plan de la carte" className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2">
               {(visibleMap?.nodes ?? map.nodes).map((node) => {
                 const depth = depthOf(node.id);
                 const isSelected = selectedId === node.id;
                 const isMatch = searchMatches.has(node.id);
                 const isRoot = !node.parentId;
-                const isFolded = collapsedSet.has(node.id);
-                return (
-                  <li key={node.id}>
-                    <button
-                      type="button"
+                  const isFolded = collapsedSet.has(node.id);
+                  const isMasked = testMode && depth >= 2 && !revealedIds.includes(node.id);
+                  const hasChildren = map.nodes.some((child) => child.parentId === node.id);
+                  return (
+                    <li key={node.id} role="none" className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        role="treeitem"
+                        aria-level={depth + 1}
+                        aria-selected={isSelected}
+                        aria-expanded={hasChildren ? !isFolded : undefined}
                       onClick={() => {
                         setSelectedId(node.id);
                         setSelectedEdgeId(null);
-                        flow?.setCenter(node.x + 70, node.y + 24, {
+                        setSelectedRelationId(null);
+                        if (isMasked) {
+                          setRevealedIds((current) => current.includes(node.id) ? current : [...current, node.id]);
+                          toast("Idée révélée");
+                        }
+                        const size = nodes.find((item) => item.id === node.id)?.data;
+                        flow?.setCenter(node.x + (size?.w ?? 140) / 2, node.y + (size?.h ?? 48) / 2, {
                           duration: 240,
                           zoom: Math.max(flow.getZoom(), 0.85),
                         });
@@ -790,7 +872,7 @@ export default function MindMap() {
                       onDoubleClick={() => openEditor(node.id)}
                       style={{ paddingLeft: `${8 + Math.min(depth, 4) * 12}px` }}
                       className={cn(
-                        "flex w-full items-center gap-2 rounded-field py-1.5 pr-2 text-left text-[12.5px] transition-colors",
+                        "flex min-w-0 flex-1 items-center gap-2 rounded-field py-1.5 pr-2 text-left text-[12.5px] transition-colors",
                         isSelected
                           ? "bg-surface-2 font-semibold text-ink"
                           : isMatch
@@ -805,11 +887,16 @@ export default function MindMap() {
                         )}
                         aria-hidden
                       />
-                      <span className="flex-1 truncate">{node.text || "Sans titre"}</span>
+                      <span className="flex-1 truncate">{isMasked ? "Idée masquée" : node.text || "Sans titre"}</span>
                       {isFolded && (
                         <span className="text-[11px] font-medium text-muted">…</span>
                       )}
                     </button>
+                    {hasChildren && (
+                      <button type="button" aria-label={`${isFolded ? "Déplier" : "Replier"} la branche de ${isMasked ? "l’idée masquée" : node.text}`} aria-expanded={!isFolded} onClick={() => toggleCollapse(node.id)} className="grid h-[22px] min-w-[22px] place-items-center rounded-full border border-line bg-bg px-1 text-[11px] text-muted hover:bg-surface-2">
+                        {isFolded ? map.nodes.filter((child) => child.parentId === node.id).length : "−"}
+                      </button>
+                    )}
                   </li>
                 );
               })}
@@ -820,7 +907,7 @@ export default function MindMap() {
               <p className="mb-2 text-[12px] font-semibold text-muted">
                 Inspecteur du nœud
               </p>
-              {selected ? (
+              {selected && !selectedMasked ? (
                 <div className="flex flex-col gap-2.5">
                   <label htmlFor="mm-insp-text" className="sr-only">
                     Libellé
@@ -903,85 +990,44 @@ export default function MindMap() {
         ref={mapRef}
         tabIndex={0}
         aria-label="Zone interactive de la carte mentale"
-        onKeyDown={(event) => {
+        onKeyDownCapture={(event) => {
           const target = event.target as HTMLElement | null;
-          if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+          if (target && ["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(target.tagName)) return;
           if (editingId) return;
-          if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
+          const mod = event.metaKey || event.ctrlKey;
+          if (mod && event.key.toLowerCase() === "z") {
             event.preventDefault();
-            if (event.shiftKey) redoMap();
-            else undoMap();
+            if (event.shiftKey) redoMap(); else undoMap();
             return;
           }
-          if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "y") {
+          if (mod && event.key.toLowerCase() === "y") { event.preventDefault(); redoMap(); return; }
+          if (!selectedId) return;
+          if (event.key === "Enter") {
             event.preventDefault();
-            redoMap();
+            if (event.shiftKey) addSibling(selectedId); else addChild(selectedId, "right");
             return;
           }
-          const ordered = visibleMap?.nodes ?? map.nodes;
-          if (ordered.length === 0) return;
-
-          if (event.key === " " && selectedId) {
-            event.preventDefault();
-            toggleCollapse(selectedId);
-            return;
-          }
-          if (event.key === "Tab") {
-            event.preventDefault();
-            const idx = ordered.findIndex((n) => n.id === selectedId);
-            const nextIdx = event.shiftKey
-              ? (idx <= 0 ? ordered.length - 1 : idx - 1)
-              : (idx + 1) % ordered.length;
-            setSelectedId(ordered[nextIdx].id);
-            return;
-          }
-          if (
-            event.key === "ArrowUp" ||
-            event.key === "ArrowDown" ||
-            event.key === "ArrowLeft" ||
-            event.key === "ArrowRight"
-          ) {
-            event.preventDefault();
-            const current = ordered.find((n) => n.id === selectedId);
-            if (!current) {
-              setSelectedId(ordered[0].id);
-              return;
-            }
-            const candidates = ordered.filter((candidate) => {
-              if (candidate.id === current.id) return false;
-              const dx = candidate.x - current.x;
-              const dy = candidate.y - current.y;
-              if (event.key === "ArrowRight") return dx > 10;
-              if (event.key === "ArrowLeft") return dx < -10;
-              if (event.key === "ArrowDown") return dy > 10;
-              return dy < -10;
-            });
-            if (candidates.length > 0) {
-              candidates.sort((a, b) => {
-                const distA = Math.hypot(a.x - current.x, a.y - current.y);
-                const distB = Math.hypot(b.x - current.x, b.y - current.y);
-                return distA - distB;
-              });
-              setSelectedId(candidates[0].id);
-            }
-            return;
-          }
-          if (event.key === "Enter" && selectedId) {
-            event.preventDefault();
-            addChild(selectedId, "right");
-            return;
-          }
-          if (event.key === "F2" && selectedId) {
-            event.preventDefault();
-            openEditor(selectedId);
-            return;
-          }
-          if ((event.key === "Delete" || event.key === "Backspace") && selectedId) {
-            const current = ordered.find((n) => n.id === selectedId);
-            if (current && current.parentId) {
+          if (event.key === "F2") { event.preventDefault(); openEditor(selectedId); return; }
+          if (event.key === " ") { event.preventDefault(); toggleCollapse(selectedId); return; }
+          if (event.key === "Delete" || event.key === "Backspace") {
+            const current = map.nodes.find((node) => node.id === selectedId);
+            if (current?.parentId) {
               event.preventDefault();
+              pushHistory();
               removeMindNode(id, current.id);
-              setSelectedId(current.parentId ?? null);
+              setSelectedId(current.parentId);
+              requestAnimationFrame(() => mapRef.current?.focus());
+            }
+            return;
+          }
+          if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
+            const to = neighbour(map.nodes, selectedId, event.key as ArrowKey, graphStyle.layout === "tree-tb" ? "down" : graphStyle.layout === "tree-lr" ? "right" : "balanced");
+            if (to) {
+              event.preventDefault();
+              setSelectedId(to);
+              const node = map.nodes.find((item) => item.id === to);
+              const flowNode = nodes.find((item) => item.id === to);
+              if (node && flowNode) flow?.setCenter(node.x + flowNode.data.w / 2, node.y + flowNode.data.h / 2, { duration: 140, zoom: flow.getZoom() });
             }
           }
         }}
@@ -1017,6 +1063,7 @@ export default function MindMap() {
           maxZoom={2.4}
           panOnScroll
           zoomOnPinch
+          disableKeyboardA11y
           /* Miro et tldraw ont la même grammaire : le glissement déplace le
              canevas, Maj + glissement trace un rectangle de sélection, et
              Cmd/Ctrl + clic ajoute un nœud à la sélection. */
@@ -1040,26 +1087,48 @@ export default function MindMap() {
             })
           }
           onNodeClick={(_, node) => {
+            if (relationFromId && relationFromId !== node.id) {
+              pushHistory();
+              const relation = { id: `rel-${Date.now().toString(36)}`, source: relationFromId, target: node.id, label: "Relie" };
+              updateMindMap(map.id, { relations: [...(map.relations ?? []), relation] });
+              setRelationFromId(null);
+              setSelectedRelationId(relation.id);
+              toast("Relation ajoutée");
+            } else if (relationFromId === node.id) {
+              toast("Choisissez une autre idée comme cible");
+            }
             setSelectedId(node.id);
             setSelectedEdgeId(null);
+            if (testMode && treeDepth(map.nodes, node.id) >= 2 && !revealedIds.includes(node.id)) {
+              setRevealedIds((current) => [...current, node.id]);
+              toast("Idée révélée");
+            }
           }}
           /* Toucher un trait ouvre son habillage : couleur, épaisseur, pointillé,
              forme de la pointe. */
           onEdgeClick={(_, edge) => {
-            setSelectedEdgeId(edge.id);
+            if (map.relations?.some((relation) => relation.id === edge.id)) {
+              setSelectedRelationId(edge.id);
+              setSelectedEdgeId(null);
+            } else {
+              setSelectedEdgeId(edge.id);
+              setSelectedRelationId(null);
+              setDockOpen(true);
+            }
             setSelectedId(null);
-            setDockOpen(true);
           }}
           onNodeDoubleClick={(_, node) => openEditor(node.id)}
           onNodeDragStop={(_, node) => {
             updateMindNode(map.id, node.id, {
-              x: Math.round(node.position.x),
-              y: Math.round(node.position.y),
+              x: Math.round(node.position.x - node.data.w / 2),
+              y: Math.round(node.position.y - node.data.h / 2),
             });
           }}
           onPaneClick={() => {
             setSelectedId(null);
             setSelectedEdgeId(null);
+            setSelectedRelationId(null);
+            setRelationFromId(null);
           }}
           proOptions={{ hideAttribution: true }}
           nodesFocusable
@@ -1147,14 +1216,49 @@ export default function MindMap() {
         {/* Barre d’état v10 en bas de la carte (.v10-mmst) */}
         <div className="v10-mmst">
           <span className="hidden truncate sm:inline">
-            Tab : enfant · Entrée : frère · Espace : plier · Double-clic ou F2 : éditer · Flèches : naviguer
+            Entrée : enfant · Maj+Entrée : frère · Espace : replier · Double-clic ou F2 : éditer · Flèches : naviguer
+          </span>
+          <span role="status" aria-live="polite" className="sr-only">
+            {testMode ? `Mode test activé, ${maskedCount} idées masquées.` : relationFromId ? "Choisissez l’idée cible pour créer la relation." : ""}
           </span>
           <span className="flex-1" />
           <span className="tabular-nums">
-            {(visibleMap?.nodes ?? map.nodes).length} nœuds · {(visibleMap?.edges ?? map.edges).length} liens
+            {(visibleMap?.nodes ?? map.nodes).length} nœuds · {((visibleMap?.edges ?? map.edges).length + (visibleMap?.relations?.length ?? 0))} liens
           </span>
         </div>
       </div>
+        {desktop && (
+          <aside aria-label="Propriétés de l’idée" className="hidden w-[290px] shrink-0 flex-col gap-3 overflow-y-auto border-l border-line bg-bg p-3 text-[13px] lg:flex">
+            {selectedRelation ? (
+              <>
+                <h2 className="text-[14px] font-semibold">Propriétés de la relation</h2>
+                <label className="block text-muted">Libellé
+                  <input value={selectedRelation.label} onFocus={pushHistory} onChange={(event) => updateMindMap(map.id, { relations: map.relations?.map((relation) => relation.id === selectedRelation.id ? { ...relation, label: event.target.value } : relation) })} className="field mt-1 h-8 w-full px-2 text-ink" />
+                </label>
+                <button type="button" className="notion-btn justify-start text-danger" onClick={() => { pushHistory(); updateMindMap(map.id, { relations: map.relations?.filter((relation) => relation.id !== selectedRelation.id) }); setSelectedRelationId(null); }}>Supprimer la relation</button>
+              </>
+            ) : selectedMasked ? (
+              <p className="text-muted">Cette idée est masquée. Cliquez dessus pour la révéler.</p>
+            ) : selected ? (
+              <>
+                <h2 className="text-[14px] font-semibold">Propriétés de l’idée</h2>
+                <label className="block text-muted">Texte
+                  <input value={selected.text} onFocus={pushHistory} onChange={(event) => updateMindNode(map.id, selected.id, { text: event.target.value })} className="field mt-1 h-8 w-full px-2 text-ink" />
+                </label>
+                <label className="block text-muted">Note jointe
+                  <textarea value={selected.note ?? ""} onFocus={pushHistory} onChange={(event) => updateMindNode(map.id, selected.id, { note: event.target.value })} className="field mt-1 min-h-16 w-full p-2 text-ink" />
+                </label>
+                <label className="block text-muted">Lien vers une note
+                  <input value={selected.link ?? ""} onFocus={pushHistory} onChange={(event) => updateMindNode(map.id, selected.id, { link: event.target.value })} className="field mt-1 h-8 w-full px-2 text-ink" />
+                </label>
+                <div role="group" aria-label="Couleur" className="flex flex-wrap gap-1.5">
+                  {PAINT_COLORS.slice(0, 6).map((choice) => <button key={choice.label} type="button" aria-label={`Couleur ${choice.label}`} aria-pressed={(selected.paint?.fill ?? null) === choice.value} onClick={() => { pushHistory(); updateMindNode(map.id, selected.id, { paint: { ...selected.paint, fill: choice.value ?? undefined } }); }} className="h-6 w-6 rounded-full border border-line-strong aria-pressed:ring-2 aria-pressed:ring-accent" style={{ background: choice.swatch }} />)}
+                </div>
+                <button type="button" className="notion-btn justify-start text-danger" disabled={!selected.parentId} onClick={() => { if (!selected.parentId) return; pushHistory(); removeMindNode(map.id, selected.id); setSelectedId(selected.parentId); }}>Supprimer la branche</button>
+              </>
+            ) : <p className="text-muted">Sélectionnez une idée pour afficher ses propriétés.</p>}
+          </aside>
+        )}
       </div>
 
       <MapDock

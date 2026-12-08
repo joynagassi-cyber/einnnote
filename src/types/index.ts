@@ -313,6 +313,12 @@ export interface MindNode {
   w?: number;
   h?: number;
   parentId?: string;
+  /** Repli des descendants dans l’arbre. */
+  collapsed?: boolean;
+  /** Annotation affichée dans le panneau de propriétés. */
+  note?: string;
+  /** Lien externe associé à l’idée. */
+  link?: string;
   /** habillage ; vide = tout suit l’accent du thème */
   paint?: NodePaint;
 }
@@ -334,6 +340,8 @@ export interface MindMap {
   nodes: MindNode[];
   edges: MindEdge[];
   edgeStyle: EdgeStyle;
+  /** Relations non hiérarchiques entre idées. */
+  relations?: { id: string; source: string; target: string; label: string }[];
   /** style de présentation choisi (voir `src/lib/graph/styles.ts`) */
   styleId?: string;
   updatedAt: string;
