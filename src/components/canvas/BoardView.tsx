@@ -381,7 +381,7 @@ export function BoardView({ elements, onChange, readOnly = false, viewMode = "bo
         {presenting && frames.length > 1 && <select aria-label="Cadre présenté" className="h-7 rounded-[6px] border border-line bg-bg px-1 text-[12px]" value={frameIndex} onChange={(e) => setFrameIndex(Number(e.target.value))}>{frames.map((frame, index) => <option key={frame.id} value={index}>{frame.text || `Cadre ${index + 1}`}</option>)}</select>}
         <button type="button" className={btn} onClick={() => void exportBoard("svg")} aria-label="Exporter en SVG"><Download size={14} aria-hidden />SVG</button>
         <button type="button" className={btn} onClick={() => void exportBoard("png")} aria-label="Exporter en PNG">PNG</button>
-        <div role="group" aria-label="Vue de l’éditeur" className="ml-auto flex items-center gap-0.5">
+        <div role="group" aria-label="Vue du tableau blanc" className="ml-auto flex items-center gap-0.5">
           {([["text", "Texte"], ["board", "Planche"], ["split", "Les deux"]] as const).map(([mode, label]) => <button key={mode} type="button" className={btn} aria-pressed={viewMode === mode} onClick={() => onViewModeChange?.(mode)}>{label}</button>)}
         </div>
         <button type="button" className={btn} aria-pressed={list} onClick={() => setList(!list)}><List size={16} aria-hidden />Objets</button>
