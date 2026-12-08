@@ -1,0 +1,67 @@
+/* Outline et Cornell : habillage du document Domternal (ProseMirror).
+   Le moteur produit des <ul>/<li> ; le préflight Tailwind en retire puces et
+   retraits. On les rend ici, sans reconstruire l’éditeur. */
+
+.note-prose .ProseMirror :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.note-prose .ProseMirror li > :is(ul, ol) { padding-left: 26px; }
+
+.note-prose .ProseMirror li { position: relative; }
+.note-prose .ProseMirror li > p,
+.note-prose .ProseMirror li > div > p {
+  margin: 0;
+  min-height: 30px;
+  padding: 1px 0;
+  line-height: 28px;
+}
+
+/* puce de la maquette : à gauche du texte, dans une colonne de 24 px */
+.note-prose .ProseMirror ul:not([data-type="taskList"]) > li { padding-left: 24px; }
+.note-prose .ProseMirror ul:not([data-type="taskList"]) > li::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 13px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.note-prose .ProseMirror ul:not([data-type="taskList"]) > li > :is(ul, ol) { padding-left: 2px; }
+
+/* listes numérotées */
+.note-prose .ProseMirror ol { counter-reset: outline-ol; }
+.note-prose .ProseMirror ol > li { counter-increment: outline-ol; padding-left: 24px; }
+.note-prose .ProseMirror ol > li::before {
+  content: counter(outline-ol) ".";
+  position: absolute;
+  left: 2px;
+  top: 1px;
+  line-height: 28px;
+  color: var(--muted);
+}
+
+/* cases à cocher */
+.note-prose .ProseMirror ul[data-type="taskList"] > li { display: flex; align-items: flex-start; gap: 8px; }
+.note-prose .ProseMirror ul[data-type="taskList"] > li > label { display: flex; height: 30px; align-items: center; }
+.note-prose .ProseMirror ul[data-type="taskList"] > li > div { min-width: 0; flex: 1; }
+.note-prose .ProseMirror li[data-checked="true"] > div > p { color: var(--muted); text-decoration: line-through; }
+
+/* premier niveau : 19 px, 600 */
+.note-prose .ProseMirror > ul > li > p,
+.note-prose .ProseMirror > ol > li > p {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+/* fil vertical discret entre parent et enfants */
+.note-prose .ProseMirror li > :is(ul, ol) { box-shadow: inset 1px 0 0 var(--line); }
+
+/* Barre d’outils : elle passe à la ligne au lieu de se superposer */
+.editor-bar.einnote-toolbar-sticky { align-items: flex-start; }
+.editor-bar .dm-toolbar { flex: 1 1 0; min-width: 0; flex-wrap: wrap; }
+.editor-bar .dm-toolbar-group { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.editor-bar .dm-toolbar-button { white-space: nowrap; flex-shrink: 0; }

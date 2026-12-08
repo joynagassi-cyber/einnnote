@@ -290,7 +290,7 @@ export function QuestionsPanel({
                 <ul
                   className={
                     display.view === "grid"
-                      ? "grid grid-cols-1 gap-2 p-3 xl:grid-cols-2"
+                      ? "grid grid-cols-1 gap-2 p-3"
                       : "flex flex-col"
                   }
                 >
