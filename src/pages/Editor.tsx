@@ -16,7 +16,7 @@ import { AppBar, EmptyState, Screen, Sheet } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { NoteEditor, type NoteEditorHandle } from "@/components/editor/NoteEditor";
 import { Fiche } from "@/components/note/Fiche";
-import { WhiteboardCanvas } from "@/components/canvas/WhiteboardCanvas";
+import { BoardView } from "@/components/canvas/BoardView";
 import { FicheWindow } from "@/components/note/FicheWindow";
 import { NoteCoverBanner, NoteHeader } from "@/components/note/NoteHeader";
 import { NoteIconView } from "@/components/note/NoteIconView";
@@ -638,13 +638,12 @@ export default function Editor() {
 
         <main className="flex min-w-0 flex-1 flex-col">
           {isBoard ? (
-            <WhiteboardCanvas
+            <BoardView
               elements={note.whiteboard ?? []}
               onChange={(whiteboard) => updateNote(note.id, { whiteboard })}
               readOnly={reading}
               viewMode={boardMode}
               onViewModeChange={setBoardMode}
-              onExportNote={exportMarkdown}
               onCreateQuestion={(selectedEls) => {
                 const label = selectedEls.map((el) => el.text).filter(Boolean).join(" · ");
                 setPending({
