@@ -112,6 +112,38 @@ describe("Architecture visuelle Notion — pleine largeur, barre redimensionnabl
     });
   });
 
+  it("replie durablement une branche et masque les niveaux profonds en mode test", async () => {
+    const user = userEvent.setup();
+    await withDesktop(async () => {
+      open("/mindmap/m-systeme");
+      const tree = await screen.findByRole("tree", { name: "Plan de la carte" });
+      const central = within(tree).getByRole("treeitem", { name: /Central/ });
+      expect(central.getAttribute("aria-level")).toBe("2");
+      expect(central.getAttribute("aria-expanded")).toBe("true");
+      await user.click(central);
+      await user.click(await screen.findByRole("button", { name: "Replier la branche de Central" }));
+      await waitFor(() => expect(useContentStore.getState().mindmaps.find((m) => m.id === "m-systeme")?.nodes.find((n) => n.text === "Central")?.collapsed).toBe(true));
+      expect(screen.queryByText("Encéphale")).toBeNull();
+      await user.click(screen.getByRole("button", { name: /Mode test/ }));
+      expect(screen.getAllByText("Idée masquée").length).toBeGreaterThan(0);
+      expect(screen.queryByText("Encéphale")).toBeNull();
+    });
+  });
+
+  it("crée une relation pointillée entre deux idées sans remplacer les liens de l’arbre", async () => {
+    await withDesktop(async () => {
+      open("/mindmap/m-systeme");
+      const tree = await screen.findByRole("tree", { name: "Plan de la carte" });
+      await userEvent.click(within(tree).getByRole("treeitem", { name: /Central/ }));
+      await userEvent.click(screen.getByRole("button", { name: "Relier" }));
+      const target = Array.from(document.querySelectorAll<HTMLElement>(".react-flow__node")).find((node) => node.textContent?.includes("Périphérique"));
+      expect(target).toBeTruthy();
+      fireEvent.click(target!);
+      await waitFor(() => expect(useContentStore.getState().mindmaps.find((m) => m.id === "m-systeme")?.relations).toHaveLength(1));
+      expect(useContentStore.getState().mindmaps.find((m) => m.id === "m-systeme")?.edges.length).toBeGreaterThan(0);
+    });
+  });
+
   it("affiche le fil d’Ariane Notion sur Espaces, Révision, Statistiques, Calendrier, Apprendre et Réglages", () => {
     for (const route of ["/spaces", "/review", "/stats", "/calendar", "/learn", "/settings"]) {
       cleanup();

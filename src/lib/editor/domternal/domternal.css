@@ -32,8 +32,8 @@
   --dm-editor-border-radius: 0;
   --dm-editor-shadow: none;
   --dm-editor-focus-ring: none;
-  --dm-block-handle-gutter: 2rem;
-  --dm-block-handle-left: -2rem;
+  --dm-block-handle-gutter: 2.5rem;
+  --dm-block-handle-left: -2.75rem;
   --dm-blockquote-border: 3px solid var(--accent);
   --dm-blockquote-color: var(--muted);
   --dm-table-border: 1px solid var(--line);
@@ -57,7 +57,7 @@
 @media (max-width: 767px) {
   .einnote-editor-shell {
     --dm-editor-padding: 0.25rem 0 1rem 0;
-    --dm-block-handle-left: -1.15rem;
+    --dm-block-handle-left: -2.5rem;
     padding-inline: 0;
   }
 }
@@ -111,14 +111,9 @@
     padding: 4px 0;
   }
   .editor-bar.einnote-toolbar-sticky .dm-toolbar {
-    --dm-button-size: 36px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  .editor-bar.einnote-toolbar-sticky .dm-toolbar::-webkit-scrollbar {
-    display: none;
+    --dm-button-size: 32px;
+    flex-wrap: wrap;
+    overflow: visible;
   }
   .editor-bar.einnote-toolbar-sticky [aria-label="Case à cocher"],
   .editor-bar.einnote-toolbar-sticky [aria-label="Annuler"],
@@ -131,6 +126,8 @@
   width: auto;
   padding: 0 8px;
   gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
   background: transparent;
   color: var(--accent);
   font-weight: 600;
@@ -166,21 +163,38 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
-  flex: 1;
+  flex: 1 1 0%;
   min-width: 0;
   overflow: visible;
 }
 
-@media (min-width: 1024px) {
+.editor-bar.einnote-toolbar-sticky .dm-toolbar-group {
+  flex-wrap: wrap;
+}
+
+@media (min-width: 1180px) {
   .editor-bar.einnote-toolbar-sticky .dm-toolbar {
+    flex-wrap: nowrap;
+  }
+  .editor-bar.einnote-toolbar-sticky .dm-toolbar-group {
     flex-wrap: nowrap;
   }
 }
 
 .editor-bar.einnote-toolbar-sticky .dm-toolbar-dropdown-trigger {
-  height: 29px;
+  height: 28px;
   padding: 0 7px;
   gap: 3px;
+  border-radius: 6px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+}
+
+.editor-bar.einnote-toolbar-sticky .dm-toolbar-dropdown-trigger:hover,
+.editor-bar.einnote-toolbar-sticky .dm-toolbar-dropdown-trigger[aria-expanded="true"] {
+  background: var(--surface-2);
+  color: var(--ink);
 }
 
 .editor-bar.einnote-toolbar-sticky .dm-toolbar-trigger-label {
@@ -222,18 +236,31 @@
   }
 }
 
+.einnote-editor-shell .dm-editor[data-reading="true"] .dm-block-handle,
+.einnote-editor-shell .dm-editor[data-reading="true"] .dm-bubble-menu,
+.einnote-editor-shell .dm-editor[data-reading="true"] .dm-emoji-picker {
+  display: none !important;
+}
+
 .einnote-editor-shell .dm-editor {
   border: 0;
   box-shadow: none;
   background: transparent;
   border-radius: 0;
   overflow: visible;
+  outline: none;
+}
+
+.einnote-editor-shell .dm-editor:focus-within {
+  outline: none;
+  box-shadow: none;
 }
 
 /* Override @domternal/theme `.dm-editor > div:has(>.ProseMirror) { overflow: hidden }`
    qui coupait la poignée de bloc gauche et bloquait le ressenti du texte. */
 .einnote-editor-shell .dm-editor > div {
   overflow: visible !important;
+  outline: none;
 }
 
 .einnote-editor-shell .dm-editor .ProseMirror {
@@ -248,6 +275,20 @@
   font-size: var(--note-size, 16px);
   line-height: var(--note-leading, 1.75);
   caret-color: var(--accent);
+  outline: none;
+}
+
+.einnote-editor-shell .dm-editor .ProseMirror:focus,
+.einnote-editor-shell .dm-editor .ProseMirror:focus-visible,
+.einnote-editor-shell .ProseMirror:focus,
+.einnote-editor-shell .ProseMirror:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.einnote-editor-shell .dm-editor .ProseMirror > h1:first-child,
+.einnote-editor-shell .dm-editor .ProseMirror > h2:first-child {
+  margin-top: 0.25rem;
 }
 
 .einnote-editor-shell .dm-editor .ProseMirror p {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMarkdown, type MarkdownSource } from "@/lib/markdown";
+import { buildMarkdown, buildNoteMarkdown, type MarkdownSource } from "@/lib/markdown";
 import {
   demoLinks,
   demoMindMaps,
@@ -53,6 +53,28 @@ describe("export Markdown du vault", () => {
     const file = buildMarkdown({ ...source, notes: demoNotes.filter((n) => n.method === "mindmap") });
     expect(file.content).toContain("## Carte mentale");
     expect(file.content).toMatch(/^- /m);
+  });
+
+  it("exporte la carte associée, les objets et le texte d’une note tableau blanc sans intégrer les octets image", () => {
+    const note = {
+      ...demoNotes[0],
+      id: "n-board-export",
+      title: "Schéma de cours",
+      method: "whiteboard" as const,
+      mindmapId: "m-board-export",
+      whiteboard: [
+        { id: "sticky-1", kind: "sticky" as const, x: 16, y: 32, w: 150, h: 110, text: "Idée centrale", color: "var(--ink)" },
+        { id: "image-1", kind: "image" as const, x: 200, y: 32, w: 120, h: 90, color: "var(--ink)", alt: "Schéma importé", src: "data:image/jpeg;base64,PRIVATE_IMAGE_BYTES" },
+      ],
+    };
+    const map = { ...demoMindMaps[0], id: "m-board-export", noteId: note.id };
+    const content = buildNoteMarkdown({ ...source, notes: [note], mindmaps: [...source.mindmaps, map] }, note.id);
+    expect(content).toContain("## Carte mentale associée");
+    expect(content).toContain("## Planche du tableau blanc");
+    expect(content).toContain("Idée centrale");
+    expect(content).toContain("Schéma importé");
+    expect(content).toContain("## Texte de la note");
+    expect(content).not.toContain("PRIVATE_IMAGE_BYTES");
   });
 
   it("rend les cartes d’un vault Zettelkasten", () => {

@@ -161,6 +161,14 @@ function withWide<T>(run: () => Promise<T> | T): Promise<T> {
 }
 
 describe("Tableau blanc", () => {
+  it("permet d’ouvrir sa carte mentale associée depuis l’en-tête", async () => {
+    const user = userEvent.setup();
+    const note = useContentStore.getState().createNote("whiteboard", { title: "Planche liée" });
+    open(`/note/${note.id}`);
+    await user.click(await screen.findByRole("button", { name: "Ouvrir la carte mentale associée" }));
+    await waitFor(() => expect(window.location.pathname).toBe(`/mindmap/${note.mindmapId}`));
+  });
+
   it("naît avec du texte et une planche, et montre les deux", async () => {
     const note = useContentStore.getState().createNote("whiteboard", {
       title: "Tableau blanc d’essai",

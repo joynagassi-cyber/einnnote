@@ -136,7 +136,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           onShowShortcuts={() => setHelpOpen(true)}
         />
       )}
-      <div className="app-main">{children}</div>
+      <a className="skip-link" href="#main-content">
+        Passer au contenu principal
+      </a>
+      <main id="main-content" className="app-main" tabIndex={-1} aria-label="Contenu principal">
+        {children}
+      </main>
       <Sheet
         open={helpOpen}
         onClose={() => setHelpOpen(false)}

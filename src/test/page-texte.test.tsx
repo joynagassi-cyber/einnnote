@@ -158,4 +158,20 @@ describe("Les tableaux", () => {
     const ids = blocksOf("n-plan").map((block) => block.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
+
+  it("monte les contrôles de bloc (.dm-editor + .dm-block-handle) sans cadre vert de focus", async () => {
+    open("/note/n-plan");
+
+    await waitFor(() => {
+      const dmEditor = document.querySelector(".einnote-editor-shell .dm-editor");
+      expect(dmEditor).not.toBeNull();
+      expect(dmEditor?.querySelector(".ProseMirror")).not.toBeNull();
+      expect(dmEditor?.querySelector(".dm-block-handle")).not.toBeNull();
+    });
+
+    expect(css).toContain(":focus-visible:not(.ProseMirror)");
+    expect(rule(".einnote-editor-shell .dm-editor .ProseMirror ul")).toMatch(
+      /list-style-type:\s*disc/,
+    );
+  });
 });

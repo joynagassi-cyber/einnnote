@@ -33,9 +33,13 @@ export type FlowNodeData = {
     id: string,
     size: { x: number; y: number; w: number; h: number },
   ) => void;
+  collapsed?: boolean;
+  childCount?: number;
+  masked?: boolean;
+  onToggleCollapse?: (id: string) => void;
 };
 
-/** Les bornes d’une forme redimensionnée : en deçà, le texte n’existe plus. */
+/** Les bornes historiques de redimensionnement des formes du tableau blanc. */
 export const MIN_SIZE = { w: 64, h: 36 } as const;
 export const MAX_SIZE = { w: 520, h: 360 } as const;
 
@@ -146,7 +150,8 @@ export function toFlow(map: MindMapType, handlers: {
       return {
         id: node.id,
         type: "engram" as const,
-        position: { x: node.x, y: node.y },
+        position: { x: node.x + size.w / 2, y: node.y + size.h / 2 },
+        origin: [0.5, 0.5],
         data: {
           text: node.text,
           shape: node.shape,

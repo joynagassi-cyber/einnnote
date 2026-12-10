@@ -105,7 +105,7 @@ export default function Preview() {
         </button>
       </header>
 
-      <main className="flex flex-col items-stretch gap-6 px-4 py-5 lg:flex-row lg:items-start lg:px-6">
+      <div className="flex flex-col items-stretch gap-6 px-4 py-5 lg:flex-row lg:items-start lg:px-6">
         {view !== "desktop" && (
           <section className="flex flex-col items-center gap-2" aria-label="Aperçu mobile">
             <FrameLabel icon={<Smartphone size={15} />}>
@@ -166,7 +166,7 @@ export default function Preview() {
             </p>
           </section>
         )}
-      </main>
+      </div>
     </div>
   );
 }
