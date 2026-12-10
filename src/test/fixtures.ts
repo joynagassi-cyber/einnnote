@@ -7,6 +7,7 @@ import type {
   Question,
   QuestionLink,
   ReviewCard,
+  ReviewLog,
   ZettelCard,
   ZettelVault,
 } from "@/types";
@@ -454,6 +455,27 @@ export const demoCards: ReviewCard[] = demoLinks.map((link, index) => {
   };
 });
 
+/**
+ * Historique fictif réservé aux tests/aperçus : huit semaines d’activité
+ * variée évitent des graphiques de démonstration plats sans toucher aux
+ * données d’un compte réel.
+ */
+const DEMO_RATINGS: ReviewLog["rating"][] = ["good", "easy", "hard", "good", "again"];
+export const demoLogs: ReviewLog[] = Array.from({ length: 56 }, (_, dayIndex) => {
+  const reviewsToday = dayIndex % 7 === 5 ? 0 : dayIndex % 4 === 0 ? 2 : 1;
+  return Array.from({ length: reviewsToday }, (_, reviewIndex) => {
+    const index = dayIndex * 2 + reviewIndex;
+    return {
+      id: `demo-log-${dayIndex}-${reviewIndex}`,
+      cardId: demoCards[index % demoCards.length].id,
+      rating: DEMO_RATINGS[(dayIndex + reviewIndex) % DEMO_RATINGS.length],
+      reviewedAt: iso((55 - dayIndex) * D + reviewIndex * H),
+      scheduledDays: [1, 3, 7, 14][index % 4],
+      elapsedDays: [1, 2, 5, 9][(index + 1) % 4],
+    };
+  });
+}).flat();
+
 /* ------------------------------------------------------------------ */
 /* Zettelkasten                                                        */
 /* ------------------------------------------------------------------ */
@@ -627,6 +649,50 @@ export const demoZettel: ZettelCard[] = [
     createdAt: iso(9 * D),
     updatedAt: iso(13 * D),
   },
+  {
+    id: "z-q1",
+    code: "#Q1",
+    vaultId: "v-superposition",
+    title: "Un état peut superposer plusieurs résultats",
+    body: "Avant la mesure, un système quantique est décrit par une combinaison d’états possibles, pas par un résultat déjà choisi.",
+    source: "Cours de mécanique quantique, § 2.1",
+    refs: ["#Q1A", "#Q2"],
+    createdAt: iso(15 * D),
+    updatedAt: iso(4 * D),
+  },
+  {
+    id: "z-q1a",
+    code: "#Q1A",
+    vaultId: "v-superposition",
+    title: "La mesure sélectionne un résultat observable",
+    body: "Une mesure associe une probabilité à chaque résultat possible et modifie l’état décrit par le système.",
+    source: "Cours de mécanique quantique, § 2.3",
+    refs: ["#Q1", "#Q2A"],
+    createdAt: iso(13 * D),
+    updatedAt: iso(3 * D),
+  },
+  {
+    id: "z-q2",
+    code: "#Q2",
+    vaultId: "v-intrication",
+    title: "L’intrication relie les résultats de deux systèmes",
+    body: "Les résultats de mesure peuvent être corrélés même lorsque les systèmes sont séparés ; ces corrélations ne sont pas un canal de communication.",
+    source: "Cours de mécanique quantique, § 4.1",
+    refs: ["#Q2A", "#Q1"],
+    createdAt: iso(12 * D),
+    updatedAt: iso(2 * D),
+  },
+  {
+    id: "z-q2a",
+    code: "#Q2A",
+    vaultId: "v-intrication",
+    title: "Les inégalités de Bell distinguent les modèles",
+    body: "Les expériences de Bell testent les corrélations prévues par la mécanique quantique contre celles des modèles à variables cachées locales.",
+    source: "Cours de mécanique quantique, § 4.3",
+    refs: ["#Q2", "#Q1A"],
+    createdAt: iso(10 * D),
+    updatedAt: iso(1 * D),
+  },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -683,6 +749,11 @@ export const demoMindMaps: MindMap[] = [
         y: 200,
         parentId: "mn2",
       },
+      { id: "mn7", text: "Sensibilité", shape: "rect", x: 460, y: -100, parentId: "mn5" },
+      { id: "mn8", text: "Motricité", shape: "rect", x: 460, y: 20, parentId: "mn5" },
+      { id: "mn9", text: "Sympathique", shape: "rect", x: 450, y: 140, parentId: "mn6" },
+      { id: "mn10", text: "Parasympathique", shape: "rect", x: 450, y: 260, parentId: "mn6" },
+      { id: "mn11", text: "Réflexes", shape: "rect", x: -340, y: 290, parentId: "mn4" },
     ],
     edges: [
       { id: "me1", source: "mn0", target: "mn1" },
@@ -691,6 +762,11 @@ export const demoMindMaps: MindMap[] = [
       { id: "me4", source: "mn1", target: "mn4" },
       { id: "me5", source: "mn2", target: "mn5" },
       { id: "me6", source: "mn2", target: "mn6" },
+      { id: "me7", source: "mn5", target: "mn7" },
+      { id: "me8", source: "mn5", target: "mn8" },
+      { id: "me9", source: "mn6", target: "mn9" },
+      { id: "me10", source: "mn6", target: "mn10" },
+      { id: "me11", source: "mn4", target: "mn11" },
     ],
   },
 ];
@@ -711,7 +787,7 @@ export const demoContent = {
   vaults: demoVaults,
   zettel: demoZettel,
   mindmaps: demoMindMaps,
-  logs: [],
+  logs: demoLogs,
   progress: [],
   tags: demoTags,
 };

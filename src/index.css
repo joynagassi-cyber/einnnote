@@ -438,6 +438,24 @@
   .app-main {
     @apply min-w-0 flex-1;
   }
+  .preview-main {
+    @apply min-h-[100dvh] bg-bg text-ink;
+  }
+  .skip-link {
+    @apply fixed left-4 top-4 z-[1000] rounded-field bg-accent px-4 py-3 font-medium text-on-accent;
+    min-height: 44px;
+    box-shadow: var(--shadow-float);
+    transform: translateY(calc(-100% - 1rem));
+    transition: transform 150ms ease-out;
+  }
+  .skip-link:focus {
+    transform: translateY(0);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skip-link {
+      transition: none;
+    }
+  }
   /* Le rail n’existe qu’en bureau : garde-fou avant la media query */
   .rail {
     display: none;

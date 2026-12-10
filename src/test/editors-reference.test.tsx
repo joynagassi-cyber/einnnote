@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { BoardView } from "@/components/canvas/BoardView";
 import { LinkTextarea } from "@/components/zettel/LinkTextarea";
 import type { WhiteboardElement, ZettelCard } from "@/types";
@@ -42,6 +42,17 @@ describe("composants de référence", () => {
     fireEvent.click(screen.getByRole("button", { name: "Les deux" }));
     expect(screen.getByText("Bloc note")).toBeTruthy();
   });
+  it("garde le changement de vue en lecture et masque la vue côte à côte sous 1180 px", () => {
+    const onViewModeChange = vi.fn();
+    render(<BoardView elements={[]} onChange={() => {}} readOnly viewMode="board" onViewModeChange={onViewModeChange} allowSplit={false} />);
+    const views = screen.getByRole("group", { name: "Vue du tableau blanc" });
+    expect(screen.queryByRole("button", { name: "Les deux" })).toBeNull();
+    expect(screen.queryByRole("toolbar", { name: "Outils de dessin" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Texte" }));
+    expect(onViewModeChange).toHaveBeenCalledWith("text");
+    expect(views).toBeTruthy();
+  });
+
   it("expose alignement, ordre des objets et création de question quand un objet est sélectionné", () => {
     render(<Board />);
     fireEvent.click(screen.getByRole("button", { name: /Rectangle : V1/ }));

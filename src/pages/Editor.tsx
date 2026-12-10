@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   MessageSquare,
+  Network,
   Pencil,
   PenLine,
   Target,
@@ -35,6 +36,7 @@ import { useToast } from "@/stores/useToast";
 import { cn } from "@/lib/utils";
 import { METHODS } from "@/lib/methods";
 import { blocksToMarkdown } from "@/lib/editor/blocks";
+import { buildNoteMarkdown } from "@/lib/markdown";
 import { backlinksTo, outgoingFrom } from "@/lib/links/notes";
 import { buildTagIndex } from "@/lib/editor/tags";
 import { noteTemplatesFor, type NoteTemplate } from "@/lib/templates/notes";
@@ -294,11 +296,11 @@ export default function Editor() {
 
   const exportMarkdown = () => {
     if (!note) return;
-    const body = blocksToMarkdown(note.blocks);
-    const qs = questions
-      .map((q) => `Q${q.number}. ${q.text}\n> ${q.passage}`)
-      .join("\n\n");
-    const markdown = `# ${note.title}\n\n${body}\n\n## Questions\n\n${qs || "Aucune question."}\n`;
+    const markdown = buildNoteMarkdown(useContentStore.getState(), note.id);
+    if (!markdown) {
+      toast("Cette note n’est plus disponible à l’export");
+      return;
+    }
     const blob = new Blob([markdown], { type: "text/markdown" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -591,6 +593,18 @@ export default function Editor() {
                 </button>
               )}
               {modeSwitch}
+              {isBoard && note.mindmapId && (
+                <button
+                  type="button"
+                  onClick={() => navigate(`/mindmap/${note.mindmapId}`)}
+                  aria-label="Ouvrir la carte mentale associée"
+                  title="Ouvrir la carte mentale associée"
+                  className="notion-btn h-7 min-h-0 px-2 sm:px-2.5 text-[12.5px]"
+                >
+                  <Network size={14} aria-hidden />
+                  <span className="hidden md:inline">Carte associée</span>
+                </button>
+              )}
               {showQuestions && !reading && (
                 <button
                   ref={questionsTriggerRef}
@@ -636,7 +650,8 @@ export default function Editor() {
           }
         />
 
-        <main className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <h1 className="sr-only">{note.title || "Note sans titre"}</h1>
           {isBoard ? (
             <BoardView
               elements={note.whiteboard ?? []}
@@ -644,6 +659,7 @@ export default function Editor() {
               readOnly={reading}
               viewMode={boardMode}
               onViewModeChange={setBoardMode}
+              allowSplit={desktop && wide}
               onCreateQuestion={(selectedEls) => {
                 const label = selectedEls.map((el) => el.text).filter(Boolean).join(" · ");
                 setPending({
@@ -837,7 +853,7 @@ export default function Editor() {
               </div>
             </div>
           )}
-        </main>
+        </div>
       </div>
 
       {/* Panneau des questions inclusif : après le texte dans le DOM, pleine hauteur v10 #qs */}

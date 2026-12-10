@@ -58,6 +58,21 @@ beforeEach(() => {
 
 const bottomNav = () => document.querySelector<HTMLElement>(".bottom-nav")!;
 
+describe("Règles communes du playbook", () => {
+  it("offre un accès clavier au contenu principal et annonce le nouvel écran", async () => {
+    open("/spaces");
+    const skip = screen.getByRole("link", { name: "Passer au contenu principal" });
+    const main = screen.getByRole("main", { name: "Contenu principal" });
+
+    expect(skip.getAttribute("href")).toBe("#main-content");
+    expect(main.id).toBe("main-content");
+    await waitFor(() => {
+      expect(document.activeElement).toBe(main);
+      expect(document.title).toContain("Espaces");
+    });
+  });
+});
+
 describe("Barre du bas", () => {
   it("atteint Espaces sur téléphone", async () => {
     open("/");

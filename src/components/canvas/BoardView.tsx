@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, typ
 import { AlignHorizontalJustifyCenter, AlignVerticalJustifyCenter, ArrowDownToLine, ArrowUpRight, Circle, Copy, Diamond, Download, Eraser, Frame, Grid2X2, Hand, Image as ImageIcon, List, Lock, Maximize, MessageSquare, MousePointer2, Pencil, Presentation, Redo2, Slash, Square, StickyNote, Trash2, Type, Undo2, Unlock } from "lucide-react";
 import { useHistory } from "@/hooks/useHistory";
 import { bounds, boxFrom, inside, move, snapTo, type Box } from "@/lib/whiteboard/ops";
+import { processImageFile } from "@/lib/imageStore";
 import { cn } from "@/lib/utils";
 import type { WhiteboardElement as El, WhiteboardElementKind as Kind } from "@/types";
 
@@ -13,8 +14,22 @@ const TOOLS = [
   ["arrow", ArrowUpRight, "Flèche", "a"], ["text", Type, "Texte", "t"], ["sticky", StickyNote, "Note adhésive", "n"], ["frame", Frame, "Cadre", "f"], ["image", ImageIcon, "Image", "i"],
 ] as const;
 const NAMES: Record<Kind, string> = { rect: "Rectangle", ellipse: "Ellipse", diamond: "Losange", line: "Ligne", arrow: "Flèche", pen: "Dessin", text: "Texte", sticky: "Note adhésive", frame: "Cadre", image: "Image" };
-const STROKES = [["var(--ink)", "Encre"], ["var(--accent)", "Accent"], ["#2f80ed", "Bleu"], ["#10a36b", "Vert"], ["#d99600", "Ambre"], ["#e0527a", "Rose"]];
-const FILLS = [["", "Sans remplissage"], ["#fff3b8", "Jaune"], ["#d7f0e3", "Vert"], ["#dbe8fb", "Bleu"], ["#f6d9e2", "Rose"], ["#e9e0fb", "Violet"]];
+const STROKES = [
+  ["var(--ink)", "Encre"],
+  ["var(--accent)", "Accent"],
+  ["var(--danger)", "Alerte"],
+  ["var(--muted)", "Muet"],
+  ["color-mix(in srgb, var(--accent) 58%, var(--ink))", "Accent profond"],
+  ["color-mix(in srgb, var(--danger) 56%, var(--ink))", "Alerte profonde"],
+];
+const FILLS = [
+  ["", "Sans remplissage"],
+  ["color-mix(in srgb, var(--highlight) 36%, var(--bg))", "Surlignage"],
+  ["var(--accent-soft)", "Accent doux"],
+  ["var(--danger-soft)", "Alerte douce"],
+  ["var(--surface-2)", "Surface ombrée"],
+  ["color-mix(in srgb, var(--muted) 12%, var(--bg))", "Neutre"],
+];
 const uid = () => `wb-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 const isLinear = (k: Kind) => k === "line" || k === "arrow";
 const hasText = (k: Kind) => !isLinear(k) && k !== "pen" && k !== "image";
@@ -45,7 +60,7 @@ function Shape({ el, editing, onText }: { el: El; editing: boolean; onText: (tex
           onBlur={(e) => { onText(cancelled.current ? null : e.target.value); cancelled.current = false; }}
         />
       ) : (
-        <div className={cn("h-full w-full whitespace-pre-wrap p-2 text-[13px] leading-snug text-ink", el.kind === "sticky" && "text-[#2b2a27] shadow-sm", el.kind !== "text" && el.kind !== "frame" && el.kind !== "sticky" && "grid place-items-center text-center", el.kind === "frame" && "p-0 font-semibold text-muted")}>
+        <div className={cn("h-full w-full whitespace-pre-wrap p-2 text-[13px] leading-snug text-ink", el.kind === "sticky" && "shadow-sm", el.kind !== "text" && el.kind !== "frame" && el.kind !== "sticky" && "grid place-items-center text-center", el.kind === "frame" && "p-0 font-semibold text-muted")}>
           {el.text}
         </div>
       )}
@@ -55,10 +70,10 @@ function Shape({ el, editing, onText }: { el: El; editing: boolean; onText: (tex
   if (el.kind === "rect") shape = <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={6} {...stroke} />;
   else if (el.kind === "ellipse") shape = <ellipse cx={b.x + b.w / 2} cy={b.y + b.h / 2} rx={b.w / 2} ry={b.h / 2} {...stroke} />;
   else if (el.kind === "diamond") shape = <path d={`M${b.x + b.w / 2} ${b.y}L${b.x + b.w} ${b.y + b.h / 2}L${b.x + b.w / 2} ${b.y + b.h}L${b.x} ${b.y + b.h / 2}Z`} {...stroke} />;
-  else if (el.kind === "sticky") shape = <rect x={b.x} y={b.y} width={b.w} height={b.h} fill={el.fill || "#fff3b8"} />;
+  else if (el.kind === "sticky") shape = <rect x={b.x} y={b.y} width={b.w} height={b.h} fill={el.fill || "var(--highlight)"} />;
   else if (el.kind === "frame") shape = <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={4} fill="none" stroke="var(--line-strong)" />;
   else if (el.kind === "text") shape = <rect x={b.x} y={b.y} width={b.w} height={b.h} fill="transparent" />;
-  else if (el.kind === "image" && el.src) shape = <image href={el.src} x={b.x} y={b.y} width={b.w} height={b.h} preserveAspectRatio="xMidYMid meet" />;
+  else if (el.kind === "image" && el.src) shape = <image role="img" aria-label={el.alt || el.text || "Image de la planche"} href={el.src} x={b.x} y={b.y} width={b.w} height={b.h} preserveAspectRatio="xMidYMid meet" />;
   else if (isLinear(el.kind)) shape = (
     <>
       <line x1={el.x} y1={el.y} x2={el.x2} y2={el.y2} stroke="transparent" strokeWidth={14} />
@@ -79,11 +94,12 @@ type BoardViewProps = {
   readOnly?: boolean;
   viewMode?: BoardMode;
   onViewModeChange?: (mode: BoardMode) => void;
+  allowSplit?: boolean;
   textPane?: ReactNode;
   onCreateQuestion?: (selected: El[]) => void;
 };
 
-export function BoardView({ elements, onChange, readOnly = false, viewMode = "board", onViewModeChange, textPane, onCreateQuestion }: BoardViewProps) {
+export function BoardView({ elements, onChange, readOnly = false, viewMode = "board", onViewModeChange, allowSplit = true, textPane, onCreateQuestion }: BoardViewProps) {
   const history = useHistory(elements, onChange);
   const svg = useRef<SVGSVGElement>(null);
   const board = useRef<HTMLDivElement>(null);
@@ -102,6 +118,8 @@ export function BoardView({ elements, onChange, readOnly = false, viewMode = "bo
   const [frameIndex, setFrameIndex] = useState(0);
   const picked = elements.filter((e) => selection.includes(e.id));
   const single = picked.length === 1 ? picked[0] : null;
+  const viewOptions: [BoardMode, string][] = [["text", "Texte"], ["board", "Planche"]];
+  if (allowSplit) viewOptions.push(["split", "Les deux"]);
 
   const point = (e: { clientX: number; clientY: number }) => {
     const r = svg.current!.getBoundingClientRect();
@@ -119,6 +137,10 @@ export function BoardView({ elements, onChange, readOnly = false, viewMode = "bo
     node.addEventListener("wheel", wheel, { passive: false });
     return () => node.removeEventListener("wheel", wheel);
   }, []);
+
+  useEffect(() => {
+    if (!allowSplit && viewMode === "split") onViewModeChange?.("text");
+  }, [allowSplit, onViewModeChange, viewMode]);
 
   const down = (e: PointerEvent<SVGSVGElement>) => {
     if (readOnly || editing || e.button > 1) return;
@@ -157,7 +179,7 @@ export function BoardView({ elements, onChange, readOnly = false, viewMode = "bo
     const created: El =
       tool === "pen" ? { ...base, points: [[x, y]] }
       : isLinear(tool) ? { ...base, x2: x, y2: y }
-      : tool === "sticky" ? { ...base, w: 150, h: 110, fill: "#fff3b8", text: "" }
+      : tool === "sticky" ? { ...base, w: 150, h: 110, fill: "var(--highlight)", text: "" }
       : tool === "text" ? { ...base, w: 170, h: 32, text: "" }
       : { ...base, w: 0, h: 0, text: tool === "frame" ? "Cadre" : "" };
     history.commit([...elements, created]);
@@ -233,19 +255,20 @@ export function BoardView({ elements, onChange, readOnly = false, viewMode = "bo
     setView({ z, x: (cw - w * z) / 2 - x * z, y: (ch - h * z) / 2 - y * z });
   };
 
-  const addImage = (file: File | undefined) => {
-    if (!file || !file.type.startsWith("image/")) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result !== "string") return;
+  const addImage = async (file: File | undefined) => {
+    if (!file) return;
+    setStatus("Préparation de l’image…");
+    try {
+      const processed = await processImageFile(file, "cover");
       const r = svg.current?.getBoundingClientRect();
       const p = r ? point({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }) : { x: 0, y: 0 };
-      const image: El = { id: uid(), kind: "image", x: p.x - 120, y: p.y - 80, w: 240, h: 160, color: "var(--ink)", src: reader.result, alt: file.name };
+      const image: El = { id: uid(), kind: "image", x: p.x - 120, y: p.y - 80, w: 240, h: 160, color: "var(--ink)", src: processed.dataUrl, alt: file.name };
       history.commit([...elements, image]);
       setSelection([image.id]);
-      setStatus("Image ajoutée à la planche");
-    };
-    reader.readAsDataURL(file);
+      setStatus(`Image ajoutée à la planche (${Math.ceil(processed.bytes / 1024)} Ko)`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Impossible de traiter cette image.");
+    }
   };
 
   const reorder = (front: boolean) => {
@@ -382,10 +405,15 @@ export function BoardView({ elements, onChange, readOnly = false, viewMode = "bo
         <button type="button" className={btn} onClick={() => void exportBoard("svg")} aria-label="Exporter en SVG"><Download size={14} aria-hidden />SVG</button>
         <button type="button" className={btn} onClick={() => void exportBoard("png")} aria-label="Exporter en PNG">PNG</button>
         <div role="group" aria-label="Vue du tableau blanc" className="ml-auto flex items-center gap-0.5">
-          {([["text", "Texte"], ["board", "Planche"], ["split", "Les deux"]] as const).map(([mode, label]) => <button key={mode} type="button" className={btn} aria-pressed={viewMode === mode} onClick={() => onViewModeChange?.(mode)}>{label}</button>)}
+          {viewOptions.map(([mode, label]) => <button key={mode} type="button" className={btn} aria-pressed={viewMode === mode} onClick={() => onViewModeChange?.(mode)}>{label}</button>)}
         </div>
         <button type="button" className={btn} aria-pressed={list} onClick={() => setList(!list)}><List size={16} aria-hidden />Objets</button>
       </div>
+      {readOnly && (
+        <div role="group" aria-label="Vue du tableau blanc" className="flex items-center justify-end gap-1 border-b border-line px-2 py-1">
+          {viewOptions.map(([mode, label]) => <button key={mode} type="button" className={btn} aria-pressed={viewMode === mode} onClick={() => onViewModeChange?.(mode)}>{label}</button>)}
+        </div>
+      )}
       <div aria-label="Style de la sélection" role="group" hidden={readOnly} className="flex [&[hidden]]:hidden min-h-[38px] flex-wrap items-center gap-1 border-b border-line px-2 text-[12.5px]">
         {!picked.length && <span className="text-muted">Sélectionnez un objet pour changer son style.</span>}
         {picked.length > 0 && (
@@ -411,8 +439,8 @@ export function BoardView({ elements, onChange, readOnly = false, viewMode = "bo
       {viewMode === "text" && textPane ? (
         <div className="min-h-0 flex-1 overflow-auto">{textPane}</div>
       ) : (
-      <div className="flex min-h-0 flex-1">
-        {viewMode === "split" && textPane && <aside aria-label="Texte de la note" className="w-[340px] shrink-0 overflow-auto border-r border-line p-4">{textPane}</aside>}
+      <div className="relative flex min-h-0 flex-1">
+        {viewMode === "split" && textPane && <aside aria-label="Texte de la note" className="w-[48%] min-w-[320px] max-w-[720px] shrink-0 overflow-auto border-r border-line p-4">{textPane}</aside>}
         <div role="toolbar" aria-orientation="vertical" aria-label="Outils de dessin" hidden={readOnly} className="flex [&[hidden]]:hidden w-11 shrink-0 flex-col items-center gap-0.5 overflow-y-auto border-r border-line py-1">
           {TOOLS.map(([id, Icon, label, key]) => (
             <button key={id} type="button" aria-label={label} aria-keyshortcuts={key.toUpperCase()} title={`${label} (${key.toUpperCase()})`} aria-pressed={tool === id} onClick={() => { if (id === "image") imageInput.current?.click(); else setTool(id); }} className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[6px] hover:bg-surface-2 aria-pressed:bg-accent-soft"><Icon size={16} aria-hidden /></button>
@@ -440,7 +468,7 @@ export function BoardView({ elements, onChange, readOnly = false, viewMode = "bo
           </svg>
         </div>
         {list && !readOnly && (
-          <aside aria-label="Objets" className="hidden w-[240px] shrink-0 overflow-auto border-l border-line p-2 text-[13px] lg:block">
+          <aside aria-label="Objets" className="absolute inset-y-2 right-2 z-20 w-[min(280px,calc(100vw-80px))] overflow-auto rounded-xl border border-line bg-surface p-2 text-[13px] shadow-float lg:static lg:w-[240px] lg:shrink-0 lg:rounded-none lg:shadow-none">
             <h2 className="mb-1 text-[15px] font-semibold">Objets ({elements.length})</h2>
             <ul>
               {elements.map((el) => (

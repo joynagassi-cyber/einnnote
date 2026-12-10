@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LOOSE_NODE, projectGraphModel, projectLayout } from "@/lib/graph/project";
 import type { ZettelCard, ZettelVault } from "@/types";
+import { demoMindMaps, demoVaults, demoZettel } from "@/test/fixtures";
 
 /**
  * Le graphe d'un projet relie des **vaults**, pas des fiches.
@@ -87,5 +88,19 @@ describe("graphe du projet", () => {
     const distance = (point: { x: number; y: number }) =>
       Math.round(Math.hypot(point.x, point.y));
     expect(distance(v3)).toBeGreaterThan(distance(v1));
+  });
+
+  it("garde un exemple de démonstration connecté et assez dense pour les vues graphe", () => {
+    const quantumVaults = demoVaults.filter((item) => item.projectId === "p-quantum");
+    const quantumIds = new Set(quantumVaults.map((item) => item.id));
+    const quantumCards = demoZettel.filter((item) => quantumIds.has(item.vaultId));
+    const model = projectGraphModel({ vaults: quantumVaults, cards: quantumCards });
+
+    expect(quantumCards.length).toBeGreaterThanOrEqual(4);
+    expect(model.nodes).toHaveLength(2);
+    expect(model.edges.length).toBeGreaterThanOrEqual(2);
+    expect(model.isolated).toEqual([]);
+    expect(demoMindMaps[0].nodes.length).toBeGreaterThanOrEqual(10);
+    expect(demoMindMaps[0].edges.length).toBe(demoMindMaps[0].nodes.length - 1);
   });
 });

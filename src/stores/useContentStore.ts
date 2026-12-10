@@ -382,8 +382,9 @@ export const useContentStore = create<ContentState>()(
         if (method === "mindmap" || method === "whiteboard") {
           const mapId = uid("m");
           note.mindmapId = mapId;
-          /* Une carte vide n’apprend rien : on part du modèle par défaut,
-             qui montre du premier coup d’œil comment lire un graphe. */
+          /* Le tableau blanc libre (`note.whiteboard`) est un document distinct.
+             La note garde aussi sa carte mentale associée, que l’utilisateur
+             peut ouvrir et modifier indépendamment depuis l’espace Carte. */
           const seed = options?.mindmap ?? mindmapFromTemplate(DEFAULT_MINDMAP_TEMPLATE);
           set((s) => ({
             notes: [note, ...s.notes],

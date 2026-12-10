@@ -641,6 +641,7 @@ export default function MindMap() {
           </div>
         }
       />
+      <h1 className="sr-only">{map.title} — carte mentale</h1>
 
       {/* Barre d’outils plate v10 (.v10-mmbar) */}
       <div className="v10-mmbar" role="toolbar" aria-label="Outils de la carte mentale">

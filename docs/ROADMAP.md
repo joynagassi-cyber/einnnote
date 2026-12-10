@@ -74,11 +74,11 @@ utilité de 1 (confort) à 5 (sans quoi le produit ne tient pas), effort S/M/L/X
 
 | Fonction | État | Utilité | Effort | Commentaire |
 | --- | --- | --- | --- | --- |
-| Liens par `[[ ]]` avec autocomplétion | absent | 4 | M | Aujourd’hui les références sont saisies à la main (`#1A`, `#1B`), donc source d’erreurs. |
+| Liens Zettelkasten par `[[ ]]` avec autocomplétion | ✅ présent (`LinkTextarea`, tests éditeurs de référence) | 4 | — | À distinguer des liens internes entre notes Outline/Cornell, qui sont un besoin séparé. |
 | Panneau de rétroliens | [Probable] le graphe calcule les voisines, mais aucun panneau dans la pile | 4 | S | « Qui cite cette carte ? » est la moitié de la valeur du Zettelkasten. |
-| Numérotation automatique des cartes | absent | 2 | S | Le code est saisi par l’utilisateur. |
+| Code stable attribué aux nouvelles cartes | ✅ présent (`nextZettelCode`, store et formulaire) | 2 | — | Vérifier la migration/normalisation des anciens codes si le format évolue. |
 | Graphe global du vault | [Établi] volontairement limité à 2 niveaux | 2 | M | Décision produit : éviter la pelote. Un mode « tout le vault » en lecture seule reste possible. |
-| Mise en page automatique de la carte mentale | absent | 2 | M | Les nœuds se placent à la main ; un layout radial/branché aiderait les grosses cartes. |
+| Mise en page automatique de la carte mentale | ✅ présent (dispositions dans `MindMap.tsx`, `relayoutMindmap`) | 2 | — | Ajouter des tests de rendu/positions pour chaque disposition si le moteur évolue. |
 | Export de la carte mentale (PNG/SVG) | absent | 3 | S | Très demandé pour les révisions sur papier. |
 
 ### Données et plateforme

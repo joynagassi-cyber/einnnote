@@ -153,7 +153,7 @@ export interface Note {
   createdAt: string;
   updatedAt: string;
   deletedAt?: string;
-  /** identifiants liés (mindmap / vault) */
+  /** Carte mentale associée à la note ; le tableau blanc reste dans `whiteboard`. */
   mindmapId?: string;
   vaultId?: string;
   /** icône de page (emoji, icône Lucide, ou image locale) */

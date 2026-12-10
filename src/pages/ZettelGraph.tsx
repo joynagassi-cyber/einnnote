@@ -254,6 +254,7 @@ export default function ZettelGraph() {
           </div>
         }
       />
+      <h1 className="sr-only">Graphe de fiches — {vault.name}</h1>
 
       <div className="shrink-0 px-4 pt-2 lg:px-6">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">
