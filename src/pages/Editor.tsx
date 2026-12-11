@@ -411,7 +411,16 @@ export default function Editor() {
     if (!questionsOpen) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (document.querySelector('[role="menu"],[role="dialog"]')) return;
+      /* Le menu contextuel Domternal garde une racine vide dans le DOM même
+         fermé. Seuls ses états réellement ouverts — comme les autres menus et
+         boîtes de dialogue — doivent retenir la touche Échap. */
+      if (
+        document.querySelector(
+          '[role="dialog"], [role="menu"]:not(.dm-block-context-menu), .dm-block-context-menu[data-show]',
+        )
+      ) {
+        return;
+      }
       setQuestionsOpen(false);
       window.requestAnimationFrame(() => questionsTriggerRef.current?.focus());
     };

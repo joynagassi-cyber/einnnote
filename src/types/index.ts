@@ -94,6 +94,8 @@ export interface Project {
   name: string;
   description?: string;
   createdAt: string;
+  /** Absent dans les sauvegardes antérieures à la synchronisation des renommages. */
+  updatedAt?: string;
 }
 
 export interface NoteIcon {
@@ -170,6 +172,7 @@ export interface Question {
   noteId: string;
   text: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface QuestionLink {
@@ -227,6 +230,7 @@ export interface ZettelVault {
   name: string;
   note?: string;
   createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface ZettelCard {
@@ -369,6 +373,7 @@ export interface LessonProgress {
   lessonId: string;
   step: number;
   doneAt?: string;
+  updatedAt?: string;
 }
 
 export type Density = "compact" | "regular" | "airy";

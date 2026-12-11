@@ -24,6 +24,7 @@ import {
   downloadBlob,
   downloadFile,
   encryptBackup,
+  isBackupEnvelope,
   readFileAsText,
   type BackupEnvelope,
 } from "@/lib/backup";
@@ -34,6 +35,7 @@ interface Report {
   cards: number;
   zettel: number;
   lessons: number;
+  journals: number;
   date: string;
 }
 
@@ -151,8 +153,8 @@ export default function DataBackup() {
     if (!chosen) return;
     try {
       const text = await readFileAsText(chosen);
-      const envelope = JSON.parse(text) as BackupEnvelope;
-      if (envelope.format !== "engram.backup") {
+      const envelope: unknown = JSON.parse(text);
+      if (!isBackupEnvelope(envelope)) {
         toast("Ce fichier n’est pas une sauvegarde Einnote");
         return;
       }
@@ -228,8 +230,8 @@ export default function DataBackup() {
           </div>
           <p className="text-[14px] leading-[21px] text-accent-ink">
             {report.notes} notes, {report.cards} cartes, {report.zettel} cartes
-            Zettelkasten, {report.lessons} leçons terminées. Sauvegarde du{" "}
-            {formatDate(report.date)}.
+            Zettelkasten, {report.lessons} leçons terminées et {report.journals} journaux.
+            Sauvegarde du {formatDate(report.date)}.
           </p>
         </section>
       )}
@@ -386,8 +388,9 @@ export default function DataBackup() {
               className="field h-12"
             />
             <p className="mt-2 text-[13px] leading-[19px] text-muted">
-              La restauration remplace les notes et les cartes présentes sur cet
-              appareil.
+              La restauration remplace les notes, les cartes et les journaux présents
+              sur cet appareil. Les anciennes sauvegardes sans journaux conservent ceux
+              déjà présents.
             </p>
             <button
               type="button"

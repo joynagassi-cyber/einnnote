@@ -1,17 +1,25 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Sparkles, X } from "lucide-react";
 import type { Editor } from "@domternal/core";
 import { IconGridShared } from "@/components/note/IconGridShared";
+import { modalKeys } from "@/lib/surfaceKeys";
 import { cn } from "@/lib/utils";
 
 export function IconPickerModal({
   editor,
   open,
   onClose,
+  returnFocusTo,
 }: {
   editor: Editor | null;
   open: boolean;
   onClose: () => void;
+  /**
+   * reçoit le focus quand on referme le sélecteur sans choisir : le bouton
+   * « Tous les outils » s’il vient du catalogue, la note sinon. Après un
+   * choix, la commande d’insertion place elle-même le focus dans la note.
+   */
+  returnFocusTo: () => void;
 }) {
   const [mode, setMode] = useState<"inline" | "callout">("inline");
 
@@ -21,6 +29,11 @@ export function IconPickerModal({
   }, [open, editor]);
 
   if (!open || !editor) return null;
+
+  const cancel = () => {
+    onClose();
+    returnFocusTo();
+  };
 
   const pick = (name: string) => {
     if (mode === "callout") {
@@ -35,16 +48,19 @@ export function IconPickerModal({
     onClose();
   };
 
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => modalKeys(event, cancel);
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-[2px]"
-      onClick={onClose}
+      onClick={cancel}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Sélecteur d’icône"
         onClick={(event) => event.stopPropagation()}
+        onKeyDown={onKeyDown}
         className="w-full max-w-md rounded-2xl border border-line bg-surface p-4"
       >
         <div className="mb-3 flex items-center justify-between gap-2">
@@ -56,7 +72,7 @@ export function IconPickerModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={cancel}
             aria-label="Fermer"
             className="icon-btn h-8 w-8"
           >

@@ -50,7 +50,7 @@ export function stampOf(collection: CollectionKey, entity: unknown): number {
     case "notes":
       return read("updatedAt") || read("createdAt");
     case "questions":
-      return read("createdAt");
+      return read("updatedAt") || read("createdAt");
     case "links":
       return 0;
     case "cards":
@@ -60,13 +60,17 @@ export function stampOf(collection: CollectionKey, entity: unknown): number {
     case "logs":
       return 0;
     case "vaults":
-      return read("updatedAt");
+      return read("updatedAt") || read("createdAt");
     case "zettel":
       return read("updatedAt") || read("createdAt");
     case "mindmaps":
       return read("updatedAt");
     case "progress":
-      return read("doneAt");
+      return read("updatedAt") || read("doneAt");
+    case "journals":
+      return read("updatedAt") || read("createdAt");
+    case "journalEntries":
+      return read("updatedAt") || read("deletedAt") || read("createdAt");
   }
 }
 
@@ -315,6 +319,8 @@ export function rowsToSnapshot(rows: CloudRow[]): {
     zettel: [],
     mindmaps: [],
     progress: [],
+    journals: [],
+    journalEntries: [],
   };
   const tombstones: Tombstone[] = [];
 

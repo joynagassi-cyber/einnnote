@@ -1,6 +1,6 @@
 import type { Editor } from "@domternal/core";
 import { splitBlock as pmSplitBlock } from "@domternal/pm/commands";
-import type { Node as PMNode } from "@domternal/pm/model";
+import type { Mark as PMMark, Node as PMNode } from "@domternal/pm/model";
 import { liftListItem, sinkListItem, splitListItem } from "@domternal/pm/schema-list";
 import { TextSelection } from "@domternal/pm/state";
 import {
@@ -243,8 +243,22 @@ export class DomternalHost implements EditorHost {
   }
 
   currentColor(): string | null {
-    const attrs = this.editor.getAttributes("textStyle") as { color?: string };
-    return attrs?.color ?? null;
+    const { doc, selection, storedMarks } = this.editor.state;
+    const colorOf = (marks: readonly PMMark[]) => {
+      const color = marks.find((mark) => mark.type.name === "textStyle")?.attrs.color;
+      return typeof color === "string" ? color : null;
+    };
+    /* Au curseur : la couleur mémorisée, ou celle du texte autour. Sur une
+       sélection : celle du premier passage colorisé — `getAttributes` ne lit
+       que le bord gauche (ou les marques mémorisées), et ne voit donc pas un
+       mot coloré précédé de texte neutre. */
+    if (selection.empty) return colorOf(storedMarks ?? selection.$from.marks());
+    let color: string | null = null;
+    doc.nodesBetween(selection.from, selection.to, (node) => {
+      color = colorOf(node.marks);
+      return color === null;
+    });
+    return color;
   }
 
   setColor(color: string | null): void {
@@ -401,16 +415,51 @@ export class DomternalHost implements EditorHost {
   }
 
   moveBlock(direction: -1 | 1): boolean {
-    const cmd = direction < 0 ? "moveBlockUp" : "moveBlockDown";
-    const fn = this.editor.commands[cmd as keyof typeof this.editor.commands] as
-      | (() => boolean)
-      | undefined;
-    if (typeof fn === "function") {
-      const ok = fn();
-      this.onMutate?.();
-      return ok;
+    const { doc, selection } = this.editor.state;
+    const { $from } = selection;
+
+    /* Dans une liste, le bloc utile est l’item courant et non toute la liste.
+       Hors liste, on revient au bloc de premier niveau. Le déplacement reste
+       parmi les frères du même parent : il ne change jamais l’indentation. */
+    let pos: number | null = null;
+    for (let depth = $from.depth; depth >= 1; depth--) {
+      const name = $from.node(depth).type.name;
+      if (name === "listItem" || name === "taskItem") {
+        pos = $from.before(depth);
+        break;
+      }
     }
-    return false;
+    if (pos === null) {
+      if ($from.depth < 1) return false;
+      pos = $from.before(1);
+    }
+
+    const node = doc.nodeAt(pos);
+    if (!node) return false;
+    const $pos = doc.resolve(pos);
+    const parent = $pos.parent;
+    const index = $pos.index();
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= parent.childCount) return false;
+
+    const sibling = parent.child(targetIndex);
+    const selectionOffset = Math.max(0, selection.from - pos);
+    const originalInsertPos =
+      direction < 0
+        ? pos - sibling.nodeSize
+        : pos + node.nodeSize + sibling.nodeSize;
+    const tr = this.editor.state.tr.delete(pos, pos + node.nodeSize);
+    const insertPos = tr.mapping.map(originalInsertPos);
+    tr.insert(insertPos, node);
+
+    const nextSelectionPos = Math.max(
+      0,
+      Math.min(insertPos + selectionOffset, tr.doc.content.size),
+    );
+    tr.setSelection(TextSelection.near(tr.doc.resolve(nextSelectionPos)));
+    this.editor.view.dispatch(tr.scrollIntoView());
+    this.onMutate?.();
+    return true;
   }
 
   duplicateBlock(): boolean {

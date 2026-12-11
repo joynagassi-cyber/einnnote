@@ -46,6 +46,8 @@ export const EINNOTE_DOMTERNAL_MESSAGES = {
   "core.toolbar.bulletList": "Liste à puces",
   "core.toolbar.orderedList": "Liste numérotée",
   "core.toolbar.taskList": "Case à cocher",
+  /* Nom accessible de la case d’une tâche — sinon lu en anglais. */
+  "core.taskItem.status": "Tâche effectuée",
 
   "core.toolbar.textAlignment": "Alignement",
   "core.toolbar.alignLeft": "Aligner à gauche",

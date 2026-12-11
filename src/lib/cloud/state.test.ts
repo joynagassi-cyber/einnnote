@@ -22,6 +22,8 @@ const snapshot = (parts: Partial<ContentSnapshot> = {}): ContentSnapshot => ({
   zettel: [],
   mindmaps: [],
   progress: [],
+  journals: [],
+  journalEntries: [],
   ...parts,
 });
 
@@ -60,7 +62,7 @@ describe("idsOf", () => {
 
   it("couvre toutes les collections, même vides", () => {
     const ids = idsOf(snapshot());
-    expect(Object.keys(ids)).toHaveLength(10);
+    expect(Object.keys(ids)).toHaveLength(12);
     expect(ids.zettel).toEqual([]);
   });
 });

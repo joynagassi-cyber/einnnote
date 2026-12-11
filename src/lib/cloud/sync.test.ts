@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useContentStore } from "@/stores/useContentStore";
+import {
+  useJournalStore,
+  type CloudJournalBook,
+  type JournalBook,
+} from "@/stores/useJournalStore";
 
 /**
  * Test d’orchestration, pas de fusion : la fusion est déjà couverte par
@@ -24,7 +29,7 @@ vi.mock("@/lib/cloud/client", () => ({
   resetSupabaseClient: () => undefined,
 }));
 
-const { syncNow } = await import("@/lib/cloud/sync");
+const { snapshotFromStore, syncNow } = await import("@/lib/cloud/sync");
 
 const CONFIGURED = () => {
   vi.stubEnv("VITE_SUPABASE_URL", "https://demo-test.supabase.co");
@@ -42,6 +47,37 @@ const NOTE = (id: string, title: string, updatedAt: string) => ({
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt,
 });
+
+const JOURNAL_PAGE = (id: string, title: string, updatedAt: string) => ({
+  id,
+  date: "2026-02-01",
+  title,
+  mood: 1,
+  fav: false,
+  blocks: [],
+  createdAt: "2026-02-01T00:00:00.000Z",
+  updatedAt,
+});
+
+const JOURNAL = (entries: JournalBook["entries"]): JournalBook => ({
+  id: "journal-1",
+  name: "Carnet",
+  dom: 0,
+  icon: "heart",
+  cover: 0,
+  tint: "rose",
+  font: "serif",
+  paper: "uni",
+  createdAt: "2026-02-01T00:00:00.000Z",
+  updatedAt: "2026-02-01T00:00:00.000Z",
+  entries,
+});
+
+function cloudBook(book: JournalBook): CloudJournalBook {
+  const value: Partial<JournalBook> = { ...book };
+  delete value.entries;
+  return value as CloudJournalBook;
+}
 
 function useNotes(notes: ReturnType<typeof NOTE>[]) {
   useContentStore.getState().replaceAll({
@@ -76,6 +112,7 @@ const row = (
 
 beforeEach(() => {
   window.localStorage.clear();
+  useJournalStore.setState({ journals: [], bin: [] });
   harness.calls = [];
   harness.handlers = { pull_entities: () => [] };
   harness.client = {
@@ -215,6 +252,74 @@ describe("tombes", () => {
     const stones = pushed().filter((row) => row.deleted === true);
     expect(stones).toHaveLength(1);
     expect(stones[0]).toMatchObject({ collection: "notes", entity_id: "n2", deleted: true });
+  });
+});
+
+describe("journaux", () => {
+  it("projette les carnets et chaque page active ou dans la corbeille", () => {
+    const trashed = {
+      ...JOURNAL_PAGE("entry-bin", "Supprimée", "2026-02-03T00:00:00.000Z"),
+      deletedAt: "2026-02-03T00:00:00.000Z",
+    };
+    useJournalStore.setState({
+      journals: [JOURNAL([JOURNAL_PAGE("entry-active", "Active", "2026-02-02T00:00:00.000Z")])],
+      bin: [{ journalId: "journal-1", entry: trashed }],
+    });
+
+    const snapshot = snapshotFromStore();
+
+    expect(snapshot.journals[0]).not.toHaveProperty("entries");
+    expect(snapshot.journalEntries.map((entry) => entry.id).sort()).toEqual([
+      "entry-active",
+      "entry-bin",
+    ]);
+    expect(snapshot.journalEntries.find((entry) => entry.id === "entry-bin")?.deletedAt).toBe(
+      "2026-02-03T00:00:00.000Z",
+    );
+  });
+
+  it("applique une page distante sans écraser l’autre page du carnet", async () => {
+    CONFIGURED();
+    useNotes([]);
+    const localBook = JOURNAL([
+      JOURNAL_PAGE("entry-1", "Locale conservée", "2026-02-01T00:00:00.000Z"),
+      JOURNAL_PAGE("entry-2", "Ancienne version", "2026-02-01T00:00:00.000Z"),
+    ]);
+    useJournalStore.setState({ journals: [localBook], bin: [] });
+    harness.handlers.pull_entities = () => [
+      row(
+        "journals",
+        localBook.id,
+        cloudBook(localBook) as unknown as Record<string, unknown>,
+        Date.parse(localBook.updatedAt!),
+      ),
+      row(
+        "journalEntries",
+        "entry-1",
+        {
+          ...JOURNAL_PAGE("entry-1", "Locale conservée", "2026-02-01T00:00:00.000Z"),
+          journalId: localBook.id,
+        },
+        Date.parse("2026-02-01T00:00:00.000Z"),
+      ),
+      row(
+        "journalEntries",
+        "entry-2",
+        {
+          ...JOURNAL_PAGE("entry-2", "Version distante", "2026-03-01T00:00:00.000Z"),
+          journalId: localBook.id,
+        },
+        Date.parse("2026-03-01T00:00:00.000Z"),
+      ),
+    ];
+
+    const result = await syncNow();
+
+    expect(result.ok).toBe(true);
+    const pages = useJournalStore.getState().journals[0].entries;
+    expect(pages).toHaveLength(2);
+    expect(pages.find((page) => page.id === "entry-1")?.title).toBe("Locale conservée");
+    expect(pages.find((page) => page.id === "entry-2")?.title).toBe("Version distante");
   });
 });
 

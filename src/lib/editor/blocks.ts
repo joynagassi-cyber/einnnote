@@ -1,3 +1,4 @@
+import DOMPurify from "dompurify";
 import type { Block } from "@/types";
 
 /**
@@ -30,17 +31,13 @@ export function escapeHtml(text: string): string {
  * pouvoir exécuter quoi que ce soit si on l’injecte un jour hors de l’éditeur.
  */
 export function sanitizeHtml(html: string): string {
-  return html
-    .replace(
-      /<\s*(script|style|iframe|object|embed|link|meta)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi,
-      "",
-    )
-    .replace(/<\s*\/?(script|style|iframe|object|embed|link|meta)[^>]*>/gi, "")
-    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(
-      /(href|src)\s*=\s*("javascript:[^"]*"|'javascript:[^']*'|javascript:[^\s>]+)/gi,
-      '$1="#"',
-    );
+  /* Les expressions régulières ne décodent pas les entités HTML avant de
+     contrôler une URL : `jav&#x61;script:` devenait donc actif au rendu.
+     DOMPurify parse le document comme le navigateur et applique sa politique
+     aux URL après décodage. */
+  return DOMPurify.sanitize(html, {
+    FORBID_TAGS: ["script", "style", "iframe", "object", "embed", "link", "meta"],
+  });
 }
 
 /** Texte brut de chaque bloc, utile pour l’export et les passages de question. */
