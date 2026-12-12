@@ -9,6 +9,13 @@ export type BackupFormat = "einnote.backup" | "engram.backup";
 
 export const BACKUP_FORMATS: BackupFormat[] = ["einnote.backup", "engram.backup"];
 
+/** Validation partagée par le sélecteur de fichiers et les tests. */
+export function isBackupEnvelope(value: unknown): value is BackupEnvelope {
+  if (!value || typeof value !== "object") return false;
+  const format = (value as { format?: unknown }).format;
+  return typeof format === "string" && (BACKUP_FORMATS as string[]).includes(format);
+}
+
 export interface BackupEnvelope {
   format: BackupFormat;
   version: 1;
@@ -101,7 +108,7 @@ export async function decryptBackup(
   envelope: BackupEnvelope,
   password: string,
 ): Promise<unknown> {
-  if (!BACKUP_FORMATS.includes(envelope.format) || envelope.version !== 1) {
+  if (!isBackupEnvelope(envelope) || envelope.version !== 1) {
     throw new Error("Ce fichier n’est pas une sauvegarde Einnote.");
   }
   const key = await deriveKey(

@@ -24,7 +24,12 @@ import type {
 import { seedLessons } from "@/data/lessons";
 import { createDemoContent } from "@/data/demo";
 import { nextCardState } from "@/lib/scheduler";
+import { nextTimestamp } from "@/lib/time";
 import { nextZettelCode } from "@/lib/zettel/wikilink";
+import {
+  normalizeJournalPayload,
+  useJournalStore,
+} from "@/stores/useJournalStore";
 import {
   normalizeTagName,
   renameTagInBlocks,
@@ -183,7 +188,13 @@ interface ContentState {
   completeLesson: (lessonId: string) => void;
 
   /* Données */
-  replaceAll: (payload: unknown) => { notes: number; cards: number; zettel: number; lessons: number };
+  replaceAll: (payload: unknown) => {
+    notes: number;
+    cards: number;
+    zettel: number;
+    lessons: number;
+    journals: number;
+  };
   exportPayload: () => unknown;
   resetDemoData: () => void;
 }
@@ -226,6 +237,8 @@ const starterBlocks = (method: Method): Block[] => {
  * | ---- | ------------- |
  * | v1 → v2 | les projets apparaissent : tout est rattaché au premier projet |
  * | v2 → v3 | la base des étiquettes apparaît, reconstituée depuis les notes |
+ * | v3 → v4 | un compte encore vide reçoit le jeu de démonstration ; les
+ *             journaux entrent dans la sauvegarde |
  */
 export function migrateContentData(persisted: unknown, version: number) {
   const state = persisted as Partial<ContentState> | undefined;
@@ -306,11 +319,13 @@ export const useContentStore = create<ContentState>()(
       ...createDemoContent(),
 
       createProject: (name, description) => {
+        const now = new Date().toISOString();
         const project: Project = {
           id: uid("p"),
           name: name.trim() || "Nouveau projet",
           description: description?.trim() || undefined,
-          createdAt: new Date().toISOString(),
+          createdAt: now,
+          updatedAt: now,
         };
         set((s) => ({ projects: [...s.projects, project] }));
         return project;
@@ -318,8 +333,14 @@ export const useContentStore = create<ContentState>()(
 
       renameProject: (id, name) =>
         set((s) => ({
-          projects: s.projects.map((p) =>
-            p.id === id ? { ...p, name: name.trim() || p.name } : p,
+          projects: s.projects.map((project) =>
+            project.id === id
+              ? {
+                  ...project,
+                  name: name.trim() || project.name,
+                  updatedAt: nextTimestamp(project.updatedAt, project.createdAt),
+                }
+              : project,
           ),
         })),
 
@@ -347,7 +368,7 @@ export const useContentStore = create<ContentState>()(
         set((s) => ({
           notes: s.notes.map((n) =>
             n.id === noteId
-              ? { ...n, projectId, updatedAt: new Date().toISOString() }
+              ? { ...n, projectId, updatedAt: nextTimestamp(n.updatedAt, n.createdAt) }
               : n,
           ),
         })),
@@ -418,6 +439,8 @@ export const useContentStore = create<ContentState>()(
               projectId,
               name: `Vault ${project?.name ?? "principal"}`,
               note: "Fiches créées depuis cet espace",
+              createdAt: now,
+              updatedAt: now,
             };
             set((s) => ({ vaults: [...s.vaults, vault] }));
             note.vaultId = vault.id;
@@ -435,7 +458,7 @@ export const useContentStore = create<ContentState>()(
         set((s) => ({
           notes: s.notes.map((n) =>
             n.id === id
-              ? { ...n, ...patch, updatedAt: new Date().toISOString() }
+              ? { ...n, ...patch, updatedAt: nextTimestamp(n.updatedAt, n.createdAt) }
               : n,
           ),
         })),
@@ -446,7 +469,7 @@ export const useContentStore = create<ContentState>()(
             n.id === noteId
               ? {
                   ...n,
-                  updatedAt: new Date().toISOString(),
+                  updatedAt: nextTimestamp(n.updatedAt, n.createdAt),
                   blocks: n.blocks.map((b) =>
                     b.id === blockId ? { ...b, html } : b,
                   ),
@@ -459,7 +482,7 @@ export const useContentStore = create<ContentState>()(
         set((s) => ({
           notes: s.notes.map((n) =>
             n.id === noteId
-              ? { ...n, blocks, updatedAt: new Date().toISOString() }
+              ? { ...n, blocks, updatedAt: nextTimestamp(n.updatedAt, n.createdAt) }
               : n,
           ),
         }));
@@ -484,7 +507,7 @@ export const useContentStore = create<ContentState>()(
               : n.blocks.length - 1;
             const blocks = [...n.blocks];
             blocks.splice(index + 1, 0, newBlock);
-            return { ...n, blocks, updatedAt: new Date().toISOString() };
+            return { ...n, blocks, updatedAt: nextTimestamp(n.updatedAt, n.createdAt) };
           }),
         }));
         return newBlock.id;
@@ -496,7 +519,7 @@ export const useContentStore = create<ContentState>()(
             n.id === noteId
               ? {
                   ...n,
-                  updatedAt: new Date().toISOString(),
+                  updatedAt: nextTimestamp(n.updatedAt, n.createdAt),
                   blocks: n.blocks.map((b) =>
                     b.id === blockId ? { ...b, ...patch } : b,
                   ),
@@ -511,7 +534,7 @@ export const useContentStore = create<ContentState>()(
             n.id === noteId
               ? {
                   ...n,
-                  updatedAt: new Date().toISOString(),
+                  updatedAt: nextTimestamp(n.updatedAt, n.createdAt),
                   blocks: n.blocks.filter((b) => b.id !== blockId),
                 }
               : n,
@@ -524,6 +547,7 @@ export const useContentStore = create<ContentState>()(
             n.id === noteId
               ? {
                   ...n,
+                  updatedAt: nextTimestamp(n.updatedAt, n.createdAt),
                   blocks: n.blocks.map((b) =>
                     b.id === blockId ? { ...b, marked } : b,
                   ),
@@ -534,17 +558,23 @@ export const useContentStore = create<ContentState>()(
 
       trashNote: (id) =>
         set((s) => ({
-          notes: s.notes.map((n) =>
-            n.id === id
-              ? { ...n, deletedAt: new Date().toISOString() }
-              : n,
-          ),
+          notes: s.notes.map((note) => {
+            if (note.id !== id) return note;
+            const updatedAt = nextTimestamp(note.updatedAt, note.createdAt, note.deletedAt);
+            return { ...note, deletedAt: updatedAt, updatedAt };
+          }),
         })),
 
       restoreNote: (id) =>
         set((s) => ({
-          notes: s.notes.map((n) =>
-            n.id === id ? { ...n, deletedAt: undefined } : n,
+          notes: s.notes.map((note) =>
+            note.id === id
+              ? {
+                  ...note,
+                  deletedAt: undefined,
+                  updatedAt: nextTimestamp(note.updatedAt, note.createdAt, note.deletedAt),
+                }
+              : note,
           ),
         })),
 
@@ -567,11 +597,13 @@ export const useContentStore = create<ContentState>()(
         }),
 
       addQuestion: ({ noteId, text, blockId, passage }) => {
+        const now = new Date().toISOString();
         const question: Question = {
           id: uid("q"),
           noteId,
           text,
-          createdAt: new Date().toISOString(),
+          createdAt: now,
+          updatedAt: now,
         };
         const link: QuestionLink = {
           id: uid("l"),
@@ -585,7 +617,7 @@ export const useContentStore = create<ContentState>()(
           linkId: link.id,
           questionId: question.id,
           noteId,
-          due: new Date().toISOString(),
+          due: now,
           stability: 1.5,
           difficulty: 3,
           reps: 0,
@@ -597,7 +629,11 @@ export const useContentStore = create<ContentState>()(
           cards: [card, ...s.cards],
           notes: s.notes.map((n) =>
             n.id === noteId
-              ? { ...n, status: "questioned", updatedAt: new Date().toISOString() }
+              ? {
+                  ...n,
+                  status: "questioned",
+                  updatedAt: nextTimestamp(n.updatedAt, n.createdAt),
+                }
               : n,
           ),
         }));
@@ -608,8 +644,14 @@ export const useContentStore = create<ContentState>()(
         const clean = text.trim();
         if (!clean) return;
         set((s) => ({
-          questions: s.questions.map((q) =>
-            q.id === questionId ? { ...q, text: clean } : q,
+          questions: s.questions.map((question) =>
+            question.id === questionId
+              ? {
+                  ...question,
+                  text: clean,
+                  updatedAt: nextTimestamp(question.updatedAt, question.createdAt),
+                }
+              : question,
           ),
         }));
       },
@@ -669,8 +711,14 @@ export const useContentStore = create<ContentState>()(
             },
             ...s.logs,
           ],
-          notes: s.notes.map((n) =>
-            n.id === card.noteId ? { ...n, status: "done" } : n,
+          notes: s.notes.map((note) =>
+            note.id === card.noteId
+              ? {
+                  ...note,
+                  status: "done",
+                  updatedAt: nextTimestamp(note.updatedAt, note.createdAt),
+                }
+              : note,
           ),
         }));
       },
@@ -692,8 +740,14 @@ export const useContentStore = create<ContentState>()(
         });
         const now = Date.now();
         set((s) => ({
-          zettel: s.zettel.map((c) =>
-            c.id === cardId ? { ...c, schedule: next, updatedAt: new Date(now).toISOString() } : c,
+          zettel: s.zettel.map((card) =>
+            card.id === cardId
+              ? {
+                  ...card,
+                  schedule: next,
+                  updatedAt: nextTimestamp(card.updatedAt, card.createdAt),
+                }
+              : card,
           ),
           logs: [
             {
@@ -717,10 +771,12 @@ export const useContentStore = create<ContentState>()(
       resetReviewSession: () => set({}),
 
       createVault: ({ name, projectId, note }) => {
+        const now = new Date().toISOString();
         const vault: ZettelVault = {
           id: uid("v"),
           projectId,
-          createdAt: new Date().toISOString(),
+          createdAt: now,
+          updatedAt: now,
           name: name.trim() || "Nouveau vault",
           note: note?.trim() || undefined,
         };
@@ -736,6 +792,7 @@ export const useContentStore = create<ContentState>()(
                   ...vault,
                   name: patch.name?.trim() || vault.name,
                   note: patch.note === undefined ? vault.note : patch.note.trim() || undefined,
+                  updatedAt: nextTimestamp(vault.updatedAt, vault.createdAt),
                 }
               : vault,
           ),
@@ -758,7 +815,13 @@ export const useContentStore = create<ContentState>()(
              notes du projet, sans être poussées dans une autre catégorie que
              personne n’a choisie. */
           notes: s.notes.map((note) =>
-            note.vaultId === id ? { ...note, vaultId: undefined } : note,
+            note.vaultId === id
+              ? {
+                  ...note,
+                  vaultId: undefined,
+                  updatedAt: nextTimestamp(note.updatedAt, note.createdAt),
+                }
+              : note,
           ),
         }));
         return { ok: true };
@@ -767,6 +830,7 @@ export const useContentStore = create<ContentState>()(
       addZettelCard: ({ vaultId, title, body, source, refs = [] }) => {
         const cards = get().zettel;
         const code = nextZettelCode(cards, vaultId);
+        const now = new Date().toISOString();
         const card: ZettelCard = {
           id: uid("z"),
           code,
@@ -775,8 +839,8 @@ export const useContentStore = create<ContentState>()(
           body,
           source,
           refs,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
+          createdAt: now,
+          updatedAt: now,
         };
         set((s) => ({ zettel: [card, ...s.zettel] }));
         return card;
@@ -786,7 +850,7 @@ export const useContentStore = create<ContentState>()(
         set((s) => ({
           zettel: s.zettel.map((c) =>
             c.id === id
-              ? { ...c, ...patch, updatedAt: new Date().toISOString() }
+              ? { ...c, ...patch, updatedAt: nextTimestamp(c.updatedAt, c.createdAt) }
               : c,
           ),
         })),
@@ -873,15 +937,19 @@ export const useContentStore = create<ContentState>()(
 
       updateMindMap: (id, patch) =>
         set((s) => ({
-          mindmaps: s.mindmaps.map((m) =>
-            m.id === id
-              ? { ...m, ...patch, updatedAt: new Date().toISOString() }
-              : m,
+          mindmaps: s.mindmaps.map((map) =>
+            map.id === id
+              ? { ...map, ...patch, updatedAt: nextTimestamp(map.updatedAt) }
+              : map,
           ),
-          notes: s.notes.map((n) =>
-            s.mindmaps.find((m) => m.id === id)?.noteId === n.id && patch.title
-              ? { ...n, title: patch.title }
-              : n,
+          notes: s.notes.map((note) =>
+            s.mindmaps.find((map) => map.id === id)?.noteId === note.id && patch.title
+              ? {
+                  ...note,
+                  title: patch.title,
+                  updatedAt: nextTimestamp(note.updatedAt, note.createdAt),
+                }
+              : note,
           ),
         })),
 
@@ -916,7 +984,7 @@ export const useContentStore = create<ContentState>()(
                     ...m.edges,
                     { id: uid("me"), source: parentId, target: node.id },
                   ],
-                  updatedAt: new Date().toISOString(),
+                  updatedAt: nextTimestamp(m.updatedAt),
                 }
               : m,
           ),
@@ -935,7 +1003,7 @@ export const useContentStore = create<ContentState>()(
         set((s) => ({
           mindmaps: s.mindmaps.map((m) =>
             m.id === mapId
-              ? { ...m, nodes: [...m.nodes, node], updatedAt: new Date().toISOString() }
+              ? { ...m, nodes: [...m.nodes, node], updatedAt: nextTimestamp(m.updatedAt) }
               : m,
           ),
         }));
@@ -966,7 +1034,7 @@ export const useContentStore = create<ContentState>()(
               ...m,
               nodes,
               edges: [...m.edges, { id: uid("me"), source, target }],
-              updatedAt: new Date().toISOString(),
+              updatedAt: nextTimestamp(m.updatedAt),
             };
           }),
         })),
@@ -978,7 +1046,7 @@ export const useContentStore = create<ContentState>()(
               ? {
                   ...m,
                   edges: m.edges.map((e) => (e.id === edgeId ? { ...e, ...patch } : e)),
-                  updatedAt: new Date().toISOString(),
+                  updatedAt: nextTimestamp(m.updatedAt),
                 }
               : m,
           ),
@@ -993,7 +1061,7 @@ export const useContentStore = create<ContentState>()(
                   nodes: m.nodes.map((n) =>
                     n.id === nodeId ? { ...n, ...patch } : n,
                   ),
-                  updatedAt: new Date().toISOString(),
+                  updatedAt: nextTimestamp(m.updatedAt),
                 }
               : m,
           ),
@@ -1020,40 +1088,47 @@ export const useContentStore = create<ContentState>()(
               edges: m.edges.filter(
                 (e) => !toRemove.has(e.source) && !toRemove.has(e.target),
               ),
-              updatedAt: new Date().toISOString(),
+              updatedAt: nextTimestamp(m.updatedAt),
             };
           }),
         })),
 
       setEdgeStyle: (mapId, edgeStyle) =>
         set((s) => ({
-          mindmaps: s.mindmaps.map((m) =>
-            m.id === mapId ? { ...m, edgeStyle } : m,
+          mindmaps: s.mindmaps.map((map) =>
+            map.id === mapId
+              ? { ...map, edgeStyle, updatedAt: nextTimestamp(map.updatedAt) }
+              : map,
           ),
         })),
 
       setLessonStep: (lessonId, step) =>
         set((s) => {
-          const existing = s.progress.find((p) => p.lessonId === lessonId);
+          const existing = s.progress.find((progress) => progress.lessonId === lessonId);
+          const updatedAt = nextTimestamp(existing?.updatedAt, existing?.doneAt);
           return {
             progress: existing
-              ? s.progress.map((p) =>
-                  p.lessonId === lessonId ? { ...p, step } : p,
+              ? s.progress.map((progress) =>
+                  progress.lessonId === lessonId
+                    ? { ...progress, step, updatedAt }
+                    : progress,
                 )
-              : [...s.progress, { lessonId, step }],
+              : [...s.progress, { lessonId, step, updatedAt }],
           };
         }),
 
       completeLesson: (lessonId) =>
         set((s) => {
-          const doneAt = new Date().toISOString();
-          const existing = s.progress.find((p) => p.lessonId === lessonId);
+          const existing = s.progress.find((progress) => progress.lessonId === lessonId);
+          const doneAt = nextTimestamp(existing?.updatedAt, existing?.doneAt);
           return {
             progress: existing
-              ? s.progress.map((p) =>
-                  p.lessonId === lessonId ? { ...p, doneAt, step: 99 } : p,
+              ? s.progress.map((progress) =>
+                  progress.lessonId === lessonId
+                    ? { ...progress, doneAt, updatedAt: doneAt, step: 99 }
+                    : progress,
                 )
-              : [...s.progress, { lessonId, step: 99, doneAt }],
+              : [...s.progress, { lessonId, step: 99, doneAt, updatedAt: doneAt }],
           };
         }),
 
@@ -1062,6 +1137,7 @@ export const useContentStore = create<ContentState>()(
         if (!data || !Array.isArray(data.notes)) {
           throw new Error("Sauvegarde illisible : aucune note trouvée.");
         }
+        const journalData = normalizeJournalPayload(payload);
         set({
           projects: data.projects ?? [],
           notes: data.notes ?? [],
@@ -1075,6 +1151,7 @@ export const useContentStore = create<ContentState>()(
           progress: data.progress ?? [],
           tags: data.tags ?? [],
         });
+        if (journalData) useJournalStore.setState(journalData);
         /* Une sauvegarde ancienne n’a pas de base d’étiquettes : on la
            reconstitue depuis le texte des notes importées. */
         for (const note of data.notes ?? []) get().registerTags(tagsInBlocks(note.blocks));
@@ -1082,7 +1159,8 @@ export const useContentStore = create<ContentState>()(
           notes: data.notes?.length ?? 0,
           cards: data.cards?.length ?? 0,
           zettel: data.zettel?.length ?? 0,
-          lessons: data.progress?.filter((p) => p.doneAt).length ?? 0,
+          lessons: data.progress?.filter((progress) => progress.doneAt).length ?? 0,
+          journals: journalData?.journals.length ?? 0,
         };
       },
 
@@ -1100,6 +1178,7 @@ export const useContentStore = create<ContentState>()(
           progress,
           tags,
         } = get();
+        const { journals, bin: journalBin } = useJournalStore.getState();
         return {
           app: "Einnote",
           version: 4,
@@ -1115,6 +1194,8 @@ export const useContentStore = create<ContentState>()(
           mindmaps,
           progress,
           tags,
+          journals,
+          journalBin,
         };
       },
 

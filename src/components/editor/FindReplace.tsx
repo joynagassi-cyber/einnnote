@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import type { EditorHost } from "@/lib/editor/host";
 import { findMatches, stepMatch } from "@/lib/editor/search";
+import { surfaceKeys } from "@/lib/surfaceKeys";
 
 /**
  * Chercher et remplacer **dans la note ouverte**.
@@ -92,8 +93,22 @@ export function FindReplace({
     setActive(-1);
   };
 
+  /* Refermer rend le focus à la note : c'est là qu'on reprend la lecture.
+     `surfaceKeys` pose sur la barre la règle des surfaces non modales —
+     Échap et les touches nues (`n`, `/`, `?`…) hors des champs restent à la
+     barre, pour que la page ne crée pas une note pendant qu'on cherche. */
+  const close = () => {
+    onClose();
+    host.focus();
+  };
+
   return (
-    <div className="find-bar" role="search" aria-label="Rechercher dans la note">
+    <div
+      className="find-bar"
+      role="search"
+      aria-label="Rechercher dans la note"
+      onKeyDown={(event) => surfaceKeys(event, close)}
+    >
       <div className="flex min-w-[12rem] flex-1 items-center gap-0.5">
         <span className="flex h-9 w-8 shrink-0 items-center justify-center text-muted" aria-hidden>
           <Search size={17} />
@@ -110,10 +125,6 @@ export function FindReplace({
             if (event.key === "Enter") {
               event.preventDefault();
               step(event.shiftKey ? -1 : 1);
-            }
-            if (event.key === "Escape") {
-              event.preventDefault();
-              onClose();
             }
           }}
           aria-label="Texte à chercher"
@@ -159,10 +170,6 @@ export function FindReplace({
               event.preventDefault();
               doReplace();
             }
-            if (event.key === "Escape") {
-              event.preventDefault();
-              onClose();
-            }
           }}
           aria-label="Remplacer par"
           placeholder="Remplacer par"
@@ -188,7 +195,7 @@ export function FindReplace({
         <button
           type="button"
           aria-label="Fermer la recherche"
-          onClick={onClose}
+          onClick={close}
           className="editor-tool h-8 w-8 shrink-0"
         >
           <X size={15} />

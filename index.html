@@ -5,10 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#FFFEFB" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <!--
+      Polices de caractères. Inter et Literata sont embarquées dans l’application ;
+      cette feuille n’apporte que Caveat et Cormorant Garamond (styles de journal
+      « Manuscrite » et « Élégante »). Elle est chargée sans bloquer l’affichage :
+      tant qu’elle n’est pas reçue, ces deux styles utilisent leurs polices de repli.
+      En la laissant bloquante, la page restait blanche tant que Google Fonts ne
+      répondait pas — absente, filtrée ou hors ligne.
+    -->
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Literata:wght@400;600;700&family=Caveat&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Literata:wght@400;600;700&family=Caveat&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap"
+      />
+    </noscript>
     <meta
       name="description"
       content="Einnote — des notes qui obligent à l’apprentissage actif : Outline, Cornell, carte mentale et Zettelkasten, avec révision espacée. Tout reste sur l’appareil."

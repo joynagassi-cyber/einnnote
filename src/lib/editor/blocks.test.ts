@@ -49,7 +49,26 @@ describe("sanitizeHtml", () => {
   it("neutralise un href javascript:", () => {
     const html = sanitizeHtml('<a href="javascript:alert(1)">lien</a>');
     expect(html).not.toContain("javascript:");
-    expect(html).toContain('href="#"');
+    expect(html).toBe("<a>lien</a>");
+  });
+
+  it("neutralise les protocoles dangereux masqués par une entité HTML", () => {
+    const html = sanitizeHtml('<a href="jav&#x61;script:alert(document.domain)">lien</a>');
+    const link = document.createElement("div");
+    link.innerHTML = html;
+    expect(link.querySelector("a")?.getAttribute("href")).toBeNull();
+    expect(link.querySelector("a")?.textContent).toBe("lien");
+  });
+
+  it("neutralise les protocoles avec espaces et casses trompeuses", () => {
+    const html = sanitizeHtml('<a href=" JaVaScRiPt:alert(1)">lien</a>');
+    expect(html).toBe("<a>lien</a>");
+  });
+
+  it("conserve les liens sûrs", () => {
+    expect(sanitizeHtml('<a href="https://example.org">lien</a>')).toBe(
+      '<a href="https://example.org">lien</a>',
+    );
   });
 
   it("conserve les balises de mise en forme autorisées", () => {

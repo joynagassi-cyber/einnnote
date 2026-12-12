@@ -1,3 +1,21 @@
+/**
+ * Horodatage strictement postérieur à la version précédente d’une entité.
+ *
+ * Plusieurs mutations peuvent survenir pendant la même milliseconde. Le cloud
+ * refusant les écritures à estampille égale, « maintenant » ne suffit pas :
+ * on avance d’une milliseconde si nécessaire.
+ */
+export function nextTimestamp(...previous: (string | undefined)[]): string {
+  const latest = Math.max(
+    0,
+    ...previous.map((value) => {
+      const time = value ? Date.parse(value) : 0;
+      return Number.isFinite(time) ? time : 0;
+    }),
+  );
+  return new Date(Math.max(Date.now(), latest + 1)).toISOString();
+}
+
 /** Formatage relatif en français, sans dépendance. */
 export function timeAgo(isoDate: string, now = Date.now()): string {
   const then = new Date(isoDate).getTime();

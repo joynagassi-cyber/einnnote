@@ -3,6 +3,7 @@ import {
   BACKUP_FORMATS,
   decryptBackup,
   encryptBackup,
+  isBackupEnvelope,
   type BackupEnvelope,
 } from "@/lib/backup";
 
@@ -46,7 +47,12 @@ describe("format de sauvegarde", () => {
     await expect(decryptBackup(future, "mot-de-passe-solide")).rejects.toThrow();
   });
 
-  it("n’accepte que les deux formats connus", () => {
+  it("n’accepte que les deux formats connus", async () => {
     expect(BACKUP_FORMATS).toEqual(["einnote.backup", "engram.backup"]);
+    const current = await encryptBackup(payload, "mot-de-passe-solide");
+    expect(isBackupEnvelope(current)).toBe(true);
+    expect(isBackupEnvelope({ ...current, format: "engram.backup" })).toBe(true);
+    expect(isBackupEnvelope({ ...current, format: "autre.chose" })).toBe(false);
+    expect(isBackupEnvelope(null)).toBe(false);
   });
 });

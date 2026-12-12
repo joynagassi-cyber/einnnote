@@ -19,6 +19,7 @@ import {
 } from "@/lib/commands/registry";
 import { readRecent, pushRecent } from "@/lib/commands/recent";
 import type { EditorSnapshot } from "@/lib/editor/snapshot";
+import { modalKeys } from "@/lib/surfaceKeys";
 import { cn } from "@/lib/utils";
 
 /**
@@ -44,6 +45,13 @@ export interface PaletteProps {
   /** choisir un geste à ranger plutôt que l’exécuter */
   mode?: "run" | "add" | "insert";
   title?: string;
+  /**
+   * reçoit le focus quand on referme la palette sans choisir (Échap, croix,
+   * voile) : on reprenait la lecture ou l’écriture, le focus rentre dans la
+   * note. Absent, il tomberait au vide avec la palette. Après une commande,
+   * aucune restitution : la commande place elle-même le focus.
+   */
+  returnFocusTo?: () => void;
 }
 
 const ADD_MOMENTS = new Set(["texte", "selection", "liste"]);
@@ -59,11 +67,18 @@ export function Palette({
   onRun,
   mode = "run",
   title,
+  returnFocusTo,
 }: PaletteProps) {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+
+  /* Refermer sans choisir rend le focus là d’où l’on vient. */
+  const cancel = () => {
+    onClose();
+    returnFocusTo?.();
+  };
 
   /* À chaque ouverture : champ vide, première ligne, focus dans le champ. */
   useEffect(() => {
@@ -116,17 +131,25 @@ export function Palette({
   /* Échap ferme la palette **où que soit le focus**. Le gestionnaire du
      dialogue ne suffit pas : si le champ n’a pas encore pris le focus (ou si
      le focus est resté sur la note), la touche n’arriverait jamais jusqu’ici —
-     et une palette qu’on ne peut pas fermer au clavier est un piège. */
+     et une palette qu’on ne peut pas fermer au clavier est un piège.
+
+     Les deux gestionnaires ne se marchent jamais dessus : quand le focus est
+     dans le dialogue, `modalKeys` retient la touche avant `document`. */
+  const cancelRef = useRef(cancel);
+  cancelRef.current = cancel;
   useEffect(() => {
     if (!open) return;
     const onEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      /* Pendant une composition (saisie avec IME), Échap l’annule : la
+         palette reste ouverte, et la page n’entend pas la touche. */
+      if (event.key !== "Escape" || event.isComposing) return;
       event.preventDefault();
-      onClose();
+      event.stopPropagation();
+      cancelRef.current();
     };
     document.addEventListener("keydown", onEscape);
     return () => document.removeEventListener("keydown", onEscape);
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -137,12 +160,13 @@ export function Palette({
     onClose();
   };
 
-  const onKeyDown = (event: ReactKeyboardEvent) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      onClose();
-      return;
-    }
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    /* Un dialogue modal : ses touches restent ici, Tab compris. La page écoute
+       Échap sur `document` (replier le panneau des questions) et ne voit plus
+       la palette une fois qu’elle s’est retirée du DOM — la touche refermait
+       alors autre chose, qui en profitait pour prendre le focus. Même cause
+       pour `n` ou `/` depuis le bouton « Fermer » : ils quittaient la note. */
+    modalKeys(event, cancel);
     if (event.key === "ArrowDown") {
       event.preventDefault();
       setIndex((current) => (ordered.length === 0 ? 0 : (current + 1) % ordered.length));
@@ -173,7 +197,7 @@ export function Palette({
         type="button"
         aria-label="Fermer la palette"
         tabIndex={-1}
-        onClick={onClose}
+        onClick={cancel}
         className="absolute inset-0 bg-ink/35 backdrop-blur-[2px]"
       />
       <div
@@ -197,7 +221,7 @@ export function Palette({
           />
           <button
             type="button"
-            onClick={onClose}
+            onClick={cancel}
             aria-label="Fermer"
             className="icon-btn h-8 w-8 shrink-0"
           >

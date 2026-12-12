@@ -101,7 +101,7 @@ export interface EditorHost {
   toggleMark(mark: MarkName): void;
   /** `null` retire le surlignage */
   highlight(color: string | null): void;
-  /** la couleur du texte au curseur, `null` si c’est la couleur du thème */
+  /** la couleur du texte au curseur (ou du premier passage colorisé de la sélection), `null` si c’est la couleur du thème */
   currentColor(): string | null;
   /** `null` remet le texte dans la couleur du thème */
   setColor(color: string | null): void;

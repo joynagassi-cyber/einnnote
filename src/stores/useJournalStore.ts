@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { nextTimestamp } from "@/lib/time";
 
 export type JournalTintKey = "creme" | "rose" | "sauge" | "ciel" | "lavande" | "blanc";
 export type JournalPaperKey = "uni" | "ligne" | "points" | "grille";
@@ -27,6 +28,11 @@ export interface JournalEntry {
   mood: number;
   fav: boolean;
   blocks: JournalBlock[];
+  /** Optionnels pour lire les sauvegardes créées avant la synchronisation. */
+  createdAt?: string;
+  updatedAt?: string;
+  /** Présent pendant le séjour dans la corbeille. */
+  deletedAt?: string;
 }
 
 export interface JournalBook {
@@ -38,12 +44,81 @@ export interface JournalBook {
   tint: JournalTintKey;
   font: JournalFontKey;
   paper: JournalPaperKey;
+  createdAt?: string;
+  updatedAt?: string;
   entries: JournalEntry[];
 }
 
 export interface JournalBinItem {
   journalId: string;
   entry: JournalEntry;
+}
+
+/** Forme aplatie utilisée par le cloud : chaque page se fusionne seule. */
+export type CloudJournalBook = Omit<JournalBook, "entries">;
+export type CloudJournalEntry = JournalEntry & { journalId: string };
+
+interface JournalPayload {
+  journals?: (CloudJournalBook & { entries?: JournalEntry[] })[];
+  journalBin?: JournalBinItem[];
+  journalEntries?: CloudJournalEntry[];
+}
+
+/**
+ * Accepte la forme imbriquée des sauvegardes et la forme aplatie du cloud.
+ * `null` signifie que le contenu ne contient aucune donnée de Journal : une
+ * ancienne sauvegarde ne doit alors pas effacer les carnets présents.
+ */
+export function normalizeJournalPayload(payload: unknown): {
+  journals: JournalBook[];
+  bin: JournalBinItem[];
+} | null {
+  if (!payload || typeof payload !== "object") return null;
+  const data = payload as JournalPayload;
+  if (
+    !Array.isArray(data.journals) &&
+    !Array.isArray(data.journalBin) &&
+    !Array.isArray(data.journalEntries)
+  ) {
+    return null;
+  }
+
+  const journals: JournalBook[] = (data.journals ?? []).map((book) => ({
+    ...book,
+    entries: Array.isArray(book.entries) ? [...book.entries] : [],
+  }));
+  const bin = [...(data.journalBin ?? [])];
+
+  for (const cloudEntry of data.journalEntries ?? []) {
+    const { journalId, ...entry } = cloudEntry;
+    if (entry.deletedAt) {
+      bin.push({ journalId, entry });
+      continue;
+    }
+    let book = journals.find((candidate) => candidate.id === journalId);
+    if (!book) {
+      /* Une page active sans carnet reste une donnée de l’utilisateur. On la
+         rend visible dans un carnet de récupération plutôt que de la perdre. */
+      book = {
+        id: journalId,
+        name: "Journal restauré",
+        dom: 0,
+        icon: "book-open",
+        cover: 0,
+        tint: "blanc",
+        font: "serif",
+        paper: "uni",
+        entries: [],
+      };
+      journals.push(book);
+    }
+    book.entries.push(entry);
+  }
+
+  for (const book of journals) {
+    book.entries.sort((a, b) => b.date.localeCompare(a.date));
+  }
+  return { journals, bin };
 }
 
 export const JOURNAL_TINTS: Record<JournalTintKey, { light: string; dark: string; label: string }> = {
@@ -340,6 +415,7 @@ export const useJournalStore = create<JournalState>()(
       bin: [],
       createJournal: (dom, customName) => {
         const d = JOURNAL_DOMAINS[dom] ?? JOURNAL_DOMAINS[0];
+        const now = new Date().toISOString();
         const book: JournalBook = {
           id: uid("journal"),
           name: customName?.trim() || `Journal ${d.name.toLowerCase()}`,
@@ -349,6 +425,8 @@ export const useJournalStore = create<JournalState>()(
           tint: d.tint,
           font: "serif",
           paper: "uni",
+          createdAt: now,
+          updatedAt: now,
           entries: [],
         };
         set((state) => ({ journals: [...state.journals, book] }));
@@ -356,10 +434,19 @@ export const useJournalStore = create<JournalState>()(
       },
       updateJournal: (journalId, patch) => {
         set((state) => ({
-          journals: state.journals.map((j) => (j.id === journalId ? { ...j, ...patch } : j)),
+          journals: state.journals.map((journal) =>
+            journal.id === journalId
+              ? {
+                  ...journal,
+                  ...patch,
+                  updatedAt: nextTimestamp(journal.updatedAt, journal.createdAt),
+                }
+              : journal,
+          ),
         }));
       },
       addEntry: (journalId, date = new Date().toISOString().slice(0, 10)) => {
+        const now = new Date().toISOString();
         const entry: JournalEntry = {
           id: uid("entry"),
           date,
@@ -367,56 +454,89 @@ export const useJournalStore = create<JournalState>()(
           mood: 1,
           fav: false,
           blocks: [{ id: uid("blk"), k: "text", v: "" }],
+          createdAt: now,
+          updatedAt: now,
         };
         set((state) => ({
-          journals: state.journals.map((j) =>
-            j.id === journalId ? { ...j, entries: [entry, ...j.entries] } : j,
+          journals: state.journals.map((journal) =>
+            journal.id === journalId
+              ? {
+                  ...journal,
+                  updatedAt: nextTimestamp(journal.updatedAt, journal.createdAt),
+                  entries: [entry, ...journal.entries],
+                }
+              : journal,
           ),
         }));
         return entry;
       },
       updateEntry: (journalId, entryId, patch) => {
         set((state) => ({
-          journals: state.journals.map((j) => {
-            if (j.id !== journalId) return j;
-            const updated = j.entries.map((e) => (e.id === entryId ? { ...e, ...patch } : e));
+          journals: state.journals.map((journal) => {
+            if (journal.id !== journalId) return journal;
+            if (!journal.entries.some((entry) => entry.id === entryId)) return journal;
+            const updated = journal.entries.map((entry) =>
+              entry.id === entryId
+                ? {
+                    ...entry,
+                    ...patch,
+                    updatedAt: nextTimestamp(entry.updatedAt, entry.createdAt),
+                  }
+                : entry,
+            );
             if (patch.date) {
               updated.sort((a, b) => b.date.localeCompare(a.date));
             }
-            return { ...j, entries: updated };
+            return {
+              ...journal,
+              updatedAt: nextTimestamp(journal.updatedAt, journal.createdAt),
+              entries: updated,
+            };
           }),
         }));
       },
       trashEntry: (journalId, entryId) => {
-        const book = get().journals.find((j) => j.id === journalId);
-        const entry = book?.entries.find((e) => e.id === entryId);
+        const book = get().journals.find((journal) => journal.id === journalId);
+        const entry = book?.entries.find((candidate) => candidate.id === entryId);
         if (!entry) return;
+        const deletedAt = nextTimestamp(entry.updatedAt, entry.createdAt);
+        const trashed = { ...entry, deletedAt, updatedAt: deletedAt };
         set((state) => ({
-          journals: state.journals.map((j) =>
-            j.id === journalId
-              ? { ...j, entries: j.entries.filter((e) => e.id !== entryId) }
-              : j,
+          journals: state.journals.map((journal) =>
+            journal.id === journalId
+              ? {
+                  ...journal,
+                  updatedAt: nextTimestamp(journal.updatedAt, journal.createdAt),
+                  entries: journal.entries.filter((candidate) => candidate.id !== entryId),
+                }
+              : journal,
           ),
-          bin: [...state.bin, { journalId, entry }],
+          bin: [...state.bin, { journalId, entry: trashed }],
         }));
       },
       restoreEntry: (binIndex) => {
         const item = get().bin[binIndex];
         if (!item) return null;
+        const restored = {
+          ...item.entry,
+          deletedAt: undefined,
+          updatedAt: nextTimestamp(item.entry.updatedAt, item.entry.deletedAt),
+        };
         set((state) => ({
-          bin: state.bin.filter((_, idx) => idx !== binIndex),
-          journals: state.journals.map((j) =>
-            j.id === item.journalId
+          bin: state.bin.filter((_, index) => index !== binIndex),
+          journals: state.journals.map((journal) =>
+            journal.id === item.journalId
               ? {
-                  ...j,
-                  entries: [...j.entries, item.entry].sort((a, b) =>
+                  ...journal,
+                  updatedAt: nextTimestamp(journal.updatedAt, journal.createdAt),
+                  entries: [...journal.entries, restored].sort((a, b) =>
                     b.date.localeCompare(a.date),
                   ),
                 }
-              : j,
+              : journal,
           ),
         }));
-        return item.entry;
+        return restored;
       },
       resetDemoJournals: () => set({ journals: createSeedJournals(), bin: [] }),
     }),

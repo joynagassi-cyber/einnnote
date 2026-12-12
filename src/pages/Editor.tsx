@@ -413,9 +413,15 @@ export default function Editor() {
     if (!questionsOpen) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      /* Le menu contextuel Domternal garde une racine vide dans le DOM même
+         fermé. Seuls ses états réellement ouverts — comme les autres menus et
+         boîtes de dialogue (`hidden` ou `aria-hidden`) — doivent retenir la
+         touche Échap. */
       if (
         document.querySelector(
-          '[role="menu"]:not([hidden]):not([aria-hidden="true"]),[role="dialog"]:not([hidden]):not([aria-hidden="true"])',
+          '[role="dialog"]:not([hidden]):not([aria-hidden="true"]), ' +
+            '[role="menu"]:not(.dm-block-context-menu):not([hidden]):not([aria-hidden="true"]), ' +
+            ".dm-block-context-menu[data-show]",
         )
       ) {
         return;

@@ -19,6 +19,8 @@ function empty(): ContentSnapshot {
     zettel: [],
     mindmaps: [],
     progress: [],
+    journals: [],
+    journalEntries: [],
   };
 }
 
@@ -47,6 +49,27 @@ describe("estampilles", () => {
     expect(
       stampOf("projects", { createdAt: "2026-01-01T00:00:00.000Z" }),
     ).toBe(Date.parse("2026-01-01T00:00:00.000Z"));
+  });
+
+  it("utilise les nouvelles dates de modification des entités renommées", () => {
+    expect(
+      stampOf("questions", {
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-03-02T00:00:00.000Z",
+      }),
+    ).toBe(Date.parse("2026-03-02T00:00:00.000Z"));
+    expect(
+      stampOf("vaults", {
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-03-02T00:00:00.000Z",
+      }),
+    ).toBe(Date.parse("2026-03-02T00:00:00.000Z"));
+    expect(
+      stampOf("journalEntries", {
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-03-02T00:00:00.000Z",
+      }),
+    ).toBe(Date.parse("2026-03-02T00:00:00.000Z"));
   });
 
   it("traite les collections immuables comme intemporelles", () => {

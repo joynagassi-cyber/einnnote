@@ -198,7 +198,7 @@ describe("Einnote v2 — Panneau des questions inclusif & Mode test & Barre 3 ni
     });
   });
 
-  it("bascule le Mode test accessible (aria-hidden + inert + libellé « Réponse masquée ») et ouvre « Plus d’outils »", async () => {
+  it("bascule le Mode test accessible (aria-hidden + inert + libellé « Réponse masquée ») et ouvre « Tous les outils »", async () => {
     await withDesktop(async () => {
       const user = userEvent.setup();
       // Ajoute un détail de niveau 3 à n-plan pour tester le masquage réel
@@ -241,11 +241,12 @@ describe("Einnote v2 — Panneau des questions inclusif & Mode test & Barre 3 ni
         expect(maskedNode?.inert).toBe(false);
       });
 
-      const moreTools = await screen.findByRole("button", { name: "Plus d’outils" });
+      const moreTools = await screen.findByRole("button", { name: "Tous les outils" });
       await user.click(moreTools);
-      expect(await screen.findByText("Essentiels — à chaque note")).toBeTruthy();
-      expect(screen.getByText("Courants — selon le contenu")).toBeTruthy();
-      expect(screen.getByText("Avancés — plus rarement")).toBeTruthy();
+      expect(await screen.findByText("Texte et mise en forme")).toBeTruthy();
+      expect(screen.getByText("Blocs et structure")).toBeTruthy();
+      expect(screen.getByText("Insertion")).toBeTruthy();
+      expect(screen.getByText("Outils de la note")).toBeTruthy();
       expect(screen.getByRole("button", { name: /Bloc de code/ })).toBeTruthy();
       expect(screen.getByRole("button", { name: /Formule/ })).toBeTruthy();
       expect(screen.getByRole("button", { name: /Note de bas de page/ })).toBeTruthy();

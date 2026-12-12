@@ -18,6 +18,12 @@ import type {
 } from "@/lib/cloud/types";
 import { COLLECTIONS } from "@/lib/cloud/types";
 import { useContentStore } from "@/stores/useContentStore";
+import type {
+  CloudJournalBook,
+  CloudJournalEntry,
+  JournalBinItem,
+  JournalBook,
+} from "@/stores/useJournalStore";
 
 /**
  * Moteur de synchronisation.
@@ -80,12 +86,41 @@ export interface CloudDevice {
 /** Le store ne connaît pas la notion de collection : on la projette ici. */
 export function snapshotFromStore(): ContentSnapshot {
   const payload = useContentStore.getState().exportPayload() as Record<string, unknown>;
+  const books = Array.isArray(payload.journals) ? (payload.journals as JournalBook[]) : [];
+  const journalBin = Array.isArray(payload.journalBin)
+    ? (payload.journalBin as JournalBinItem[])
+    : [];
   const snapshot = {} as ContentSnapshot;
+
   for (const collection of COLLECTIONS) {
-    const value = payload[collection];
-    (snapshot as unknown as Record<string, unknown[]>)[collection] = Array.isArray(value)
-      ? (value as unknown[])
-      : [];
+    let value: unknown[];
+    if (collection === "journals") {
+      value = books.map((book) => {
+        const cloudBook: Partial<JournalBook> = { ...book };
+        delete cloudBook.entries;
+        return cloudBook as CloudJournalBook;
+      });
+    } else if (collection === "journalEntries") {
+      const active: CloudJournalEntry[] = books.flatMap((book) =>
+        (Array.isArray(book.entries) ? book.entries : []).map((entry) => ({
+          ...entry,
+          journalId: book.id,
+        })),
+      );
+      const trashed: CloudJournalEntry[] = journalBin.map((item) => ({
+        ...item.entry,
+        journalId: item.journalId,
+        /* Les corbeilles historiques n’avaient pas de date : l’epoch les garde
+           lisibles sans les faire passer pour une modification récente. */
+        deletedAt:
+          item.entry.deletedAt ?? item.entry.updatedAt ?? new Date(0).toISOString(),
+      }));
+      value = [...active, ...trashed];
+    } else {
+      const candidate = payload[collection];
+      value = Array.isArray(candidate) ? candidate : [];
+    }
+    (snapshot as unknown as Record<string, unknown[]>)[collection] = value;
   }
   return snapshot;
 }

@@ -22,13 +22,25 @@ function escapeAttr(value: string): string {
     .replace(/>/g, "&gt;");
 }
 
+/**
+ * Bloc riche Domterminal stocké tel quel (encadré, image, code, accordéon,
+ * tableau, titre 4).
+ *
+ * On regarde la première balise et, pour un `<div>`, son `data-type` — pas
+ * l’ordre des attributs. La sérialisation de Domterminal écrit en effet
+ * `data-tone` et `data-icon` avant `data-type` : exiger `<div data-type=…`
+ * en tête faisait passer un encadré pour un paragraphe, qui était alors
+ * réenveloppé dans un `<p>` — et se cassait au chargement suivant.
+ */
 function isRichWrapperHtml(html: string): boolean {
-  const trimmed = html.trim();
-  return (
-    /^<(div\s+data-type="callout"|img\b|figure\b|pre\b|details\b|table\b|h4\b)/i.test(
-      trimmed,
-    )
-  );
+  const open = /^<([a-z0-9-]+)([^<>]*)>/i.exec(html.trim());
+  if (!open) return false;
+  const tag = open[1]?.toLowerCase() ?? "";
+  const attributes = open[2] ?? "";
+  if (tag === "div") {
+    return /(^|\s)data-type=(["'])callout\2/i.test(attributes);
+  }
+  return ["img", "figure", "pre", "details", "table", "h4"].includes(tag);
 }
 
 function injectBlockId(html: string, id: string): string {
@@ -209,47 +221,204 @@ function ensureId(node: PMNode, fallback: string): string {
   return typeof raw === "string" && raw.length > 0 ? raw : fallback;
 }
 
+/**
+ * L’identifiant d’un bloc, ou un repli numéroté dans l’ordre du document.
+ * Le compteur avance pour chaque bloc, avec ou sans identifiant : un bloc
+ * sauvegardé n’a jamais un identifiant vide.
+ */
+function nextId(node: PMNode, counter: { n: number }): string {
+  return ensureId(node, `b-${++counter.n}`);
+}
+
+function isTextBlock(node: PMNode | null): node is PMNode {
+  return node !== null && (node.type.name === "paragraph" || node.type.name === "heading");
+}
+
+type ListMode = "bullet" | "ordered" | "task";
+
+/**
+ * Un item de liste → un bloc. `item` porte l’identifiant et l’état « cochée »,
+ * `text` est le bloc de texte qu’on sauvegarde (le premier de l’item, ou un
+ * paragraphe de plus quand l’item en contient plusieurs).
+ */
+function pushItemBlock(
+  item: PMNode,
+  text: PMNode | null,
+  mode: ListMode,
+  indent: number,
+  serializer: DOMSerializer,
+  blocks: Block[],
+  counter: { n: number },
+): void {
+  blocks.push({
+    id: nextId(item, counter),
+    html: isTextBlock(text)
+      ? serializeInnerHtml(text, serializer)
+      : serializeInnerHtml(item, serializer),
+    kind: "p",
+    bullet: mode === "bullet",
+    ordered: mode === "ordered" ? true : undefined,
+    task: mode === "task" ? true : undefined,
+    checked: mode === "task" ? Boolean(item.attrs?.checked) : undefined,
+    indent,
+    align: text ? readAlign(text) : undefined,
+  });
+}
+
 function collectListBlocks(
   listNode: PMNode,
-  mode: "bullet" | "ordered" | "task",
+  mode: ListMode,
   indent: number,
   serializer: DOMSerializer,
   blocks: Block[],
   counter: { n: number },
 ): void {
   listNode.forEach((item) => {
-    const firstChild = item.firstChild;
-    const html =
-      firstChild && (firstChild.type.name === "paragraph" || firstChild.type.name === "heading")
-        ? serializeInnerHtml(firstChild, serializer)
-        : serializeInnerHtml(item, serializer);
+    pushItemBlock(item, item.firstChild, mode, indent, serializer, blocks, counter);
 
-    const id = ensureId(item, `b-${++counter.n}`);
+    /* Ce qui suit le premier paragraphe de l’item. Un bloc sauvegardé ne
+       contient qu’un paragraphe : les sous-listes descendent d’un niveau,
+       chaque paragraphe de plus devient un item à part entière, et tout
+       autre bloc (encadré, code, tableau…) sort de la liste. Rien n’est
+       abandonné — un collage de plusieurs paragraphes dans un item perdait
+       tout ce qui suivait le premier. */
+    item.forEach((child, _offset, idx) => {
+      if (idx === 0 && isTextBlock(child)) return;
+      const name = child.type.name;
+      if (isTextBlock(child)) {
+        pushItemBlock(child, child, mode, indent, serializer, blocks, counter);
+      } else if (name === "bulletList") {
+        collectListBlocks(child, "bullet", indent + 1, serializer, blocks, counter);
+      } else if (name === "orderedList") {
+        collectListBlocks(child, "ordered", indent + 1, serializer, blocks, counter);
+      } else if (name === "taskList") {
+        collectListBlocks(child, "task", indent + 1, serializer, blocks, counter);
+      } else {
+        collectNodeBlocks(child, serializer, blocks, counter);
+      }
+    });
+  });
+}
+
+/** Un bloc hors liste (de premier niveau, ou sorti d’une liste) → ses blocs. */
+function collectNodeBlocks(
+  node: PMNode,
+  serializer: DOMSerializer,
+  blocks: Block[],
+  counter: { n: number },
+): void {
+  const name = node.type.name;
+
+  if (name === "bulletList") {
+    collectListBlocks(node, "bullet", 0, serializer, blocks, counter);
+    return;
+  }
+  if (name === "orderedList") {
+    collectListBlocks(node, "ordered", 0, serializer, blocks, counter);
+    return;
+  }
+  if (name === "taskList") {
+    collectListBlocks(node, "task", 0, serializer, blocks, counter);
+    return;
+  }
+
+  const id = nextId(node, counter);
+
+  if (name === "horizontalRule") {
+    blocks.push({ id, html: "", kind: "rule", bullet: false, indent: 0 });
+    return;
+  }
+
+  if (name === "heading") {
+    const level = Number(node.attrs?.level ?? 1);
+    if (level >= 1 && level <= 3) {
+      const kind = (`h${level}`) as BlockKind;
+      blocks.push({
+        id,
+        html: serializeInnerHtml(node, serializer),
+        kind,
+        bullet: false,
+        indent: 0,
+        align: readAlign(node),
+      });
+    } else {
+      blocks.push({
+        id,
+        html: serializeOuterHtml(node, serializer),
+        kind: "h3",
+        bullet: false,
+        indent: 0,
+        align: readAlign(node),
+      });
+    }
+    return;
+  }
+
+  if (name === "blockquote") {
+    const inner =
+      node.childCount === 1 && node.firstChild?.type.name === "paragraph"
+        ? serializeInnerHtml(node.firstChild, serializer)
+        : serializeInnerHtml(node, serializer);
     blocks.push({
       id,
-      html,
-      kind: "p",
-      bullet: mode === "bullet",
-      ordered: mode === "ordered" ? true : undefined,
-      task: mode === "task" ? true : undefined,
-      checked: mode === "task" ? Boolean(item.attrs?.checked) : undefined,
-      indent,
-      align: firstChild ? readAlign(firstChild) : undefined,
+      html: inner,
+      kind: "quote",
+      bullet: false,
+      indent: 0,
+      align: node.firstChild ? readAlign(node.firstChild) : undefined,
     });
+    return;
+  }
 
-    /* Sous-listes imbriquées éventuelles */
-    item.forEach((child, _offset, idx) => {
-      if (idx === 0 && (child.type.name === "paragraph" || child.type.name === "heading")) {
-        return;
-      }
-      if (child.type.name === "bulletList") {
-        collectListBlocks(child, "bullet", indent + 1, serializer, blocks, counter);
-      } else if (child.type.name === "orderedList") {
-        collectListBlocks(child, "ordered", indent + 1, serializer, blocks, counter);
-      } else if (child.type.name === "taskList") {
-        collectListBlocks(child, "task", indent + 1, serializer, blocks, counter);
-      }
+  if (name === "table") {
+    const hasHeader = Boolean(
+      node.firstChild?.firstChild?.type.name === "tableHeader",
+    );
+    node.forEach((row, _offset, rIndex) => {
+      const rowId = `${id}-r${rIndex}`;
+      row.forEach((cell, _cOffset, cIndex) => {
+        const inner =
+          cell.childCount === 1 && cell.firstChild?.type.name === "paragraph"
+            ? serializeInnerHtml(cell.firstChild, serializer)
+            : serializeInnerHtml(cell, serializer);
+        blocks.push({
+          id: `${rowId}-c${cIndex}`,
+          html: inner,
+          kind: "p",
+          bullet: false,
+          indent: 0,
+          table: rowId,
+          tableHeadings: rIndex === 0 && cIndex === 0 && hasHeader ? true : undefined,
+        });
+      });
     });
+    return;
+  }
+
+  if (
+    name === "callout" ||
+    name === "image" ||
+    name === "codeBlock" ||
+    name === "details"
+  ) {
+    blocks.push({
+      id,
+      html: serializeOuterHtml(node, serializer),
+      kind: "p",
+      bullet: false,
+      indent: 0,
+    });
+    return;
+  }
+
+  /* Paragraphe standard (ou bloc inconnu) */
+  blocks.push({
+    id,
+    html: serializeInnerHtml(node, serializer),
+    kind: "p",
+    bullet: false,
+    indent: 0,
+    align: readAlign(node),
   });
 }
 
@@ -259,121 +428,7 @@ export function docToBlocks(editor: Editor): Block[] {
   const blocks: Block[] = [];
   const counter = { n: 0 };
 
-  doc.forEach((node) => {
-    const name = node.type.name;
-
-    if (name === "bulletList") {
-      collectListBlocks(node, "bullet", 0, serializer, blocks, counter);
-      return;
-    }
-    if (name === "orderedList") {
-      collectListBlocks(node, "ordered", 0, serializer, blocks, counter);
-      return;
-    }
-    if (name === "taskList") {
-      collectListBlocks(node, "task", 0, serializer, blocks, counter);
-      return;
-    }
-
-    const id = ensureId(node, `b-${++counter.n}`);
-
-    if (name === "horizontalRule") {
-      blocks.push({ id, html: "", kind: "rule", bullet: false, indent: 0 });
-      return;
-    }
-
-    if (name === "heading") {
-      const level = Number(node.attrs?.level ?? 1);
-      if (level >= 1 && level <= 3) {
-        const kind = (`h${level}`) as BlockKind;
-        blocks.push({
-          id,
-          html: serializeInnerHtml(node, serializer),
-          kind,
-          bullet: false,
-          indent: 0,
-          align: readAlign(node),
-        });
-      } else {
-        blocks.push({
-          id,
-          html: serializeOuterHtml(node, serializer),
-          kind: "h3",
-          bullet: false,
-          indent: 0,
-          align: readAlign(node),
-        });
-      }
-      return;
-    }
-
-    if (name === "blockquote") {
-      const inner =
-        node.childCount === 1 && node.firstChild?.type.name === "paragraph"
-          ? serializeInnerHtml(node.firstChild, serializer)
-          : serializeInnerHtml(node, serializer);
-      blocks.push({
-        id,
-        html: inner,
-        kind: "quote",
-        bullet: false,
-        indent: 0,
-        align: node.firstChild ? readAlign(node.firstChild) : undefined,
-      });
-      return;
-    }
-
-    if (name === "table") {
-      const hasHeader = Boolean(
-        node.firstChild?.firstChild?.type.name === "tableHeader",
-      );
-      node.forEach((row, _offset, rIndex) => {
-        const rowId = `${id}-r${rIndex}`;
-        row.forEach((cell, _cOffset, cIndex) => {
-          const inner =
-            cell.childCount === 1 && cell.firstChild?.type.name === "paragraph"
-              ? serializeInnerHtml(cell.firstChild, serializer)
-              : serializeInnerHtml(cell, serializer);
-          blocks.push({
-            id: `${rowId}-c${cIndex}`,
-            html: inner,
-            kind: "p",
-            bullet: false,
-            indent: 0,
-            table: rowId,
-            tableHeadings: rIndex === 0 && cIndex === 0 && hasHeader ? true : undefined,
-          });
-        });
-      });
-      return;
-    }
-
-    if (
-      name === "callout" ||
-      name === "image" ||
-      name === "codeBlock" ||
-      name === "details"
-    ) {
-      blocks.push({
-        id,
-        html: serializeOuterHtml(node, serializer),
-        kind: "p",
-        bullet: false,
-        indent: 0,
-      });
-      return;
-    }
-
-    /* Paragraphe standard (ou bloc inconnu) */
-    blocks.push({
-      id,
-      html: serializeInnerHtml(node, serializer),
-      kind: "p",
-      bullet: false,
-      indent: 0,
-      align: readAlign(node),
-    });
-  });
+  doc.forEach((node) => collectNodeBlocks(node, serializer, blocks, counter));
 
   if (blocks.length === 0) {
     blocks.push({

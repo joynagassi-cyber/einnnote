@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -20,15 +21,12 @@ import {
   TextStyle,
   Typography,
   UniqueID,
-  defaultIcons,
-  type IconSet,
-  type ToolbarLayoutEntry,
 } from "@domternal/core";
 import {
+  Domternal,
   DomternalBubbleMenu,
   DomternalEmojiPicker,
   DomternalToolbar,
-  EditorContent,
   EditorProvider,
   useEditor,
 } from "@domternal/react";
@@ -51,6 +49,7 @@ import {
   TableHeader,
   TableRow,
 } from "@domternal/extension-table";
+import { TextSelection } from "@domternal/pm/state";
 import { common, createLowlight } from "lowlight";
 import {
   Ellipsis,
@@ -68,13 +67,20 @@ import { registerActiveEditor } from "@/lib/editor/domternal/bridge";
 import { EINNOTE_I18N } from "@/lib/editor/domternal/i18n";
 import { Callout } from "@/lib/editor/domternal/extensions/Callout";
 import { InlineIcon } from "@/lib/editor/domternal/extensions/InlineIcon";
-import {
-  EINNOTE_TOOLBAR_ICONS,
-  EinnoteActions,
-} from "@/lib/editor/domternal/extensions/EinnoteActions";
+import { EinnoteActions } from "@/lib/editor/domternal/extensions/EinnoteActions";
+import { BlockIdentity } from "@/lib/editor/domternal/extensions/BlockIdentity";
 import { EinnoteSyntax } from "@/lib/editor/domternal/extensions/EinnoteSyntax";
+import { TaskItemBlockId } from "@/lib/editor/domternal/extensions/TaskItemBlockId";
 import { TestMode, testModePluginKey, type TestModeStateRef } from "@/lib/editor/domternal/extensions/TestMode";
+import { DOMTERNAL_ICONS } from "@/lib/editor/domternal/domternalIcons";
+import {
+  EINNOTE_COMPACT_TOOLBAR_ROWS,
+  EINNOTE_TOOLBAR_ROWS,
+  structureToolbar,
+  toolbarLayoutOf,
+} from "@/lib/editor/domternal/toolbarLayout";
 import "@/lib/editor/domternal/domternal.css";
+import { InsertPromptDialog, type InsertPromptKind } from "@/components/editor/InsertPromptDialog";
 import { Palette } from "@/components/commands/Palette";
 import { FindReplace } from "@/components/editor/FindReplace";
 import { IconPickerModal } from "@/components/editor/IconPickerModal";
@@ -82,6 +88,7 @@ import { MoreToolsPopover } from "@/components/editor/MoreToolsPopover";
 import { NotePicker } from "@/components/note/NotePicker";
 import type { Command, CommandContext } from "@/lib/commands/registry";
 import { normalizeTitle, resolveLink, type NoteRef } from "@/lib/links/notes";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import {
   activeTagQuery,
   rankTags,
@@ -90,38 +97,6 @@ import {
 
 const NOTELINK_PATTERN = /\[\[([^[\]\n]{1,160})\]\]/g;
 const lowlight = createLowlight(common);
-
-const MERGED_ICONS: IconSet = {
-  ...defaultIcons,
-  ...EINNOTE_TOOLBAR_ICONS,
-};
-
-/**
- * Barre d’outils à trois niveaux (Essentiels + Courants visibles, Avancés
- * dans « Plus d’outils »).
- */
-const EINNOTE_TOOLBAR_LAYOUT: ToolbarLayoutEntry[] = [
-  "askQuestion",
-  " | ",
-  "bold",
-  "italic",
-  "underline",
-  "textColor",
-  "highlight",
-  " | ",
-  "outdentBlock",
-  "indentBlock",
-  "bulletList",
-  "taskList",
-  " | ",
-  "heading",
-  "link",
-  "image",
-  "table",
-  " | ",
-  "undo",
-  "redo",
-];
 
 const BUBBLE_CONTEXTS = {
   text: [
@@ -143,7 +118,7 @@ export type NoteEditorHandle = {
   /** ouvre le sélecteur de note et écrit `[[Titre]]` au curseur */
   link: () => void;
   /** ouvre la barre chercher/remplacer dans la note */
-  find: (mode?: "find" | "replace") => void;
+  find: (mode?: "find"|"replace") => void;
 };
 
 export function NoteEditor({
@@ -190,11 +165,15 @@ export function NoteEditor({
   const toast = useToast((s) => s.show);
   const notePaper = useAppStore((s) => s.settings.notePaper);
   const setNotePaper = useAppStore((s) => s.setNotePaper);
+  const compactToolbar = useMediaQuery("(max-width: 767px)");
+  const toolbarRows = compactToolbar ? EINNOTE_COMPACT_TOOLBAR_ROWS : EINNOTE_TOOLBAR_ROWS;
+  const toolbarLayout = useMemo(() => toolbarLayoutOf(toolbarRows), [toolbarRows]);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [insertPrompt, setInsertPrompt] = useState<InsertPromptKind | null>(null);
   const [findOpen, setFindOpen] = useState(false);
-  const [findMode, setFindMode] = useState<"find" | "replace">("find");
+  const [findMode, setFindMode] = useState<"find"|"replace">("find");
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [paletteMode, setPaletteMode] = useState<"run" | "add" | "insert">("run");
+  const [paletteMode, setPaletteMode] = useState<"run"|"add"|"insert">("run");
   const [linkOpen, setLinkOpen] = useState(false);
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
   const [tick, setTick] = useState(0);
@@ -212,6 +191,8 @@ export function NoteEditor({
   const [tagCursor, setTagCursor] = useState(0);
 
   const sheetRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const moreToolsTriggerRef = useRef<HTMLButtonElement>(null);
   const hostRef = useRef<DomternalHost | null>(null);
   const [host, setHost] = useState<EditorHost | null>(null);
 
@@ -221,6 +202,10 @@ export function NoteEditor({
   const paletteCaretRef = useRef<number | null>(null);
   const paletteLinkRef = useRef<HTMLElement | null>(null);
   const linkInsertAtRef = useRef<number | null>(null);
+  /* D’où vient le sélecteur d’icône : du catalogue (il rend alors le focus
+     à son déclencheur) ou de la barre et du menu « / » de l’éditeur (à la
+     note). */
+  const iconPickerFromCatalogueRef = useRef(false);
 
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
@@ -262,6 +247,9 @@ export function NoteEditor({
       StarterKit.configure({
         codeBlock: false,
         heading: { levels: [1, 2, 3, 4] },
+        /* La ligne de tâche vient juste après, avec son identifiant dans le
+           DOM (`TaskItemBlockId`). Elle doit suivre le kit immédiatement. */
+        taskItem: false,
         trailingNode: {
           notAfter: [
             "paragraph",
@@ -273,6 +261,7 @@ export function NoteEditor({
           ],
         },
       }),
+      TaskItemBlockId,
       TextStyle,
       TextColor,
       Highlight,
@@ -301,6 +290,9 @@ export function NoteEditor({
         ],
         generateID: () => crypto.randomUUID().slice(0, 8),
       }),
+      /* Juste après UniqueID : un bloc garde son identifiant quand on le
+         transforme (paragraphe → puce, case à cocher, citation, et retour). */
+      BlockIdentity.configure({ attributeName: "data-block-id" }),
       CodeBlockLowlight.configure({ lowlight }),
       Table,
       TableRow,
@@ -318,9 +310,12 @@ export function NoteEditor({
         },
       }),
       LinkPopover,
-      BlockHandle,
+      /* Chaque item de liste possède son propre contrôle, aligné dans la
+         gouttière et non sur son marqueur. Le clavier offre la même action
+         sans exiger de glisser-déposer au doigt ou à la souris. */
+      BlockHandle.configure({ nested: true }),
       BlockContextMenu,
-      SlashCommand.configure({ icons: MERGED_ICONS }),
+      SlashCommand.configure({ icons: DOMTERNAL_ICONS }),
       Callout,
       InlineIcon,
       EinnoteActions,
@@ -421,6 +416,19 @@ export function NoteEditor({
     editor.setEditable(!reading);
   }, [editor, reading]);
 
+  /* Nomme les groupes de la barre et marque la rupture entre deux rangées
+     (voir `toolbarLayout.ts`). Domternal dessine ses groupes une fois
+     l’éditeur prêt et les redessine quand la disposition change : on repasse
+     après chaque changement, avant l’affichage. */
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    if (!editor || reading || !bar) return;
+    structureToolbar(bar, toolbarRows);
+    const observer = new MutationObserver(() => structureToolbar(bar, toolbarRows));
+    observer.observe(bar, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [editor, reading, toolbarRows]);
+
   /* Masque le menu contextuel de bloc fermé de l’arbre d’accessibilité */
   useEffect(() => {
     if (!editor || editor.isDestroyed) return;
@@ -481,7 +489,10 @@ export function NoteEditor({
       setFindMode("find");
       setFindOpen(true);
     };
-    const onOpenIconPicker = () => setIconPickerOpen(true);
+    const onOpenIconPicker = () => {
+      iconPickerFromCatalogueRef.current = false;
+      setIconPickerOpen(true);
+    };
 
     editor.on("openNoteLink", onOpenNoteLink);
     editor.on("askQuestion", onAskQuestion);
@@ -502,6 +513,22 @@ export function NoteEditor({
       setRevealedIds(new Set());
     }
   }, [testMode, testRevealed]);
+
+  /* Les popovers de lien et d’image de Domternal s’ancrent sur la sélection :
+     hors de l’écran (note défilée), ils resteraient invisibles. On ramène donc
+     le curseur à l’écran d’abord — sans toucher au focus, que le popover prend
+     lui-même à son ouverture. */
+  const revealSelection = useCallback(() => {
+    if (!editor || editor.isDestroyed) return;
+    const dom = editor.view.domAtPos(editor.state.selection.from);
+    const element: HTMLElement | null =
+      dom.node.nodeType === Node.TEXT_NODE
+        ? dom.node.parentElement
+        : (dom.node as HTMLElement);
+    if (element && typeof element.scrollIntoView === "function") {
+      element.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+    }
+  }, [editor]);
 
   const exportSelection = useCallback(() => {
     const currentHost = hostRef.current;
@@ -571,6 +598,15 @@ export function NoteEditor({
     const dom = editor.view.dom;
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.shiftKey &&
+        (event.key === "ArrowUp" || event.key === "ArrowDown")
+      ) {
+        event.preventDefault();
+        hostRef.current?.moveBlock(event.key === "ArrowUp" ? -1 : 1);
+        return;
+      }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
         event.preventDefault();
         setFindMode("find");
@@ -612,7 +648,7 @@ export function NoteEditor({
   }, [editor, toast, askFromSelection, exportSelection]);
 
   const openPalette = useCallback(
-    (mode: "run" | "add" | "insert" = "run") => {
+    (mode: "run"|"add"|"insert" = "run") => {
       paletteCaretRef.current = host?.selectionOffsets().from ?? null;
       const selection = window.getSelection();
       const dom = editor?.view.dom;
@@ -886,32 +922,34 @@ export function NoteEditor({
     <EditorProvider editor={editor}>
       <div className="note-editor einnote-editor-shell">
         {!reading && (
-          <div className="editor-bar einnote-toolbar-sticky">
-            <DomternalToolbar
-              icons={MERGED_ICONS}
-              layout={EINNOTE_TOOLBAR_LAYOUT}
-            />
+          <div className="editor-bar einnote-toolbar-sticky" ref={barRef}>
+            <DomternalToolbar icons={DOMTERNAL_ICONS} layout={toolbarLayout} />
             <MoreToolsPopover
               host={host}
+              triggerRef={moreToolsTriggerRef}
               onAskQuestion={askFromSelection}
               onOpenFind={() => {
                 setFindMode("find");
                 setFindOpen(true);
               }}
-              onOpenLink={() => {
+              onOpenNoteLink={() => {
                 linkInsertAtRef.current = hostRef.current?.selectionOffsets().from ?? null;
                 setLinkOpen(true);
               }}
-              onOpenIconPicker={() => setIconPickerOpen(true)}
+              onOpenIconPicker={() => {
+                iconPickerFromCatalogueRef.current = true;
+                setIconPickerOpen(true);
+              }}
               onInsertTable={() =>
                 editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
               }
-              onInsertImage={() => editor?.emit("insertImage", {})}
+              onInsertImage={() => {
+                revealSelection();
+                editor?.emit("insertImage", {});
+              }}
               onInsertLink={() => {
-                const href = window.prompt("Adresse du lien (https://)");
-                if (href && /^https?:\/\//i.test(href.trim())) {
-                  editor?.chain().focus().setLink({ href: href.trim() }).run();
-                }
+                revealSelection();
+                editor?.emit("linkEdit", {});
               }}
               onToggleCallout={() => editor?.chain().focus().toggleCallout().run()}
               onToggleAccordion={() => {
@@ -923,31 +961,41 @@ export function NoteEditor({
                 if (!editor) return;
                 editor.chain().focus().toggleCodeBlock().run();
               }}
-              onInsertFormula={() => {
-                if (!editor) return;
-                const expr = window.prompt("Formule (syntaxe LaTeX)", "E = mc^2");
-                if (expr && expr.trim()) {
-                  editor.chain().focus().insertContent(`$$${expr.trim()}$$`).run();
-                }
-              }}
-              onInsertFootnote={() => {
-                if (!editor) return;
-                const text = window.prompt("Note de bas de page", "Source ou précision");
-                if (text && text.trim()) {
-                  editor.chain().focus().insertContent(` [^${text.trim()}]`).run();
-                }
-              }}
-              onCycleTextColor={() => {
-                if (!host) return;
-                const palette = [null, "#0f766e", "#1d4ed8", "#b45309", "#b91c1c"];
-                const current = host.currentColor();
-                const idx = palette.indexOf(current);
-                const next = palette[(idx + 1) % palette.length];
-                host.setColor(next);
-              }}
+              onInsertFormula={() => setInsertPrompt("formula")}
+              onInsertFootnote={() => setInsertPrompt("footnote")}
               onExportSelection={exportSelection}
             />
           </div>
+        )}
+
+        {/* Formule et note de bas de page : un vrai dialogue, fermé après
+            l’insertion — le focus reste alors dans la note. */}
+        {!reading && insertPrompt && (
+          <InsertPromptDialog
+            key={insertPrompt}
+            kind={insertPrompt}
+            returnFocusTo={moreToolsTriggerRef}
+            onClose={() => setInsertPrompt(null)}
+            onSubmit={(value) => {
+              if (!editor) return;
+              const content =
+                insertPrompt === "formula" ? `$$${value}$$` : ` [^${value}]`;
+              /* Après la sélection (ou au curseur) : le passage choisi reste en
+                 place et le curseur se retrouve après l’insertion. Du texte
+                 brut, par une transaction ProseMirror directe — la chaîne de
+                 Domterminal promet `setSelection` dans ses types sans le
+                 fournir à l’exécution, et une commande absente y annule tout,
+                 sans bruit. */
+              const tr = editor.state.tr;
+              tr.setSelection(
+                TextSelection.near(tr.doc.resolve(editor.state.selection.to)),
+              );
+              tr.insertText(content);
+              editor.view.dispatch(tr);
+              hostRef.current?.focus();
+              setInsertPrompt(null);
+            }}
+          />
         )}
 
         <NotePicker
@@ -971,6 +1019,14 @@ export function NoteEditor({
           editor={editor}
           open={iconPickerOpen}
           onClose={() => setIconPickerOpen(false)}
+          /* En annulant, le focus revient à ce qui a ouvert le sélecteur. Le
+             déclencheur manque en mode lecture (la barre n’y est plus) : la
+             note le reçoit alors. */
+          returnFocusTo={() => {
+            const trigger = moreToolsTriggerRef.current;
+            if (iconPickerFromCatalogueRef.current && trigger) trigger.focus();
+            else hostRef.current?.focus();
+          }}
         />
 
         <FindReplace
@@ -995,6 +1051,7 @@ export function NoteEditor({
                 : undefined
           }
           onRun={runCommand}
+          returnFocusTo={() => hostRef.current?.focus()}
         />
 
         <p className="sr-only" role="status" aria-live="polite">
@@ -1005,19 +1062,21 @@ export function NoteEditor({
               : `${deadLinks.length} renvois morts, dont « ${deadLinks[0]} ».`}
         </p>
 
+        {/* Ces composants sont adoptés par Domternal et déplacés dans
+            `.dm-editor`. Ils doivent rester montés en mode lecture : React ne
+            peut pas démonter un nœud que Domternal a sorti de son parent React.
+            Hors de la feuille, leurs repositionnements n’invalident pas non
+            plus les insertions React des masques ou des pastilles. */}
+        <DomternalBubbleMenu contexts={BUBBLE_CONTEXTS} icons={DOMTERNAL_ICONS} />
+        <DomternalEmojiPicker emojis={emojis} />
+
         <div className="note-sheet einnote-editor-surface" ref={sheetRef}>
           <div
             className="note-prose"
             data-test-mode={testMode ? "true" : undefined}
             data-active-block={activeBlockId ?? undefined}
           >
-            <div
-              className="dm-editor"
-              data-dm-editor-ui=""
-              data-reading={reading ? "true" : undefined}
-            >
-              <EditorContent editor={editor} />
-            </div>
+            <Domternal.Content />
           </div>
 
           {testMode && maskedOverlays.length > 0 && (
@@ -1052,18 +1111,6 @@ export function NoteEditor({
               ))}
             </div>
           )}
-
-          {/* Hôtes stables : Domternal déplace les popovers dans .dm-editor, ils ne doivent donc pas être démontés au basculement lecture/écriture */}
-          <div className="einnote-dm-portal-host" hidden={reading} aria-hidden={reading || undefined}>
-            <DomternalBubbleMenu
-              contexts={BUBBLE_CONTEXTS}
-              icons={MERGED_ICONS}
-              shouldShow={reading ? () => false : undefined}
-            />
-          </div>
-          <div className="einnote-dm-portal-host" hidden={reading} aria-hidden={reading || undefined}>
-            <DomternalEmojiPicker emojis={emojis} />
-          </div>
 
           {badges.map((badge) => (
             <button

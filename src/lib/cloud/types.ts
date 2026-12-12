@@ -10,6 +10,10 @@ import type {
   ZettelCard,
   ZettelVault,
 } from "@/types";
+import type {
+  CloudJournalBook,
+  CloudJournalEntry,
+} from "@/stores/useJournalStore";
 
 /**
  * Modèle de synchronisation cloud.
@@ -35,6 +39,8 @@ export const COLLECTIONS = [
   "zettel",
   "mindmaps",
   "progress",
+  "journals",
+  "journalEntries",
 ] as const;
 
 export type CollectionKey = (typeof COLLECTIONS)[number];
@@ -49,7 +55,9 @@ export type AnyEntity =
   | ZettelVault
   | ZettelCard
   | MindMap
-  | LessonProgress;
+  | LessonProgress
+  | CloudJournalBook
+  | CloudJournalEntry;
 
 /** Contenu local complet, tel qu’il est persisté. */
 export interface ContentSnapshot {
@@ -63,6 +71,9 @@ export interface ContentSnapshot {
   zettel: ZettelCard[];
   mindmaps: MindMap[];
   progress: LessonProgress[];
+  /** Les pages sont séparées des carnets pour fusionner chaque page seule. */
+  journals: CloudJournalBook[];
+  journalEntries: CloudJournalEntry[];
 }
 
 /** « cette entité a été supprimée » — sans quoi elle ressuscite à la synchro. */

@@ -48,7 +48,8 @@ create table if not exists engram.entities (
   collection text not null
     check (collection in (
       'projects', 'notes', 'questions', 'links', 'cards',
-      'logs', 'vaults', 'zettel', 'mindmaps', 'progress'
+      'logs', 'vaults', 'zettel', 'mindmaps', 'progress',
+      'journals', 'journalEntries'
     )),
   entity_id text not null,
   payload jsonb not null default '{}'::jsonb,
