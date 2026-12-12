@@ -114,7 +114,7 @@ export default function Settings() {
         </header>
 
         <div className="notion-callout mb-6" data-tone="accent">
-          <ShieldCheck size={19} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+          <ShieldCheck size={20} className="mt-0.5 shrink-0 text-accent" aria-hidden />
           <div>
             <div className="text-[14px] font-semibold text-ink">Tout reste ici</div>
             <div className="mt-0.5 text-[13px] leading-[19px] text-muted">
@@ -133,7 +133,7 @@ export default function Settings() {
                 className="notion-set-row w-full text-left"
               >
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-rect bg-surface-2 text-accent" aria-hidden="true">
-                  <Icon size={17} />
+                  <Icon size={16} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[14px] font-semibold text-ink">{title}</span>

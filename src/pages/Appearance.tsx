@@ -1325,7 +1325,7 @@ function AccentPresets({ dark }: { dark: boolean }) {
                 color: dark ? "#141210" : "#FFFFFF",
               }}
             >
-              {active && <Check size={17} />}
+              {active && <Check size={16} />}
             </button>
           );
         })}

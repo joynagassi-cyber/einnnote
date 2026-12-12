@@ -129,7 +129,7 @@ export function DisplayMenu({
             aria-label="Fermer le menu d’affichage"
             className="display-icon"
           >
-            <X size={17} />
+            <X size={16} />
           </button>
         </div>
       </header>
@@ -163,7 +163,7 @@ export function DisplayMenu({
                   aria-pressed={active}
                   className={cn("display-tile", active && "display-tile-active")}
                 >
-                  <Icon size={19} aria-hidden />
+                  <Icon size={20} aria-hidden />
                   <span className="min-w-0 flex-1 text-left">
                     <span className="block text-[13.5px] font-semibold">
                       {view.label}
@@ -294,7 +294,7 @@ export function DisplayMenu({
                       className={cn("display-row", active && "display-row-active")}
                     >
                       <span className="display-radio" aria-hidden>
-                        {active && <Check size={11} />}
+                        {active && <Check size={12} />}
                       </span>
                       {option.label}
                     </button>

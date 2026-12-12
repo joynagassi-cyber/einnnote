@@ -188,6 +188,15 @@
     --accent-2: var(--accent);
   }
 
+  /* `light-dark()` a été évalué ici et **volontairement écarté** : la palette
+     est déjà portée par des jetons qui changent avec `data-theme`, donc
+     `light-dark()` ne ferait que dupliquer la source de vérité, et le
+     réglage « teinte du papier » écrit ces jetons en style en ligne — un
+     `light-dark()` les écraserait. Les surfaces peintes par le navigateur
+     (listbox, barres de défilement, contrôles) sont déjà accordées par
+     `color-scheme: light` / `dark`, posé sur `:root` juste en dessous.
+     Voir « Color — Light and dark color schemes » (Modern Web Guidance). */
+
   :root[data-theme="dark"] {
     color-scheme: dark;
 
@@ -411,6 +420,47 @@
     -webkit-backdrop-filter: none !important;
   }
 
+  /* ---------- Contraste forcé (Windows High Contrast) ----------
+     Le système remplace les couleurs par les siennes : fonds, ombres et
+     dégradés disparaissent. Ce qui portait encore du sens — la couleur
+     d’accent, l’état sélectionné, un trait de séparation — reçoit alors un
+     mot-clé système, seul moyen d’obtenir le bon contraste dans les deux
+     thèmes. Rien n’est verrouillé : on ne désactive `forced-color-adjust`
+     nulle part. Voir « Color — Forced Colors Mode » (Modern Web Guidance). */
+  @media (forced-colors: active) {
+    :root {
+      --accent: Highlight;
+      --accent-ink: Highlight;
+      --on-accent: HighlightText;
+      --line: CanvasText;
+      --line-strong: CanvasText;
+      --ink: CanvasText;
+      --muted: CanvasText;
+      --surface: Canvas;
+      --bg: Canvas;
+      --highlight: Highlight;
+    }
+
+    /* Les états ne doivent pas reposer sur la seule couleur de fond. */
+    :where(button, a, input, select, textarea, summary, [role="button"], [role="tab"]) {
+      border-color: ButtonBorder;
+    }
+    :where([aria-selected="true"], [aria-current="page"], [aria-pressed="true"], [data-state="active"]) {
+      outline: 2px solid Highlight;
+      outline-offset: 1px;
+    }
+    /* Focus toujours visible, même quand les ombres sont retirées. */
+    :focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+    /* Les traits décoratifs ne sont pas une information : on les garde
+       visibles quand ils séparent vraiment. */
+    :where(hr, .notion-tbl th, .notion-tbl td) {
+      border-color: CanvasText;
+    }
+  }
+
   * {
     -webkit-tap-highlight-color: transparent;
   }
@@ -590,6 +640,19 @@
   }
   .icon-btn[data-active="true"] {
     @apply bg-accent-soft text-accent;
+  }
+
+  /* ---------- Icônes ----------
+     lucide-react dessine en `currentColor` : une icône prend la couleur du
+     texte qui l’entoure, donc l’accent, l’état actif et le contraste élevé
+     n’ont pas de cas particulier. On fixe seulement l’épaisseur et le
+     comportement flex, pour que deux icônes voisines s’alignent sur la même
+     ligne de base quel que soit leur côté. */
+  .icon-btn > svg,
+  .tile > svg,
+  .pill > svg {
+    flex-shrink: 0;
+    stroke-width: 1.8;
   }
 
   /* ---------- Surfaces ---------- */

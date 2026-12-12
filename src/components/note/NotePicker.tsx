@@ -140,7 +140,7 @@ export function NotePicker({
                 at === index && "bg-surface-2",
               )}
             >
-              <FileText size={17} className="shrink-0 text-muted" aria-hidden />
+              <FileText size={16} className="shrink-0 text-muted" aria-hidden />
               <span className="min-w-0 flex-1 truncate">{note.title}</span>
               {at === index && (
                 <CornerDownLeft size={15} className="shrink-0 text-muted" aria-hidden />
@@ -162,7 +162,7 @@ export function NotePicker({
                 index === matches.length && "bg-surface-2",
               )}
             >
-              <Plus size={17} className="shrink-0 text-accent" aria-hidden />
+              <Plus size={16} className="shrink-0 text-accent" aria-hidden />
               <span className="min-w-0 flex-1 truncate">
                 Créer « {typed} »
               </span>

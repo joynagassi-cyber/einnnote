@@ -313,7 +313,7 @@ export default function Library() {
                   Vos prochaines cartes reviennent bientôt.
                 </div>
               </div>
-              <ArrowRight size={17} className="shrink-0 text-muted" aria-hidden="true" />
+              <ArrowRight size={16} className="shrink-0 text-muted" aria-hidden="true" />
             </section>
           )}
 
@@ -500,7 +500,7 @@ export default function Library() {
                   className="notion-tag border border-accent/40 bg-accent-soft text-accent-ink hover:opacity-85"
                 >
                   {chip.label}
-                  <X size={11} aria-hidden="true" />
+                  <X size={12} aria-hidden="true" />
                 </button>
               ))}
               <button

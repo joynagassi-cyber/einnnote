@@ -159,7 +159,7 @@ export function NavMoreMenu({
                 aria-current={active(item.to) ? "page" : undefined}
                 className={cn("nav-more-item", active(item.to) && "text-accent")}
               >
-                <LucideIcon size={19} aria-hidden />
+                <LucideIcon size={20} aria-hidden />
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
               </button>
             </li>

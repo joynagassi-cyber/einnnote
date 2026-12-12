@@ -336,7 +336,7 @@ function PreviewItem({
   return (
     <span className="flex min-w-0 flex-1 flex-col items-center gap-0.5 py-1 text-muted">
       {Icon ? (
-        <Icon size={19} className="text-accent" />
+        <Icon size={20} className="text-accent" />
       ) : (
         <span className="text-[17px] leading-[19px] font-bold">···</span>
       )}

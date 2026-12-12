@@ -371,7 +371,7 @@ export default function ZettelGraph() {
           className="btn-secondary pointer-events-auto h-14 flex-1 rounded-big"
           onClick={() => setEpoch((value) => value + 1)}
         >
-          <Crosshair size={19} aria-hidden />
+          <Crosshair size={20} aria-hidden />
           Recentrer
         </button>
         <button

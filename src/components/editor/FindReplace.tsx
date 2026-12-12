@@ -112,7 +112,7 @@ export function FindReplace({
     >
       <div className="flex min-w-[12rem] flex-1 items-center gap-0.5">
         <span className="flex h-9 w-8 shrink-0 items-center justify-center text-muted" aria-hidden>
-          <Search size={17} />
+          <Search size={16} />
         </span>
 
         <input

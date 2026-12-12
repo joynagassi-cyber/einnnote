@@ -80,7 +80,7 @@ export function IconPickerModal({
             aria-label="Fermer"
             className="icon-btn h-8 w-8"
           >
-            <X size={17} />
+            <X size={16} />
           </button>
         </div>
 

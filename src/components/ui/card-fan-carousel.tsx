@@ -379,7 +379,7 @@ export function CardFan({
           aria-label="Fiche précédente"
           onClick={() => cycle(-1)}
         >
-          <ChevronLeft size={17} />
+          <ChevronLeft size={16} />
         </button>
 
         <div className="fan-dots" aria-hidden="true">
@@ -397,7 +397,7 @@ export function CardFan({
           aria-label="Fiche suivante"
           onClick={() => cycle(1)}
         >
-          <ChevronRight size={17} />
+          <ChevronRight size={16} />
         </button>
       </div>
 

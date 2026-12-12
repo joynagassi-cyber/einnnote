@@ -176,7 +176,7 @@ export default function LessonPlayer() {
 
           {current.check && (
             <p className="notion-callout mt-4" data-tone="accent">
-              <CircleCheck size={17} className="mt-[2px] shrink-0 text-accent" aria-hidden />
+              <CircleCheck size={16} className="mt-[2px] shrink-0 text-accent" aria-hidden />
               <span>
                 <strong className="font-semibold text-ink">C’est acquis si&nbsp;:</strong>{" "}
                 {current.check}

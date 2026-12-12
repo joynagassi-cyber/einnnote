@@ -303,7 +303,7 @@ export default function Spaces() {
                             aria-label={`Ouvrir le projet ${row.project.name}`}
                             className="flex w-full items-center gap-2.5 text-left"
                           >
-                            <Folder size={17} className="shrink-0 text-accent" aria-hidden />
+                            <Folder size={16} className="shrink-0 text-accent" aria-hidden />
                             <span className="min-w-0">
                               <span className="block truncate font-medium text-ink hover:underline">
                                 {row.project.name}

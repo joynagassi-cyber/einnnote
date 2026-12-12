@@ -713,7 +713,7 @@ export function EditorToolbar({
             onClick={() => setMenu(menu === "more" ? null : "more")}
             className={cn("editor-tool", menu === "more" && "editor-tool-active")}
           >
-            <SlidersHorizontal size={19} />
+            <SlidersHorizontal size={20} />
           </button>
           <MenuPanel label="Plus d’options de mise en forme" open={menu === "more"} onClose={close} wide>
             <MenuItem
@@ -829,7 +829,7 @@ export function EditorToolbar({
           }
           className="editor-tool shrink-0 text-accent"
         >
-          <Plus size={19} />
+          <Plus size={20} />
         </button>
 
         <button

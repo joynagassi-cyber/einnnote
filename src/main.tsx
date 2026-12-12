@@ -7,5 +7,9 @@ import "@fontsource-variable/inter";
 import "./index.css";
 import "./styles/editor-methods.css";
 import App from "./App.tsx";
+import { registerServiceWorker } from "./lib/registerServiceWorker";
 
 createRoot(document.getElementById("root")!).render(<App />);
+
+/* Ouvre l’application hors ligne et la rend installable. Muet en développement. */
+registerServiceWorker();

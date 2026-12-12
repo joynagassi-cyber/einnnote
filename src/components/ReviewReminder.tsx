@@ -73,7 +73,7 @@ export function ReviewReminder() {
       className="mt-3 flex items-start gap-3 rounded-card border border-line bg-surface p-3.5"
     >
       <span className="tile h-9 w-9 shrink-0" aria-hidden>
-        <Bell size={17} className="text-accent" />
+        <Bell size={16} className="text-accent" />
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-[14px] font-semibold">

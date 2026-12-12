@@ -135,22 +135,22 @@ export function MapDock({
           </p>
           <div className="grid grid-cols-6 gap-0.5">
             <ToolTile label="Cercle" active={selected?.shape === "circle"} onClick={() => onShape("circle")}>
-              <Circle size={19} />
+              <Circle size={20} />
             </ToolTile>
             <ToolTile label="Rectangle" active={selected?.shape === "rect"} onClick={() => onShape("rect")}>
-              <RectangleHorizontal size={19} />
+              <RectangleHorizontal size={20} />
             </ToolTile>
             <ToolTile label="Carré" active={selected?.shape === "square"} onClick={() => onShape("square")}>
-              <Square size={19} />
+              <Square size={20} />
             </ToolTile>
             <ToolTile label="Losange" active={selected?.shape === "diamond"} onClick={() => onShape("diamond")}>
-              <Diamond size={19} />
+              <Diamond size={20} />
             </ToolTile>
             <ToolTile label="Pilule" active={selected?.shape === "pill"} onClick={() => onShape("pill")}>
               <span className="h-[11px] w-[22px] rounded-full border-2 border-current" aria-hidden />
             </ToolTile>
             <ToolTile label="Hexagone" active={selected?.shape === "hex"} onClick={() => onShape("hex")}>
-              <Hexagon size={19} />
+              <Hexagon size={20} />
             </ToolTile>
           </div>
 

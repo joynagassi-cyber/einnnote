@@ -134,12 +134,14 @@ describe("Typographie et cibles (« Respect OS text scale », « Improve text la
 });
 
 describe("Transitions de vue (« Same document transitions »)", () => {
+  /* `lib.dom` déclare désormais `startViewTransition` : on passe par une vue
+     locale de `Document` pour installer un faux, et pour pouvoir l’effacer. */
+  type DocTransition = { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
+  const doc = document as unknown as DocTransition;
+
   it("n’appelle la mise à jour qu’une fois, avec ou sans l’API", async () => {
     const { withViewTransition } = await import("@/lib/viewTransition");
     let calls = 0;
-    const doc = document as Document & {
-      startViewTransition?: (cb: () => void) => { finished: Promise<void> };
-    };
     const original = doc.startViewTransition;
     try {
       /* Sans l’API : mise à jour directe, aucune erreur. */
@@ -195,5 +197,77 @@ describe("Squelette de chargement (« Skeleton loading pattern »)", () => {
   it("n’écrase plus les unités relatives au premier rendu", () => {
     expect(html).toMatch(/--note-size", settings\.fontSize \/ 16 \+ "rem"/);
     expect(html).not.toMatch(/--note-leading", ui\.noteLeading \+ "px"/);
+  });
+});
+
+describe("Installation et vie hors ligne (manifeste + service worker)", () => {
+  const racine = process.cwd();
+  const manifeste = JSON.parse(
+    fs.readFileSync(path.join(racine, "public/manifest.webmanifest"), "utf8"),
+  );
+  const html = fs.readFileSync(path.join(racine, "index.html"), "utf8");
+  const sw = fs.readFileSync(path.join(racine, "public/sw.js"), "utf8");
+
+  it("décrit une application installable", () => {
+    expect(manifeste.name).toBeTruthy();
+    expect(manifeste.short_name.length).toBeLessThanOrEqual(12);
+    expect(manifeste.start_url).toBe("/");
+    expect(["standalone", "minimal-ui", "fullscreen"]).toContain(manifeste.display);
+    expect(manifeste.theme_color).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(manifeste.background_color).toMatch(/^#[0-9a-f]{6}$/i);
+  });
+
+  it("fournit les icônes 192 et 512, dont une maskable", () => {
+    const tailles = manifeste.icons.map((icone: { sizes: string }) => icone.sizes);
+    expect(tailles).toContain("192x192");
+    expect(tailles).toContain("512x512");
+    expect(manifeste.icons.some((icone: { purpose?: string }) => icone.purpose === "maskable")).toBe(
+      true,
+    );
+    for (const icone of manifeste.icons as { src: string }[]) {
+      expect(fs.existsSync(path.join(racine, "public", icone.src))).toBe(true);
+    }
+  });
+
+  it("relie le manifeste au document et couvre iOS", () => {
+    expect(html).toMatch(/<link rel="manifest" href="\/manifest\.webmanifest"/);
+    expect(html).toMatch(/<link rel="apple-touch-icon"/);
+    expect(html).toMatch(/apple-mobile-web-app-title" content="Einnote"/);
+  });
+
+  it("sert une coquille hors ligne sans jamais cacher une note", () => {
+    /* Seules des ressources de l’application passent par le cache. */
+    expect(sw).toContain('request.mode === "navigate"');
+    expect(sw).toContain('url.origin !== self.location.origin');
+    /* Une méthode d’écriture ne doit jamais être interceptée. */
+    expect(sw).toMatch(/request\.method !== "GET"\) return/);
+    /* La navigation privilégie le réseau : une coquille périmée ne masque
+       pas une nouvelle version. */
+    expect(sw).toContain("fetch(request)\n        .then");
+  });
+
+  it("ne s’enregistre qu’en production, hors aperçu embarqué", () => {
+    const src = fs.readFileSync(path.join(racine, "src/lib/registerServiceWorker.ts"), "utf8");
+    expect(src).toContain("import.meta.env.PROD");
+    expect(src).toContain("window.self !== window.top");
+  });
+});
+
+describe("Contraste forcé et cohérence des icônes", () => {
+  const css = fs.readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+
+  it("remplace les jetons par les couleurs système en contraste forcé", () => {
+    expect(css).toMatch(/@media \(forced-colors: active\)/);
+    expect(css).toMatch(/--accent:\s*Highlight/);
+    expect(css).toMatch(/--on-accent:\s*HighlightText/);
+  });
+
+  it("ne verrouille jamais les couleurs de l’auteur", () => {
+    expect(css).not.toContain("forced-color-adjust: none");
+  });
+
+  it("n’utilise plus de tailles d’icône dérivées d’un point", () => {
+    const tailles = [...css.matchAll(/size=\{(\d+)\}/g)];
+    expect(tailles).toHaveLength(0);
   });
 });

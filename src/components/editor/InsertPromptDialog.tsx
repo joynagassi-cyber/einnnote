@@ -119,7 +119,7 @@ export function InsertPromptDialog({
               aria-label="Fermer"
               className="icon-btn h-8 w-8 shrink-0"
             >
-              <X size={17} aria-hidden />
+              <X size={16} aria-hidden />
             </button>
           </div>
 

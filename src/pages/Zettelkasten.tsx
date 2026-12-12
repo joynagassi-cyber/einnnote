@@ -265,7 +265,7 @@ export default function Zettelkasten() {
                 className="icon-btn h-10 w-10 border border-line"
                 onClick={() => navigate(`/vault/${id}/graph`)}
               >
-                <Waypoints size={17} aria-hidden />
+                <Waypoints size={16} aria-hidden />
               </button>
             </div>
           }
@@ -507,7 +507,7 @@ export default function Zettelkasten() {
               className="icon-btn h-10 w-10 border border-line"
               onClick={() => navigate(`/review/session?scope=vault&id=${id}&mode=all`)}
             >
-              <Layers size={17} aria-hidden />
+              <Layers size={16} aria-hidden />
             </button>
           </div>
         }

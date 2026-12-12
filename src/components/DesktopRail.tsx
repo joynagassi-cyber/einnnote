@@ -899,7 +899,7 @@ export function DesktopRail({
                                     }}
                                     className="flex h-4 w-4 shrink-0 items-center justify-center rounded text-muted hover:text-ink"
                                   >
-                                    {vOpen ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
+                                    {vOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
                                   </button>
                                 ) : (
                                   <span className="w-4 shrink-0" aria-hidden />
@@ -1006,7 +1006,7 @@ export function DesktopRail({
             pathname === "/settings/trash" && "bg-accent-soft text-accent-ink",
           )}
         >
-          <Trash2 size={17} aria-hidden />
+          <Trash2 size={16} aria-hidden />
         </button>
 
         <button
@@ -1018,9 +1018,9 @@ export function DesktopRail({
           className="icon-btn h-9 w-9"
         >
           {isDark ? (
-            <Sun size={17} aria-hidden />
+            <Sun size={16} aria-hidden />
           ) : (
-            <Moon size={17} aria-hidden />
+            <Moon size={16} aria-hidden />
           )}
         </button>
 
@@ -1037,7 +1037,7 @@ export function DesktopRail({
               "bg-accent-soft text-accent-ink",
           )}
         >
-          <Settings size={17} aria-hidden />
+          <Settings size={16} aria-hidden />
         </button>
 
         {!compact && onShowShortcuts && (
@@ -1048,7 +1048,7 @@ export function DesktopRail({
             title="Raccourcis (?)"
             className="icon-btn h-9 w-9"
           >
-            <Keyboard size={17} aria-hidden />
+            <Keyboard size={16} aria-hidden />
           </button>
         )}
       </div>
@@ -1132,7 +1132,7 @@ function RailItem({
         )}
       >
         <LucideIcon
-          size={17}
+          size={16}
           aria-hidden="true"
           className={active ? "text-ink" : "text-muted"}
         />

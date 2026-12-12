@@ -125,3 +125,40 @@ Les recommandations ci-dessus s'appuient sur les guides récupérés pendant l'a
 `defer-rendering-heavy-content`, `same-document-transitions`,
 `ime-safe-enter-submit`, `scrollability-affordance-hints`, `skeleton`,
 `responsive-table`.
+
+---
+
+## 7. État d'avancement (12/12/2026)
+
+Les quatre lots sont appliqués, chacun avec sa suite verte et son commit.
+
+| Lot | Commit | Contenu appliqué |
+| --- | --- | --- |
+| A — robustesse | `d743a8f` | saisie IME (`ime-safe-enter-submit`), tableau défilable nommé (`responsive-table`), `accent-color` + `::selection` (`browser-ui-theming`), verrou de défilement partagé |
+| B — lisibilité | `4a978ff` | `text-scale` + `color-scheme` (`respect-os-text-scale`), `--note-size` en `rem`, interligne sans unité, `text-wrap: balance`/`pretty`, replis métriques (`visually-stable-font-fallbacks`), cibles tactiles 24 px (`accessibility`) |
+| C — vitesse ressentie | `65200ed` | `withViewTransition` + `useViewNavigate` sur 38 écrans (`same-document-transitions`), `content-visibility` sur les fiches (`defer-rendering-heavy-content`), fondu de défilement des onglets (`scrollability-affordance-hints`), squelette de démarrage (`skeleton`) |
+| D — plateforme + PWA | *(ce lot)* | manifeste + icônes + service worker, contraste forcé (`color`), échelle d'icônes unifiée |
+
+### Écarts assumés
+
+- **`light-dark()` non adopté.** La palette est déjà portée par des jetons qui
+  suivent `data-theme`, et le réglage « teinte du papier » les écrit en style
+  en ligne : `light-dark()` ne ferait que dupliquer la source de vérité, et
+  serait écrasé. `color-scheme: light/dark` couvre déjà les surfaces rendues
+  par le navigateur. Décision écrite dans `src/index.css`.
+- **`dialog` / `popover` natifs non adoptés** pour l'instant : les
+  `Overlay` et la palette de commandes gèrent déjà le focus, le retour de
+  focus et le verrou de défilement ; les migrer demande un lot à part, avec
+  les tests qui vont avec.
+- **`install-web-app` verrouillé par le guide.** Modern Web Guidance réserve
+  ce guide (API `navigator.install`, encore volatile) à une activation
+  explicite. Le PWA livré est donc le standard multi-navigateur : manifeste,
+  icônes, service worker — sans `navigator.install`.
+- **`legacy-scan`** signalait 35 points (copies de tableaux, `structuredClone`) :
+  ce sont des préférences de style, sans effet sur l'interface. Non traités.
+
+### Vérification
+
+`npx tsc -p tsconfig.app.json --noEmit` propre, `npx vitest run` →
+**890 tests / 87 fichiers** au vert, `npx vite build` OK,
+`dist/sw.js` et `dist/manifest.webmanifest` présents.

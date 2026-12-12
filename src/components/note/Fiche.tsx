@@ -236,7 +236,7 @@ export function Fiche({
         {confirming ? (
           <div className="rounded-card border border-danger/40 bg-surface-2 p-3">
             <p className="flex items-start gap-2 text-[13px] leading-[19px]">
-              <AlertCircle size={17} className="mt-0.5 shrink-0 text-danger" aria-hidden />
+              <AlertCircle size={16} className="mt-0.5 shrink-0 text-danger" aria-hidden />
               La note part à la corbeille avec ses questions. Restaurable depuis les réglages.
             </p>
             <div className="mt-2.5 flex items-center gap-2">
@@ -258,7 +258,7 @@ export function Fiche({
             onClick={() => setConfirming(true)}
             className="flex min-h-[44px] w-full items-center gap-2.5 rounded-field px-2.5 text-left text-[14px] text-danger"
           >
-            <Trash2 size={17} aria-hidden /> Mettre à la corbeille…
+            <Trash2 size={16} aria-hidden /> Mettre à la corbeille…
             <ArrowRight size={14} className="ml-auto opacity-60" aria-hidden />
           </button>
         )}

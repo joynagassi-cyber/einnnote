@@ -226,7 +226,7 @@ function NoteCoverPickerBody({
                   </span>
                   {active && (
                     <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-accent text-on-accent">
-                      <Check size={10} strokeWidth={2.2} aria-hidden />
+                      <Check size={12} strokeWidth={2.2} aria-hidden />
                     </span>
                   )}
                 </button>
