@@ -1,0 +1,127 @@
+# Modern Web Guidance — inventaire des skills applicables à Einnote
+
+> Document de travail, à relire avec l'équipe. Rien n'a encore été modifié dans
+> l'interface : ce fichier est le diagnostic + le plan.
+
+## 1. Ce qui a été installé
+
+| Élément | Détail |
+| --- | --- |
+| Skill | **Modern Web Guidance** (`GoogleChrome/modern-web-guidance`) |
+| Commande | `npx -y modern-web-guidance@latest install --agent '*' -y` |
+| Emplacement | `.agents/skills/modern-web-guidance/` (+ liens `.claude/`, `agent/`, `skills-lock.json`) |
+| Version verrouillée | commit `583b65a74d801452949eee62242c1e432b804b1e`, hash de contenu `43dcfbde…0fbd` |
+| Catalogue | **214 guides** répartis en 17 catégories |
+| Coût disque | ~2,6 Mo (les guides sont des `.md` locaux, le CLI fonctionne hors ligne une fois en cache) |
+
+Le skill se pilote par CLI :
+
+```bash
+npx -y modern-web-guidance@latest list --categories          # catalogue par thème
+npx -y modern-web-guidance@latest search "responsive table"  # 2–5 mots anglais, 1 capacité à la fois
+npx -y modern-web-guidance@latest retrieve "<id1>,<id2>"     # guide(s) complet(s)
+npx -y modern-web-guidance@latest legacy-scan src --json     # détection de motifs obsolètes
+```
+
+Il a été installé avec `--telemetry=false` (aucune remontée d'usage) ; on peut
+figer ça pour toute l'équipe avec un `.mwgrc` :
+
+```json
+{ "telemetry": false }
+```
+
+## 2. État des lieux mesuré sur Einnote
+
+Chiffres relevés dans le dépôt au moment de l'audit :
+
+| Mesure | Valeur | Lecture |
+| --- | --- | --- |
+| `legacy-scan` | 35 constats / 2 guides seulement | le corpus n'en couvre qu'environ 20 % : le scan n'est **pas** un audit complet |
+| `src/index.css` | 4 002 lignes | feuille unique très dense, candidat `@layer` / `@scope` / tokens |
+| `<dialog>` ou `popover` natif | **0** | tout passe par Radix / React (portail maison `Overlay.tsx`) |
+| `startViewTransition` | **0** | aucun enchaînement animé entre écrans |
+| `<table>` | 7 fichiers, **0** `caption` / wrapper `role="region"` | accessibilité et responsive à revoir |
+| Grade de focus | global sur `:focus-visible` + 42 anneaux Tailwind | plutôt sain, mais `outline-none` utilisé 116 fois |
+| `prefers-reduced-motion` | 10 blocs | bon réflexe déjà présent |
+| `JSON.parse(JSON.stringify(x))` | 10 occurrences (dont 9 `MindMap.tsx`) | copies profondes à remplacer |
+| `[...x].sort()` / `.reverse()` | 13 occurrences (scan initial) | copies avant tri → `toSorted()` / `toReversed()` ; mon `grep` manuel en rate une partie, le scan fait foi |
+| `keydown` + `Enter` dans un champ | 23 | **7** seulement testent `isComposing` |
+| Manifest PWA | **absent** (`public/` = `favicon.ico`, `robots.txt`) | installation sur mobile impossible |
+| `content-visibility` | **0** | listes longues rendues d'un coup |
+| `dangerouslySetInnerHTML` | 3 fichiers | couvert par DOMPurify (`lib/editor/blocks.ts`) — à garder |
+
+## 3. Les skills à utiliser, par chantier
+
+Chaque ligne « guide » se récupère avec `retrieve "<id>"`. Priorité : **P0** =
+gain visible et rapide, **P1** = structurel, **P2** = confort.
+
+### P0 — Corrections qui se voient tout de suite
+
+| Skill / guide | Où ça mord dans Einnote | Effort |
+| --- | --- | --- |
+| `ime-safe-enter-submit` | 16 champs sur 23 déclenchent une action sur `Enter` sans `isComposing` : `FindReplace` (chercher/remplacer), renommage de carnet `DesktopRail`, édition des questions, création de journal, palette `⌘K`, `InsertPromptDialog`… Un utilisateur en IME (japonais, chinois, coréen) valide une composition et envoie son texte au milieu. Correctif : `if (e.isComposing \|\| e.keyCode === 229) return;` | 0,5 j |
+| `responsive-table` | 7 tableaux sans `caption`, sans wrapper `role="region" tabindex="0"`, sans en-têtes collants ; `ui/table.tsx` n'enveloppe que dans `overflow-auto`. Sur mobile, les colonnes s'écrasent au lieu de passer en cartes empilées. | 1 j |
+| `browser-ui-theming` | `<html lang="fr">` + `color-scheme` déjà posés (bon point). Reste : `::selection`, `scrollbar-color` (seul le rail l'a), `accent-color` limité aux sliders, champs texte non stylés par le thème. | 0,5 j |
+| `content-first-noise-reduction` | Audit des barres persistantes : `TopBar`, `DesktopRail` (15 entrées), `editor-bar` collante (deux rangées + « Tous les outils »). À vérifier : masquage au défilement, densité, ce qui pourrait passer en popover. | 1 j |
+
+### P1 — Structure et sensation de qualité
+
+| Skill / guide | Où ça mord | Effort |
+| --- | --- | --- |
+| `same-document-transitions` / `faster-spa-view-transitions` | Aucune transition entre `/spaces`, une note, la carte mentale. React Router 6 est déjà là : `startViewTransition` + `useNavigate` donne des changements d'écran continus sans librairie. **Attention** : l'API n'est pas Baseline partout → fallback obligatoire (le guide impose `document.startViewTransition` feature-detecté). | 2 j |
+| `dark-mode` / `dark-mode-toggle` | `data-theme` + 9 accents déjà gérés, `resolvedTheme("system")` respecte l'OS (bon). Manque : `color-scheme` déclaré côté `index.html` (`<meta name="color-scheme">`), `light-dark()` non utilisé (les 200 lignes de variables sombres pourraient se réduire), et bascule non testée en Forced Colors. | 2 j |
+| `dark-mode` → Forced Colors Mode | Contrastes en `forced-colors: active` jamais traités (11 accents × clair/sombre). | 1 j |
+| `typography` + `improve-text-layout-and-legibility` | Notes en `17px` fondées sur `--note-size` en **px** (le guide demande des unités relatives pour respecter le zoom système → `respect-os-text-scale`). Manque `text-wrap: balance/pretty` sur titres et chapô ; pas de `font-size-adjust`. | 1 j |
+| `visually-stable-font-fallbacks` | Inter et Literata sont chargées depuis Google Fonts en dernière ressource (`display=swap` déjà là), mais aucune métrique de repli (`size-adjust`, `ascent-override`) → décalage visible au premier rendu. | 0,5 j |
+| `defer-rendering-heavy-content` | Aucun `content-visibility`. `Library`, `Zettelkasten`, `Review`, `Stats` rendent tout d'un coup. Le guide impose `contain-intrinsic-size` **et** une vérification clavier sur les blocs hors écran. | 1,5 j |
+| `skeleton` | Le composant existe (`ui/skeleton.tsx`) mais n'est utilisé que par `ui/sidebar.tsx`. Aucun état de chargement pour la liste des notes, les graphes, les cartes. | 1 j |
+| `dialog` / `platform-controls-dismiss-dialog` / `prevent-page-scroll-under-modal-dialog` | `Overlay.tsx` gère Échap et le focus, mais **le verrou de défilement du fond n'est pas posé** (aucun `overflow: hidden` sur `body`) et rien n'utilise `<dialog>` natif ni `popover` : on perd la couche supérieure et l'inertie native. Candidat : passer les feuilles en `<dialog>` + `showModal()` pour les cas simples, garder Radix là où il faut du non-modal. | 3 j |
+| `viewport-aware-dropdowns` / `light-dismiss-a-dialog` | Les menus de `MoreToolsPopover`, `DisplayMenu`, palettes ne suivent pas les bords de l'écran ; le « clic extérieur » est réimplémenté à la main. | 1,5 j |
+| `2d-panning` | `WhiteboardCanvas` / `BoardView` : le guide couvre le panoramique 2D au clavier et au tactile (inertie, `overscroll`, piège de geste). À confronter au code actuel. | 2 j |
+| `sortable-table` | `Stats` affiche un tableau trié côté JS sans en-têtes cliquables ni `aria-sort`. | 0,5 j |
+| `install-web-app` (PWA) | Aucun manifest ni service worker : Einnote ne s'installe pas. Cas d'usage d'un carnet de notes = usage mobile quotidien. | 1,5 j |
+| `scrollability-affordance-hints` | Rangées d'onglets et listes horizontales sans ombre de bord : on ne voit pas qu'il reste du contenu. | 0,5 j |
+| `icons` | Passer les icônes décoratives en `aria-hidden` + nom accessible unique : à revérifier sur les 42 boutons à anneau de focus. | 1 j |
+
+### P2 — Finitions « léchées »
+
+| Skill / guide | Usage dans Einnote |
+| --- | --- |
+| `animate-element-entry-exit`, `animate-to-from-top-layer` | Apparition des feuilles, des toasts, du panneau de questions — avec `@starting-style` et sans JS. |
+| `animate-to-intrinsic-sizes` | Accordéons Domternal, `details`, panneaux repliables. |
+| `scoped-component-transitions`, `group-element-transitions` | Cocher une case, déplacer un bloc, créer une question : faire bouger seulement le sous-arbre concerné. |
+| `interactive-content-reveal`, `motion` | Réglage fin des courbes, `prefers-reduced-motion` (déjà 10 blocs à harmoniser). |
+| `physics-based-easing` | Ressenti du glisser-déposer de blocs et de nœuds de carte. |
+| `card`, `tabs`, `toolbar`, `accordion`, `switch`, `checkbox`, `progress-ring` | Passer les composants maison (`notion-btn`, `notion-tbl`, `editor-bar`) en revue contre ces guides pour l'ARIA et les états. |
+| `state-aware-sticky-headers`, `shrinking-header-on-scroll` | `TopBar` + `editor-bar` collante : signaler l'état « collé ». |
+| `scroll-position-aware-elements` | Bouton retour en haut des longues notes et du graphe. |
+| `precise-text-alignment`, `single-line-overflow` | Alignement des libellés de la barre d'outils, troncature des titres de notes. |
+| `copy-button`, `tooltip`, `context-menu` | Catalogue de notes : actions rapides accessibles. |
+| `sanitize-untrusted-html` / `trusted-types` | Le collage de HTML passe par DOMPurify : documenter la politique et ajouter Trusted Types en `Content-Security-Policy` (déploiement Vercel). |
+| `security`, `privacy` | `vercel.json` : CSP, `Referrer-Policy`, `Permissions-Policy` ; Supabase : clés `anon` uniquement côté client (déjà le cas). |
+| `batch-analytics-events` | Si un jour de la télémétrie est ajoutée (`navigator.sendBeacon` + batching). |
+| `translator`, `summarizer`, `language-detection` (built-in AI) | Hors périmètre pour l'instant : à garder en tête pour le résumé automatique d'une note, avec `LanguageModel` détecté avant emploi. |
+
+## 4. Séquence recommandée
+
+1. **Lot A — robustesse (≈ 2 j)** : `ime-safe-enter-submit` partout, `responsive-table`, `browser-ui-theming` (selection, scrollbars, champs), verrou de défilement sous modale.
+2. **Lot B — lisibilité « propre » (≈ 3 j)** : `typography` + `respect-os-text-scale` (px → rem/em), `visually-stable-font-fallbacks`, `dark-mode` (`light-dark()` + Forced Colors), `icons`.
+3. **Lot C — sensation de vitesse (≈ 3 j)** : `same-document-transitions` (avec fallback), `defer-rendering-heavy-content`, `skeleton`, `scrollability-affordance-hints`.
+4. **Lot D — plateforme (≈ 4 j)** : `dialog` + `popover` natifs là où c'est pertinent, `viewport-aware-dropdowns`, `install-web-app` (PWA), `security`/`privacy` (CSP + Trusted Types).
+5. **Lot E — polissage (au fil de l'eau)** : animations ciblées, `physics-based-easing`, micro-états.
+
+## 5. Garde-fous
+
+- **Ne pas casser les 861 tests** : chaque lot doit passer `npx vitest run` (suite complète ≈ 3 min) et `vite build`.
+- **Pas d'adoption sans fallback** : `same-document-transitions`, `content-visibility`, `popover`, `light-dark()` et `corner-shape` ne sont pas Baseline partout. Les guides imposent des replis explicites — on les applique, on ne les suppose pas.
+- **Politique de support** : à écrire noir sur blanc dans `AI_RULES.md` (par ex. « Baseline 2024+, repli léger ≤ 20 lignes, aucune dépendance ajoutée »), sinon chaque lot rouvrira le débat.
+- **`legacy-scan` n'est pas un audit** : il ne couvre qu'environ 20 % des guides. Le reste se vérifie guide par guide.
+
+## 6. Ancrage
+
+Les recommandations ci-dessus s'appuient sur les guides récupérés pendant l'audit
+(Modern Web Guidance) : `accessibility`, `css`, `performance`, `typography`,
+`dark-mode`, `browser-ui-theming`, `content-first-noise-reduction`,
+`defer-rendering-heavy-content`, `same-document-transitions`,
+`ime-safe-enter-submit`, `scrollability-affordance-hints`, `skeleton`,
+`responsive-table`.
