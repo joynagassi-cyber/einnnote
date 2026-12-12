@@ -22,8 +22,10 @@ import type {
   ZettelVault,
 } from "@/types";
 import { seedLessons } from "@/data/lessons";
+import { createDemoContent } from "@/data/demo";
 import { nextCardState } from "@/lib/scheduler";
 import { nextTimestamp } from "@/lib/time";
+import { nextZettelCode } from "@/lib/zettel/wikilink";
 import {
   normalizeJournalPayload,
   useJournalStore,
@@ -194,6 +196,7 @@ interface ContentState {
     journals: number;
   };
   exportPayload: () => unknown;
+  resetDemoData: () => void;
 }
 
 function blockHtmlToText(html: string): string {
@@ -234,6 +237,8 @@ const starterBlocks = (method: Method): Block[] => {
  * | ---- | ------------- |
  * | v1 → v2 | les projets apparaissent : tout est rattaché au premier projet |
  * | v2 → v3 | la base des étiquettes apparaît, reconstituée depuis les notes |
+ * | v3 → v4 | un compte encore vide reçoit le jeu de démonstration ; les
+ *             journaux entrent dans la sauvegarde |
  */
 export function migrateContentData(persisted: unknown, version: number) {
   const state = persisted as Partial<ContentState> | undefined;
@@ -242,6 +247,12 @@ export function migrateContentData(persisted: unknown, version: number) {
   let next = state;
   if (version < 2) next = migrateToProjects(next);
   if (version < 3) next = migrateToTags(next);
+  if (
+    version < 4 &&
+    !(next.projects?.length || next.notes?.length || next.vaults?.length || next.zettel?.length || next.mindmaps?.length || next.tags?.length)
+  ) {
+    next = { ...next, ...createDemoContent() };
+  }
   return next as never;
 }
 
@@ -305,18 +316,7 @@ function migrateToTags(state: Partial<ContentState>): Partial<ContentState> {
 export const useContentStore = create<ContentState>()(
   persist(
     (set, get) => ({
-      /* Aucun exemple : un nouveau compte s’ouvre sur des espaces vides. */
-      projects: [],
-      notes: [],
-      questions: [],
-      links: [],
-      cards: [],
-      logs: [],
-      vaults: [],
-      zettel: [],
-      mindmaps: [],
-      progress: [],
-      tags: [],
+      ...createDemoContent(),
 
       createProject: (name, description) => {
         const now = new Date().toISOString();
@@ -403,8 +403,9 @@ export const useContentStore = create<ContentState>()(
         if (method === "mindmap" || method === "whiteboard") {
           const mapId = uid("m");
           note.mindmapId = mapId;
-          /* Une carte vide n’apprend rien : on part du modèle par défaut,
-             qui montre du premier coup d’œil comment lire un graphe. */
+          /* Le tableau blanc libre (`note.whiteboard`) est un document distinct.
+             La note garde aussi sa carte mentale associée, que l’utilisateur
+             peut ouvrir et modifier indépendamment depuis l’espace Carte. */
           const seed = options?.mindmap ?? mindmapFromTemplate(DEFAULT_MINDMAP_TEMPLATE);
           set((s) => ({
             notes: [note, ...s.notes],
@@ -827,9 +828,8 @@ export const useContentStore = create<ContentState>()(
       },
 
       addZettelCard: ({ vaultId, title, body, source, refs = [] }) => {
-        const cards = get().zettel.filter((c) => c.vaultId === vaultId);
-        const nextIndex = cards.length + 1;
-        const code = `#1${String.fromCharCode(64 + Math.min(26, Math.ceil(nextIndex / 9)))}${nextIndex % 9 || ""}`;
+        const cards = get().zettel;
+        const code = nextZettelCode(cards, vaultId);
         const now = new Date().toISOString();
         const card: ZettelCard = {
           id: uid("z"),
@@ -1198,10 +1198,12 @@ export const useContentStore = create<ContentState>()(
           journalBin,
         };
       },
+
+      resetDemoData: () => set({ ...createDemoContent() }),
     }),
     {
       name: "engram.content.v1",
-      version: 3,
+      version: 4,
       /* v1 n’avait pas de projets : tout est rattaché au projet par défaut,
          et les vaults héritent du même projet. */
       migrate: migrateContentData,

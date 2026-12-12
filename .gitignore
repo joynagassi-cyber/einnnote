@@ -58,3 +58,6 @@ tsbuildinfo
 **/.impeccable/live/pending-manual-edits.json
 **/.impeccable/live/*.png
 # impeccable-ignore-end
+
+# Sorties incrémentales de TypeScript
+*.tsbuildinfo

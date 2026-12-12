@@ -429,6 +429,30 @@ export function NoteEditor({
     return () => observer.disconnect();
   }, [editor, reading, toolbarRows]);
 
+  /* Masque le menu contextuel de bloc fermé de l’arbre d’accessibilité */
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    const dmEditor = editor.view.dom.closest(".dm-editor");
+    if (!dmEditor) return;
+    const sync = () => {
+      dmEditor.querySelectorAll<HTMLElement>(".dm-block-context-menu").forEach((menu) => {
+        const isOpen = menu.hasAttribute("data-show");
+        menu.hidden = !isOpen;
+        if (isOpen) menu.removeAttribute("aria-hidden");
+        else menu.setAttribute("aria-hidden", "true");
+      });
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(dmEditor, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-show"],
+    });
+    return () => observer.disconnect();
+  }, [editor]);
+
   /* Enregistrement de sécurité au démontage */
   useEffect(() => {
     return () => {

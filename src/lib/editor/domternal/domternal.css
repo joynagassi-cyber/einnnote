@@ -32,6 +32,9 @@
   --dm-editor-border-radius: 0;
   --dm-editor-shadow: none;
   --dm-editor-focus-ring: none;
+  /* La gouttière des contrôles de bloc vit sur `.dm-editor` (voir plus bas),
+     là où le thème pose la sienne — héritée de la coquille, elle était
+     écrasée et ne s’appliquait jamais. */
   --dm-blockquote-border: 3px solid var(--accent);
   --dm-blockquote-color: var(--muted);
   --dm-table-border: 1px solid var(--line);
@@ -283,7 +286,8 @@
 
 /* Trois colonnes nettes : contrôles du bloc, marqueur éventuel, texte.
    La gouttière se déclare ici, sur `.dm-editor` : le thème pose les siennes
-   sur ce même élément, et elles l’emportaient sur un héritage de la coquille. */
+   sur ce même élément, et elles l’emportaient sur un héritage de la coquille.
+   Aucun cadre ni anneau de focus : la feuille reste nue (v10). */
 .einnote-editor-shell .dm-editor {
   --dm-block-handle-gutter: 3.75rem;
   --dm-block-handle-left: 0.25rem;
@@ -292,6 +296,12 @@
   background: transparent;
   border-radius: 0;
   overflow: visible;
+  outline: none;
+}
+
+.einnote-editor-shell .dm-editor:focus-within {
+  outline: none;
+  box-shadow: none;
 }
 
 @media (max-width: 767px) {
@@ -305,6 +315,7 @@
    qui coupait la poignée de bloc gauche et bloquait le ressenti du texte. */
 .einnote-editor-shell .dm-editor > div {
   overflow: visible !important;
+  outline: none;
 }
 
 /* La poignée est un contrôle de bloc, pas une puce : un fond, un contour et
@@ -368,6 +379,22 @@
   font-size: var(--note-size, 16px);
   line-height: var(--note-leading, 1.75);
   caret-color: var(--accent);
+  outline: none;
+}
+
+.einnote-editor-shell .dm-editor .ProseMirror:focus,
+.einnote-editor-shell .dm-editor .ProseMirror:focus-visible,
+.einnote-editor-shell .ProseMirror:focus,
+.einnote-editor-shell .ProseMirror:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Le premier titre n’ouvre pas la feuille sur un vide : il colle au haut du
+   texte, l’interligne venant des blocs suivants. */
+.einnote-editor-shell .dm-editor .ProseMirror > h1:first-child,
+.einnote-editor-shell .dm-editor .ProseMirror > h2:first-child {
+  margin-top: 0.25rem;
 }
 
 .einnote-editor-shell .dm-editor .ProseMirror p {
@@ -657,10 +684,14 @@
   color: var(--muted);
 }
 
-/* Mode lecture : cache barre d’outils, poignée de bloc et barre d’état */
+/* Mode lecture : cache la barre d’outils, la barre d’état et les contrôles de
+   bloc. Le menu bulle et le sélecteur d’emoji restent montés — Domternal les
+   déplace dans `.dm-editor` — on les masque donc ici au lieu de les démonter. */
 .screen-editor[data-reading="true"] .einnote-toolbar-sticky,
 .screen-editor[data-reading="true"] .einnote-editor-status,
-.screen-editor[data-reading="true"] .dm-block-handle {
+.screen-editor[data-reading="true"] .dm-block-handle,
+.screen-editor[data-reading="true"] .dm-bubble-menu,
+.screen-editor[data-reading="true"] .dm-emoji-picker {
   display: none !important;
 }
 

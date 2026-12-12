@@ -252,19 +252,19 @@ un vault, et qui garde son propre espace.
 | Ce qui est vrai | Détail |
 | --- | --- |
 | La note a du **texte** | même éditeur, mêmes blocs, mêmes questions ancrées, mêmes étiquettes |
-| La note a une **planche** | la carte mentale de la note (`note.mindmapId`), créée en même temps qu’elle |
-| Deux vues, un seul état | la planche du tableau blanc **est** la carte mentale : la modifier ici la modifie sur la page Carte mentale |
-| Bureau | trois vues : `Texte` · `Planche` · `Les deux` (côte à côte, planche collante à droite) |
-| Téléphone | deux vues : `Texte` · `Planche` — la bascule vit dans l’en-tête, donc elle reste atteignable quand le texte est masqué |
-| Export | le Markdown emporte **les deux** : le plan de la carte, puis le texte |
-| Ce que la planche ne refait pas | changer de style de graphe, appliquer un modèle, afficher la mini-carte : ces gestes appartiennent à la page Carte mentale, qui les tient avec ses réglages |
+| La note a une **planche libre** | ses objets SVG sont enregistrés dans `note.whiteboard` ; ce modèle gère formes, traits, dessins, images et cadres |
+| La note peut aussi avoir une **carte mentale associée** | `note.mindmapId` pointe vers un graphe hiérarchique distinct ; ce n’est pas une conversion ni une synchronisation de la planche libre |
+| Bureau large (≥ 1180 px) | trois vues : `Texte` · `Planche` · `Les deux` (côte à côte) |
+| Écran plus étroit | deux vues : `Texte` · `Planche` ; « Les deux » est masqué et la vue passe au texte si la fenêtre rétrécit |
+| Export Markdown | la hiérarchie associée, l’inventaire textuel de la planche et le texte sont inclus ; les images incorporées ne sont pas copiées dans le Markdown |
+| Export visuel | SVG ou PNG depuis la barre du tableau blanc ; pour une sauvegarde restaurable complète, utiliser l’export de données Einnote |
 
-**Composants partagés** (une seule implémentation, deux surfaces) :
-
-- `src/components/canvas/mindFlow.tsx` — `toFlow`, `EinnoteNode` : le dessin d’un
-  nœud et la conversion de la carte en graphe ;
-- `src/components/canvas/MapDock.tsx` — la barre flottante, **la même partout** ;
-- `src/components/canvas/MindCanvas.tsx` — la planche sans la page autour.
+**Surfaces distinctes** : `src/components/canvas/BoardView.tsx` dessine et édite
+les objets libres de `note.whiteboard`. `src/pages/MindMap.tsx` et
+`src/components/canvas/mindFlow.tsx` gèrent la carte hiérarchique associée.
+Elles appartiennent à la même note, mais leurs objets ne sont pas synchronisés.
+Le changement de modèle entre elles demanderait une conversion explicite ; aucune
+conversion sans perte n’est définie.
 
 ## 11. Le canevas de carte mentale (tour 39)
 

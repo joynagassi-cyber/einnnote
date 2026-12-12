@@ -182,7 +182,12 @@ let jUid = 1;
 const uid = (prefix = "jb") => `${prefix}-${Date.now().toString(36)}-${(jUid++).toString(36)}`;
 
 function createSeedJournals(): JournalBook[] {
-  const mkBook = (dom: number, name: string, paper: JournalPaperKey = "uni", entries: JournalEntry[] = []): JournalBook => ({
+  const mkBook = (
+    dom: number,
+    name: string,
+    paper: JournalPaperKey = "uni",
+    entries: JournalEntry[] = [],
+  ): JournalBook => ({
     id: `j-${dom}-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
     name,
     dom,
@@ -198,10 +203,10 @@ function createSeedJournals(): JournalBook[] {
     mkBook(0, "Mon jardin secret", "ligne", [
       {
         id: "je-1",
-        date: "2026-12-04",
+        date: "2026-12-03",
         title: "Un matin calme",
         mood: 1,
-        fav: false,
+        fav: true,
         blocks: [
           { id: "jb-1", k: "text", v: "La lumière est entrée avant le réveil. J’ai pris le temps de ne rien faire pendant dix minutes." },
           { id: "jb-2", k: "quote", s: "guillemets", v: "Ce que je veux garder : la lenteur n’est pas du temps perdu.", by: "moi" },
@@ -210,7 +215,92 @@ function createSeedJournals(): JournalBook[] {
       },
       {
         id: "je-2",
-        date: "2025-12-04",
+        date: "2026-12-01",
+        title: "Soirée de lecture",
+        mood: 0,
+        fav: true,
+        blocks: [
+          { id: "jb-2a", k: "text", v: "Deux chapitres lus sans regarder le téléphone. Les idées décantent mieux dans le silence." },
+          { id: "jb-2b", k: "music", v: "Gymnopédie n° 1", by: "Erik Satie" },
+          { id: "jb-2c", k: "rate", v: "Sérénité de la soirée", n: 5 },
+        ],
+      },
+      {
+        id: "je-3",
+        date: "2026-11-28",
+        title: "Bilan de la semaine",
+        mood: 1,
+        fav: false,
+        blocks: [
+          {
+            id: "jb-3a",
+            k: "check",
+            items: [
+              ["Marcher 30 minutes chaque matin", true],
+              ["Réviser les cartes dues avant midi", true],
+              ["Ranger le bureau vendredi soir", false],
+            ],
+          },
+          { id: "jb-3b", k: "sticky", v: "Garder le mardi sans réunion.", c: 0 },
+        ],
+      },
+      {
+        id: "je-4",
+        date: "2026-11-24",
+        title: "Petites habitudes",
+        mood: 4,
+        fav: false,
+        blocks: [
+          {
+            id: "jb-4a",
+            k: "habit",
+            items: [
+              ["Eau le matin", [1, 1, 1, 1, 1, 0, 1]],
+              ["15 min de lecture", [1, 1, 0, 1, 1, 1, 1]],
+              ["Journal du soir", [1, 0, 1, 1, 1, 1, 1]],
+            ],
+          },
+        ],
+      },
+      {
+        id: "je-5",
+        date: "2026-11-19",
+        title: "Lettre pour l’été prochain",
+        mood: 0,
+        fav: true,
+        blocks: [
+          {
+            id: "jb-5a",
+            k: "letter",
+            v: "N’oublie pas ce qui comptait vraiment en novembre : la constance calme plutôt que l’urgence permanente.",
+            d: "2027-07-01",
+            sealed: false,
+          },
+        ],
+      },
+      {
+        id: "je-6",
+        date: "2026-11-12",
+        title: "Promenade sous la pluie",
+        mood: 2,
+        fav: false,
+        blocks: [
+          { id: "jb-6a", k: "text", v: "Les trottoirs mouillés reflétaient les vitrines. Marcher sans destination remet les pensées à l’endroit." },
+        ],
+      },
+      {
+        id: "je-7",
+        date: "2026-11-05",
+        title: "Ce qui m’a donné de l’élan",
+        mood: 4,
+        fav: false,
+        blocks: [
+          { id: "jb-7a", k: "frame", s: "double", t: "À retenir", v: "Commencer petit mais commencer tout de suite." },
+        ],
+      },
+      {
+        id: "je-8",
+        date: "2025-12-03",
         title: "Il y a un an",
         mood: 1,
         fav: false,
@@ -219,9 +309,90 @@ function createSeedJournals(): JournalBook[] {
         ],
       },
     ]),
-    mkBook(2, "Carnet de voyages"),
-    mkBook(1, "Petites joies"),
-    mkBook(3, "Phrases à garder"),
+    mkBook(1, "Petites joies", "points", [
+      {
+        id: "je-pj-1",
+        date: "2026-12-02",
+        title: "Trois petits bonheurs",
+        mood: 0,
+        fav: true,
+        blocks: [
+          { id: "jb-pj-1", k: "frame", s: "filet", t: "Aujourd’hui", v: "Pain encore tiède\nAppel avec un ami\nCoucher de soleil orange" },
+        ],
+      },
+    ]),
+    mkBook(2, "Carnet de voyages", "uni", [
+      {
+        id: "je-v-1",
+        date: "2026-11-15",
+        title: "Escapade à Grand-Popo",
+        mood: 0,
+        fav: true,
+        blocks: [
+          { id: "jb-v-1", k: "text", v: "Bruit régulier de l’océan au lever du jour, pirogues alignées sur le sable." },
+        ],
+      },
+    ]),
+    mkBook(3, "Phrases à garder", "ligne", [
+      {
+        id: "je-ph-1",
+        date: "2026-11-22",
+        title: "Montaigne — Essais",
+        mood: 1,
+        fav: true,
+        blocks: [
+          { id: "jb-ph-1", k: "quote", s: "centree", v: "Mieux vaut une tête bien faite qu’une tête bien pleine.", by: "Montaigne" },
+        ],
+      },
+    ]),
+    mkBook(4, "Rêves de nuit", "points", [
+      {
+        id: "je-r-1",
+        date: "2026-11-29",
+        title: "La bibliothèque sans murs",
+        mood: 2,
+        fav: false,
+        blocks: [
+          { id: "jb-r-1", k: "text", v: "Des escaliers de bois montaient vers des verrières ouvertes sur des nuages bas." },
+        ],
+      },
+    ]),
+    mkBook(5, "Cahier d’études", "grille", [
+      {
+        id: "je-e-1",
+        date: "2026-12-01",
+        title: "Déclic sur l’algorithme FSRS",
+        mood: 4,
+        fav: false,
+        blocks: [
+          { id: "jb-e-1", k: "text", v: "Séparer la difficulté intrinsèque d’une carte de sa stabilité actuelle rend la planification beaucoup plus juste." },
+        ],
+      },
+    ]),
+    mkBook(6, "Vitalité & Corps", "uni", [
+      {
+        id: "je-s-1",
+        date: "2026-11-30",
+        title: "Semaine d’énergie",
+        mood: 1,
+        fav: false,
+        blocks: [
+          { id: "jb-s-1", k: "rate", v: "Qualité du sommeil", n: 4 },
+        ],
+      },
+    ]),
+    mkBook(7, "Cap sur les projets", "grille", [
+      {
+        id: "je-pr-1",
+        date: "2026-12-02",
+        title: "Lancement de la version démo",
+        mood: 4,
+        fav: true,
+        blocks: [
+          { id: "jb-pr-1", k: "text", v: "Chaque espace a maintenant de vrais contenus pour montrer la cohérence entre prise de notes, fiches et révision." },
+        ],
+      },
+    ]),
   ];
 }
 
@@ -234,6 +405,7 @@ interface JournalState {
   updateEntry: (journalId: string, entryId: string, patch: Partial<JournalEntry>) => void;
   trashEntry: (journalId: string, entryId: string) => void;
   restoreEntry: (binIndex: number) => JournalEntry | null;
+  resetDemoJournals: () => void;
 }
 
 export const useJournalStore = create<JournalState>()(
@@ -366,7 +538,25 @@ export const useJournalStore = create<JournalState>()(
         }));
         return restored;
       },
+      resetDemoJournals: () => set({ journals: createSeedJournals(), bin: [] }),
     }),
-    { name: "einnote.journals.v1" },
+    {
+      name: "einnote.journals.v1",
+      version: 2,
+      migrate: (persisted, version) => {
+        const state = persisted as Partial<JournalState> | undefined;
+        if (!state) return state as never;
+        if (version < 2) {
+          const totalEntries = (state.journals ?? []).reduce(
+            (sum, j) => sum + (j.entries?.length ?? 0),
+            0,
+          );
+          if ((state.journals?.length ?? 0) <= 4 && totalEntries <= 2) {
+            return { ...state, journals: createSeedJournals(), bin: state.bin ?? [] } as never;
+          }
+        }
+        return state as never;
+      },
+    },
   ),
 );

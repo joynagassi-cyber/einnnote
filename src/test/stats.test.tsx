@@ -62,6 +62,13 @@ describe("Statistiques — graphiques", () => {
     return panel as HTMLElement;
   }
 
+  it("garde des données d’exemple suffisantes pour des graphiques lisibles", () => {
+    open("/stats");
+    expect(demoContent.logs.length).toBeGreaterThan(40);
+    expect(barHeights().some((height) => Number(height) > 0)).toBe(true);
+    expect(panelOf("Notes de révision").textContent).toMatch(/réponses sur 30 jours/);
+  });
+
   it("affiche les six panneaux, jamais un cadre muet", () => {
     open("/stats");
     expect(screen.getByRole("heading", { name: "Statistiques" })).toBeTruthy();

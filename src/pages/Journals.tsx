@@ -121,7 +121,7 @@ function JournalsShelf() {
         }
       />
 
-      <main className="jwrap">
+      <div className="jwrap">
         <header className="mb-4">
           <div className="notion-pic mb-1 text-accent">
             <BookHeart size={36} strokeWidth={1.75} aria-hidden />
@@ -214,7 +214,7 @@ function JournalsShelf() {
             );
           })}
         </div>
-      </main>
+      </div>
     </Screen>
   );
 }
@@ -492,7 +492,7 @@ function JournalBookView({ book }: { book: JournalBook }) {
         </aside>
 
         {/* Feuille de journal personnalisable */}
-        <main className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1">
           {/* Barre de personnalisation du papier */}
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-card border border-line bg-surface px-3 py-2 text-[12px]">
             <div className="flex flex-wrap items-center gap-2">
@@ -1050,7 +1050,7 @@ function JournalBookView({ book }: { book: JournalBook }) {
               </div>
             </article>
           )}
-        </main>
+        </div>
       </div>
     </Screen>
   );

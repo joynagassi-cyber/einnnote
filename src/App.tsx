@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import {
   BrowserRouter,
   Navigate,
@@ -48,6 +48,7 @@ const App = () => (
       <ThemeSync />
       <CloudBridge />
       <ToastHost />
+      <RouteAccessibility />
       <Shell>
         <RouteGuard>
         <Routes>
@@ -110,10 +111,40 @@ const App = () => (
   </>
 );
 
+/**
+ * Le playbook exige un retour explicite au changement d’écran : le titre de
+ * l’onglet suit le H1 et le focus clavier/screen reader entre dans le contenu.
+ */
+function RouteAccessibility() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const main = document.getElementById("main-content");
+    const heading = main?.querySelector("h1")?.textContent?.replace(/\s+/g, " ").trim();
+    const titleInput = main?.querySelector<HTMLInputElement>('input[aria-label="Titre de la note"]');
+    const title = heading || titleInput?.value;
+    document.title = title ? `${title} · Einnote` : "Einnote — des notes qui font apprendre";
+    main?.focus({ preventScroll: true });
+  }, [pathname]);
+
+  return null;
+}
+
 /** L’aperçu s’affiche sans rail : il montre l’application, pas le cadre. */
 function Shell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
-  if (pathname.startsWith("/preview")) return <>{children}</>;
+  if (pathname.startsWith("/preview")) {
+    return (
+      <>
+        <a className="skip-link" href="#main-content">
+          Passer au contenu principal
+        </a>
+        <main id="main-content" className="preview-main" tabIndex={-1} aria-label="Contenu principal">
+          {children}
+        </main>
+      </>
+    );
+  }
   return <AppShell>{children}</AppShell>;
 }
 

@@ -86,6 +86,7 @@ const config: Config = {
       fontFamily: {
         sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
         serif: ["Literata", "Georgia", "serif"],
+        note: ["var(--font-note)", "Literata", "Georgia", "serif"],
         literata: ["Literata", "Georgia", "serif"],
         inter: ["Inter", "ui-sans-serif", "sans-serif"],
       },

@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   MessageSquare,
+  Network,
   Pencil,
   PenLine,
   Target,
@@ -16,7 +17,7 @@ import { AppBar, EmptyState, Screen, Sheet } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { NoteEditor, type NoteEditorHandle } from "@/components/editor/NoteEditor";
 import { Fiche } from "@/components/note/Fiche";
-import { WhiteboardCanvas } from "@/components/canvas/WhiteboardCanvas";
+import { BoardView } from "@/components/canvas/BoardView";
 import { FicheWindow } from "@/components/note/FicheWindow";
 import { NoteCoverBanner, NoteHeader } from "@/components/note/NoteHeader";
 import { NoteIconView } from "@/components/note/NoteIconView";
@@ -35,6 +36,7 @@ import { useToast } from "@/stores/useToast";
 import { cn } from "@/lib/utils";
 import { METHODS } from "@/lib/methods";
 import { blocksToMarkdown } from "@/lib/editor/blocks";
+import { buildNoteMarkdown } from "@/lib/markdown";
 import { backlinksTo, outgoingFrom } from "@/lib/links/notes";
 import { buildTagIndex } from "@/lib/editor/tags";
 import { noteTemplatesFor, type NoteTemplate } from "@/lib/templates/notes";
@@ -294,11 +296,11 @@ export default function Editor() {
 
   const exportMarkdown = () => {
     if (!note) return;
-    const body = blocksToMarkdown(note.blocks);
-    const qs = questions
-      .map((q) => `Q${q.number}. ${q.text}\n> ${q.passage}`)
-      .join("\n\n");
-    const markdown = `# ${note.title}\n\n${body}\n\n## Questions\n\n${qs || "Aucune question."}\n`;
+    const markdown = buildNoteMarkdown(useContentStore.getState(), note.id);
+    if (!markdown) {
+      toast("Cette note n’est plus disponible à l’export");
+      return;
+    }
     const blob = new Blob([markdown], { type: "text/markdown" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -413,10 +415,13 @@ export default function Editor() {
       if (event.key !== "Escape") return;
       /* Le menu contextuel Domternal garde une racine vide dans le DOM même
          fermé. Seuls ses états réellement ouverts — comme les autres menus et
-         boîtes de dialogue — doivent retenir la touche Échap. */
+         boîtes de dialogue (`hidden` ou `aria-hidden`) — doivent retenir la
+         touche Échap. */
       if (
         document.querySelector(
-          '[role="dialog"], [role="menu"]:not(.dm-block-context-menu), .dm-block-context-menu[data-show]',
+          '[role="dialog"]:not([hidden]):not([aria-hidden="true"]), ' +
+            '[role="menu"]:not(.dm-block-context-menu):not([hidden]):not([aria-hidden="true"]), ' +
+            ".dm-block-context-menu[data-show]",
         )
       ) {
         return;
@@ -517,42 +522,11 @@ export default function Editor() {
   );
 
   const isBoard = note.method === "whiteboard";
-  const showText = !isBoard || boardMode !== "board";
-  const showBoard = isBoard && boardMode !== "text";
-  const showQuestions = !(showBoard && boardMode === "split");
+  const showQuestions = !(isBoard && boardMode === "split");
   const supportsTestMode = note.method === "outline" || note.method === "cornell";
   const answeredCount = questions.filter((q) => q.status === "answered").length;
 
-  const boardToggle = isBoard ? (
-    <span
-      role="group"
-      aria-label="Vue du tableau blanc"
-      className="flex shrink-0 items-center gap-0.5 rounded-full border border-line p-0.5"
-    >
-      {(
-        [
-          { value: "text", label: "Texte" },
-          { value: "board", label: "Planche" },
-          ...(desktop && wide ? [{ value: "split", label: "Les deux" }] : []),
-        ] as { value: "text" | "board" | "split"; label: string }[]
-      ).map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          onClick={() => setBoardMode(option.value)}
-          aria-pressed={boardMode === option.value}
-          className={cn(
-            "h-7 rounded-full px-2.5 text-[12px] font-semibold",
-            boardMode === option.value ? "bg-accent-soft text-accent-ink" : "text-muted",
-          )}
-        >
-          {option.label}
-        </button>
-      ))}
-    </span>
-  ) : null;
-
-  const modeSwitch = (
+  const modeSwitch = isBoard ? null : (
     <button
       type="button"
       onClick={() => setReading((value) => !value)}
@@ -601,7 +575,6 @@ export default function Editor() {
           ]}
           right={
             <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
-              {boardToggle}
               {supportsTestMode && !reading && (
                 <button
                   type="button"
@@ -626,17 +599,49 @@ export default function Editor() {
                 </button>
               )}
               {modeSwitch}
-              {desktop && (
+              {isBoard && note.mindmapId && (
                 <button
                   type="button"
-                  onClick={exportMarkdown}
-                  aria-label="Exporter la note en Markdown"
-                  className="notion-btn-primary h-7 min-h-0 px-2.5 text-[12.5px]"
+                  onClick={() => navigate(`/mindmap/${note.mindmapId}`)}
+                  aria-label="Ouvrir la carte mentale associée"
+                  title="Ouvrir la carte mentale associée"
+                  className="notion-btn h-7 min-h-0 px-2 sm:px-2.5 text-[12.5px]"
                 >
-                  <Download size={13} aria-hidden />
-                  Exporter
+                  <Network size={14} aria-hidden />
+                  <span className="hidden md:inline">Carte associée</span>
                 </button>
               )}
+              {showQuestions && !reading && (
+                <button
+                  ref={questionsTriggerRef}
+                  type="button"
+                  onClick={() => setQuestionsOpen((value) => !value)}
+                  aria-expanded={questionsOpen}
+                  aria-controls="questions-panel"
+                  aria-label={
+                    questionsOpen
+                      ? "Replier le panneau des questions"
+                      : `Ouvrir le panneau des questions (${questions.length})`
+                  }
+                  className={cn(
+                    "notion-btn h-7 min-h-0 px-2 sm:px-2.5 text-[12.5px]",
+                    questionsOpen && "bg-accent-soft text-accent-ink",
+                  )}
+                >
+                  <MessageSquare size={14} aria-hidden />
+                  <span className="hidden sm:inline">Questions</span>
+                  <span className="tabular-nums">{questions.length}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={exportMarkdown}
+                aria-label="Exporter la note en Markdown"
+                className="notion-btn-primary hidden h-7 min-h-0 px-2.5 text-[12.5px] md:inline-flex"
+              >
+                <Download size={13} aria-hidden />
+                Exporter
+              </button>
               <button
                 type="button"
                 onClick={() => setSheet("menu")}
@@ -651,94 +656,135 @@ export default function Editor() {
           }
         />
 
-        <main className={cn("min-w-0 flex-1", showBoard && boardMode === "split" && "flex flex-col lg:flex-row lg:items-stretch")}>
-          <div className={cn("min-w-0", showBoard && boardMode === "split" && "flex-1")}>
-            {showQuestions && !reading && (
-              <a href="#questions-panel" className="skip-to-questions">
-                Aller aux questions
-              </a>
-            )}
-
-            <NoteCoverBanner
-              cover={note.cover}
-              reading={reading}
-              onCoverChange={(cover) => updateNote(note.id, { cover })}
-            />
-
-            <div className={cn("note-pg", !note.cover && "note-pg--nocov")}>
-              <NoteHeader
-                note={note}
-                titleRef={titleRef}
-                projects={projects}
-                vaults={projectVaults}
-                questionCount={questions.length}
-                nextReviewAt={nextReviewAt}
-                reading={reading}
-                onTitleChange={(title) => updateNote(note.id, { title })}
-                onIconChange={(icon) => updateNote(note.id, { icon })}
-                onCoverChange={(cover) => updateNote(note.id, { cover })}
-                onProjectChange={moveToProject}
-                onVaultChange={(vaultId) => updateNote(note.id, { vaultId })}
-                onStatusChange={(status) => updateNote(note.id, { status })}
-                extraMeta={
-                  showQuestions ? (
-                    <button
-                      ref={questionsTriggerRef}
-                      type="button"
-                      onClick={() => setQuestionsOpen((value) => !value)}
-                      aria-expanded={questionsOpen}
-                      aria-controls="questions-panel"
-                      aria-label={
-                        questionsOpen
-                          ? "Replier le panneau des questions"
-                          : `Ouvrir le panneau des questions (${questions.length})`
-                      }
-                      className={cn(
-                        "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-rect px-2 text-[12px] font-medium transition-colors",
-                        questionsOpen
-                          ? "bg-accent-soft text-accent-ink"
-                          : "border border-line bg-surface text-ink hover:bg-surface-2",
-                      )}
-                    >
-                      <MessageSquare size={12} aria-hidden />
-                      <span>Questions ({questions.length})</span>
-                    </button>
-                  ) : null
-                }
-              />
-
-              {testMode && supportsTestMode && (
-                <div
-                  role="region"
-                  aria-label="Contrôle du mode test"
-                  className="notion-callout mb-3 justify-between gap-3"
-                >
-                  <div className="flex items-center gap-2.5 text-[13.5px]">
-                    <Eye size={15} className="shrink-0 text-accent" aria-hidden />
-                    <span>
-                      {testRevealed
-                        ? "Réponses visibles pour vérification."
-                        : "Mode test actif — rappelez les détails avant d’afficher la réponse."}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTestRevealed((v) => {
-                        const next = !v;
-                        setLiveStatus(next ? "Réponse affichée." : "Réponse masquée.");
-                        return next;
+        <div className="flex min-w-0 flex-1 flex-col">
+          <h1 className="sr-only">{note.title || "Note sans titre"}</h1>
+          {isBoard ? (
+            <BoardView
+              elements={note.whiteboard ?? []}
+              onChange={(whiteboard) => updateNote(note.id, { whiteboard })}
+              readOnly={reading}
+              viewMode={boardMode}
+              onViewModeChange={setBoardMode}
+              allowSplit={desktop && wide}
+              onCreateQuestion={(selectedEls) => {
+                const label = selectedEls.map((el) => el.text).filter(Boolean).join(" · ");
+                setPending({
+                  blockId: note.blocks[0]?.id ?? "b0",
+                  text: label || "Élément du tableau blanc",
+                });
+                setDraft("");
+                setSheet("ask");
+              }}
+              textPane={
+                <div>
+                  <input
+                    type="text"
+                    value={note.title}
+                    onChange={(e) => updateNote(note.id, { title: e.target.value })}
+                    placeholder="Titre de la note"
+                    aria-label="Titre de la note"
+                    className="mb-3 w-full border-0 bg-transparent font-note text-[22px] font-bold leading-[1.2] tracking-[-0.02em] text-ink outline-none placeholder:text-muted"
+                  />
+                  <NoteEditor
+                    key={`${note.id}:${editorEpoch}`}
+                    ref={editorRef}
+                    blocks={note.blocks}
+                    reading={reading}
+                    activeBlockId={activeBlockId}
+                    noteId={note.id}
+                    notes={liveNotes}
+                    tags={tagIndex}
+                    onOpenNote={(target) => navigate(`/note/${target.id}`)}
+                    onCreateNote={(title) => {
+                      const created = createNote(note.method, {
+                        title,
+                        projectId: note.projectId,
+                        ...(note.vaultId ? { vaultId: note.vaultId } : {}),
                       });
+                      toast(`Note « ${title} » créée`, "accent");
+                      return { id: created.id, title: created.title };
                     }}
-                    aria-pressed={testRevealed}
-                    className="notion-btn-primary h-7 min-h-0 shrink-0 px-2.5 text-[12px]"
-                  >
-                    {testRevealed ? "Masquer les réponses" : "Afficher la réponse"}
-                  </button>
+                    onFiche={() => setSheet("menu")}
+                    onToggleReading={() => setReading((value) => !value)}
+                    onChange={(blocks: Block[]) => replaceBlocks(note.id, blocks)}
+                    onBlockFocus={(blockId) => setActiveBlockId(blockId)}
+                    markers={markers}
+                    onBadgeClick={(blockId) => {
+                      setQuestionsOpen(true);
+                      const linked = questions.find((q) => q.blockId === blockId);
+                      if (linked) setActiveQuestionId(linked.id);
+                    }}
+                    onAsk={(payload) => {
+                      setPending(payload);
+                      setDraft("");
+                      setSheet("ask");
+                    }}
+                  />
                 </div>
+              }
+            />
+          ) : (
+            <div className="min-w-0 flex-1">
+              {showQuestions && !reading && (
+                <a href="#questions-panel" className="skip-to-questions">
+                  Aller aux questions
+                </a>
               )}
 
-              {showText && (
+              <NoteCoverBanner
+                cover={note.cover}
+                reading={reading}
+                onCoverChange={(cover) => updateNote(note.id, { cover })}
+              />
+
+              <div className={cn("note-pg", !note.cover && "note-pg--nocov")}>
+                <NoteHeader
+                  note={note}
+                  titleRef={titleRef}
+                  projects={projects}
+                  vaults={projectVaults}
+                  questionCount={questions.length}
+                  nextReviewAt={nextReviewAt}
+                  reading={reading}
+                  onTitleChange={(title) => updateNote(note.id, { title })}
+                  onIconChange={(icon) => updateNote(note.id, { icon })}
+                  onCoverChange={(cover) => updateNote(note.id, { cover })}
+                  onProjectChange={moveToProject}
+                  onVaultChange={(vaultId) => updateNote(note.id, { vaultId })}
+                  onStatusChange={(status) => updateNote(note.id, { status })}
+                />
+
+                {testMode && supportsTestMode && (
+                  <div
+                    role="region"
+                    aria-label="Contrôle du mode test"
+                    className="notion-callout mb-3 justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-2.5 text-[13.5px]">
+                      <Eye size={15} className="shrink-0 text-accent" aria-hidden />
+                      <span>
+                        {testRevealed
+                          ? "Réponses visibles pour vérification."
+                          : "Mode test actif — rappelez les détails avant d’afficher la réponse."}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTestRevealed((v) => {
+                          const next = !v;
+                          setLiveStatus(next ? "Réponse affichée." : "Réponse masquée.");
+                          return next;
+                        });
+                      }}
+                      aria-pressed={testRevealed}
+                      className="notion-btn-primary h-7 min-h-0 shrink-0 px-2.5 text-[12px]"
+                    >
+                      {testRevealed ? "Masquer les réponses" : "Afficher la réponse"}
+                    </button>
+                  </div>
+                )}
+
                 <NoteEditor
                   key={`${note.id}:${editorEpoch}`}
                   ref={editorRef}
@@ -788,47 +834,32 @@ export default function Editor() {
                     setSheet("ask");
                   }}
                 />
-              )}
 
-              {/* Section Synthèse Cornell en bas de page (v10 h2 + .callout) */}
-              {note.method === "cornell" && (
-                <section aria-label="Synthèse de la note" className="mt-7">
-                  <h2 className="mb-2 font-note text-[20px] font-semibold leading-[1.35] text-ink">
-                    Synthèse
-                  </h2>
-                  <div className="notion-callout items-start">
-                    <PenLine size={16} className="mt-1 shrink-0 text-muted" aria-hidden />
-                    <textarea
-                      id="cornell-summary"
-                      aria-label="Synthèse"
-                      rows={2}
-                      readOnly={reading}
-                      value={note.summary ?? ""}
-                      onChange={(e) => updateNote(note.id, { summary: e.target.value })}
-                      placeholder="Résumez l’essentiel de cette page en deux phrases avec vos propres mots…"
-                      className="min-h-[44px] w-full flex-1 resize-y border-0 bg-transparent p-0 text-[15px] leading-[1.6] text-ink outline-none placeholder:text-muted"
-                    />
-                  </div>
-                </section>
-              )}
-            </div>
-          </div>
-
-          {showBoard && (
-            <div
-              className={cn(
-                "board-pane relative min-w-0",
-                boardMode === "split" ? "w-full lg:w-[46%] lg:min-w-[340px] shrink-0" : "flex-1",
-              )}
-            >
-              <WhiteboardCanvas
-                elements={note.whiteboard ?? []}
-                onChange={(whiteboard) => updateNote(note.id, { whiteboard })}
-                readOnly={reading}
-              />
+                {/* Section Synthèse Cornell en bas de page (v10 h2 + .callout) */}
+                {note.method === "cornell" && (
+                  <section aria-label="Synthèse de la note" className="mt-7">
+                    <h2 className="mb-2 font-note text-[20px] font-semibold leading-[1.35] text-ink">
+                      Synthèse
+                    </h2>
+                    <div className="notion-callout items-start">
+                      <PenLine size={16} className="mt-1 shrink-0 text-muted" aria-hidden />
+                      <textarea
+                        id="cornell-summary"
+                        aria-label="Synthèse"
+                        rows={2}
+                        readOnly={reading}
+                        value={note.summary ?? ""}
+                        onChange={(e) => updateNote(note.id, { summary: e.target.value })}
+                        placeholder="Résumez l’essentiel de cette page en deux phrases avec vos propres mots…"
+                        className="min-h-[44px] w-full flex-1 resize-y border-0 bg-transparent p-0 text-[15px] leading-[1.6] text-ink outline-none placeholder:text-muted"
+                      />
+                    </div>
+                  </section>
+                )}
+              </div>
             </div>
           )}
-        </main>
+        </div>
       </div>
 
       {/* Panneau des questions inclusif : après le texte dans le DOM, pleine hauteur v10 #qs */}
@@ -1009,19 +1040,6 @@ export default function Editor() {
             />
           </aside>
         )}
-
-      {/* Poignée de bord persistante quand le panneau est fermé */}
-      {showQuestions && !questionsOpen && !reading && (
-        <button
-          type="button"
-          onClick={() => setQuestionsOpen(true)}
-          aria-label={`Ouvrir les questions (${questions.length})`}
-          className="fixed bottom-[calc(72px+var(--safe-bottom))] right-3 z-[24] flex h-8 items-center gap-1.5 rounded-full border border-line bg-bg/95 px-3 text-[12.5px] font-medium text-ink shadow-xs hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:bottom-auto md:top-[54px]"
-        >
-          <MessageSquare size={14} aria-hidden />
-          <span>Questions ({questions.length})</span>
-        </button>
-      )}
 
       {/* Annonceur lecteur d’écran */}
       <p className="sr-only" role="status" aria-live="polite">

@@ -14,6 +14,7 @@ import type {
   QuestionLink,
   ZettelCard,
   ZettelVault,
+  WhiteboardElement,
 } from "@/types";
 
 export interface MarkdownSource {
@@ -73,6 +74,42 @@ function questionsFor(source: MarkdownSource, noteId: string) {
     });
 }
 
+const WHITEBOARD_LABELS: Record<WhiteboardElement["kind"], string> = {
+  rect: "Rectangle",
+  diamond: "Losange",
+  ellipse: "Ellipse",
+  line: "Ligne",
+  text: "Texte",
+  pen: "Dessin libre",
+  arrow: "Flèche",
+  sticky: "Note adhésive",
+  frame: "Cadre",
+  image: "Image",
+};
+
+function whiteboardToMarkdown(note: Note): string {
+  const elements = note.whiteboard ?? [];
+  if (!elements.length) return "## Planche du tableau blanc\n\nAucun objet sur la planche.\n";
+  const lines = elements.map((element) => {
+    const label = element.text?.trim() || element.alt?.trim() || (element.kind === "image" ? "Sans description" : "Sans libellé");
+    const size = element.w !== undefined || element.h !== undefined
+      ? ` · ${Math.round(element.w ?? 0)} × ${Math.round(element.h ?? 0)} px`
+      : "";
+    const endpoints = element.x2 !== undefined || element.y2 !== undefined
+      ? ` · vers (${Math.round(element.x2 ?? element.x)}, ${Math.round(element.y2 ?? element.y)})`
+      : "";
+    const text = element.kind === "pen" && element.points?.length
+      ? ` · ${element.points.length} points`
+      : "";
+    return `- **${WHITEBOARD_LABELS[element.kind]}** — ${JSON.stringify(label)} · (${Math.round(element.x)}, ${Math.round(element.y)})${size}${endpoints}${text}`;
+  });
+  return [
+    `## Planche du tableau blanc\n`,
+    `> Export textuel de la planche : les positions et libellés sont conservés ici. Pour conserver le rendu graphique complet, exporter aussi la planche en SVG ou PNG depuis l’éditeur.\n`,
+    lines.join("\n"),
+  ].join("\n");
+}
+
 function noteToMarkdown(source: MarkdownSource, note: Note): string {
   const project = source.projects.find((item) => item.id === note.projectId);
   const parts: string[] = [
@@ -94,7 +131,7 @@ function noteToMarkdown(source: MarkdownSource, note: Note): string {
       (item) => item.id === note.mindmapId || item.noteId === note.id,
     );
     if (map) {
-      parts.push("## Carte mentale\n");
+      parts.push(note.method === "whiteboard" ? "## Carte mentale associée\n" : "## Carte mentale\n");
       const render = (parentId: string | undefined, depth: number) =>
         map.nodes
           .filter((node) => node.parentId === parentId)
@@ -106,11 +143,10 @@ function noteToMarkdown(source: MarkdownSource, note: Note): string {
       parts.push(roots.flatMap((root) => [`- ${root.text}`, ...render(root.id, 1)]).join("\n"));
       parts.push("");
     }
-    /* Le tableau blanc emporte **les deux** : le schéma et le texte. Un export
-       qui perdrait l’un des deux ne serait pas une sauvegarde. */
     if (note.method === "whiteboard") {
+      parts.push(whiteboardToMarkdown(note));
       const body = blocksToMarkdown(note.blocks);
-      if (body.trim()) parts.push(`${body}\n`);
+      if (body.trim()) parts.push(`## Texte de la note\n\n${body}\n`);
     }
   } else if (note.method === "zettelkasten") {
     const cards = source.zettel.filter((card) => card.vaultId === note.vaultId);
@@ -163,6 +199,12 @@ export interface MarkdownFile {
   content: string;
   notes: number;
   cards: number;
+}
+
+/** Export lisible d’une note unique, y compris son type de méthode. */
+export function buildNoteMarkdown(source: MarkdownSource, noteId: string): string | null {
+  const note = source.notes.find((item) => item.id === noteId && !item.deletedAt);
+  return note ? noteToMarkdown(source, note) : null;
 }
 
 export function buildMarkdown(

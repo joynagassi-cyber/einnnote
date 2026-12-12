@@ -111,7 +111,17 @@ export interface NoteCover {
   y?: number;
 }
 
-export type WhiteboardElementKind = "rect" | "diamond" | "text" | "pen" | "arrow";
+export type WhiteboardElementKind =
+  | "rect"
+  | "diamond"
+  | "ellipse"
+  | "line"
+  | "text"
+  | "pen"
+  | "arrow"
+  | "sticky"
+  | "frame"
+  | "image";
 
 export interface WhiteboardElement {
   id: string;
@@ -125,6 +135,12 @@ export interface WhiteboardElement {
   points?: [number, number][];
   text?: string;
   color: string;
+  fill?: string;
+  strokeWidth?: number;
+  locked?: boolean;
+  alt?: string;
+  src?: string;
+  questionCount?: number;
 }
 
 export interface Note {
@@ -139,7 +155,7 @@ export interface Note {
   createdAt: string;
   updatedAt: string;
   deletedAt?: string;
-  /** identifiants liés (mindmap / vault) */
+  /** Carte mentale associée à la note ; le tableau blanc reste dans `whiteboard`. */
   mindmapId?: string;
   vaultId?: string;
   /** icône de page (emoji, icône Lucide, ou image locale) */
@@ -301,6 +317,12 @@ export interface MindNode {
   w?: number;
   h?: number;
   parentId?: string;
+  /** Repli des descendants dans l’arbre. */
+  collapsed?: boolean;
+  /** Annotation affichée dans le panneau de propriétés. */
+  note?: string;
+  /** Lien externe associé à l’idée. */
+  link?: string;
   /** habillage ; vide = tout suit l’accent du thème */
   paint?: NodePaint;
 }
@@ -322,6 +344,8 @@ export interface MindMap {
   nodes: MindNode[];
   edges: MindEdge[];
   edgeStyle: EdgeStyle;
+  /** Relations non hiérarchiques entre idées. */
+  relations?: { id: string; source: string; target: string; label: string }[];
   /** style de présentation choisi (voir `src/lib/graph/styles.ts`) */
   styleId?: string;
   updatedAt: string;
