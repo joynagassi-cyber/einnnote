@@ -291,9 +291,18 @@ export function presentationAttributes(ui: Personalization): Record<string, stri
   };
 }
 
+/**
+ * Taille de texte de référence des réglages d’interligne : l’interface parle
+ * en pixels (`28 px`), la feuille a besoin d’un multiple. 16 px = 1 rem.
+ */
+export const NOTE_BASE_FONT_PX = 16;
+
 export function presentationVars(ui: Personalization): Record<string, string> {
   return {
-    "--note-leading": `${ui.noteLeading}px`,
+    /* L’interligne reste un nombre de pixels de référence dans le réglage,
+       mais s’exprime en multiple de la taille du texte : il grandit avec
+       l’agrandissement système au lieu de rester figé. */
+    "--note-leading": String(ui.noteLeading / NOTE_BASE_FONT_PX),
     "--reading-width": `${ui.readingWidth}px`,
     "--canvas-strength": String(ui.canvasStrength / 100),
   };

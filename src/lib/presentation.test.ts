@@ -6,6 +6,7 @@ import {
   formatValue,
   presentTokens,
   presentationAttributes,
+  NOTE_BASE_FONT_PX,
   presentationVars,
   tintTokens,
 } from "@/lib/presentation";
@@ -100,7 +101,8 @@ describe("application", () => {
     expect(attrs).toMatchObject({ density: "compact", radius: "soft", paper: "sand" });
 
     const vars = presentationVars({ ...ui, noteLeading: 30, readingWidth: 680 });
-    expect(vars["--note-leading"]).toBe("30px");
+    /* Sans unité : un multiple de la taille du texte, pas une hauteur figée. */
+    expect(vars["--note-leading"]).toBe(String(30 / NOTE_BASE_FONT_PX));
     expect(vars["--reading-width"]).toBe("680px");
     expect(vars["--canvas-strength"]).toBe("1");
   });

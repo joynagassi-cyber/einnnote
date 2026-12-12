@@ -462,8 +462,10 @@ describe("Présentation", () => {
     // un `range` ne se tape pas : on déclenche son événement natif
     const leading = screen.getByLabelText("Interligne des notes");
     fireEvent.change(leading, { target: { value: "34" } });
+    /* Sans unité depuis le lot typographie : un multiple de la taille du
+       texte, qui suit l’agrandissement système au lieu d’être figé. */
     await waitFor(() =>
-      expect(root().style.getPropertyValue("--note-leading")).toBe("34px"),
+      expect(Number(root().style.getPropertyValue("--note-leading"))).toBeCloseTo(34 / 16, 3),
     );
     expect(useAppStore.getState().settings.personalization?.noteLeading).toBe(34);
   });

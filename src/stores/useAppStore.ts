@@ -279,7 +279,10 @@ export function applySettingsToDom(settings: AppSettings) {
     root.style.setProperty(name, value);
   }
 
-  root.style.setProperty("--note-size", `${settings.fontSize}px`);
+  /* Le réglage reste un nombre de pixels *de référence* (l’interface le dit
+     ainsi), mais il est posé en rem : le texte grandit avec le système au
+     lieu de rester figé. 16 px = 1 rem à la racine. */
+  root.style.setProperty("--note-size", `${settings.fontSize / 16}rem`);
   root.style.setProperty(
     "--font-note",
     settings.font === "literata"

@@ -102,3 +102,33 @@ describe("Feuille de style : contrôles natifs et barres de défilement", () => 
     expect(css).toMatch(/\.notion-tbl--stack td\[data-label\]::before\s*\{\s*content:\s*attr\(data-label\)/);
   });
 });
+
+describe("Typographie et cibles (« Respect OS text scale », « Improve text layout »)", () => {
+  const html = fs.readFileSync(path.resolve(process.cwd(), "index.html"), "utf8");
+  const css = fs.readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+
+  it("opte pour l’agrandissement de texte du système et déclare les deux schémas", () => {
+    expect(html).toMatch(/<meta name="text-scale" content="scale"\s*\/?>/);
+    expect(html).toMatch(/<meta name="color-scheme" content="light dark"\s*\/?>/);
+  });
+
+  it("taille le texte des notes en rem et son interligne sans unité", () => {
+    expect(css).toMatch(/--note-size:\s*1\.0625rem/);
+    expect(css).toMatch(/--note-leading:\s*[\d.]+;/);
+    expect(css).not.toMatch(/--note-leading:\s*\d+px/);
+  });
+
+  it("équilibre les titres et évite les mots orphelins", () => {
+    expect(css).toMatch(/h1, h2, h3, h4\s*\{\s*text-wrap:\s*balance/);
+    expect(css).toMatch(/text-wrap:\s*pretty/);
+  });
+
+  it("déclare des replis métriques pour les deux familles", () => {
+    expect(css).toMatch(/@font-face\s*\{[^}]*font-family:\s*"Literata Fallback"[^}]*size-adjust/s);
+    expect(css).toMatch(/@font-face\s*\{[^}]*font-family:\s*"Inter Fallback"[^}]*size-adjust/s);
+  });
+
+  it("remonte les cibles tactiles à 24 px sur pointeur grossier", () => {
+    expect(css).toMatch(/@media \(pointer: coarse\)\s*\{[^@]*min-block-size:\s*24px/);
+  });
+});

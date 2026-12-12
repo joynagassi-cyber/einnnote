@@ -3,6 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Le texte de l’interface suit l’agrandissement système (iOS Dynamic Type,
+         Android / ChromeOS « taille de police »). Sans cette balise, les
+         navigateurs mobiles ignorent le réglage dès que la page écrit des px :
+         les tailles de ce projet sont en rem, la mise en page suit donc. -->
+    <meta name="text-scale" content="scale" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#FFFEFB" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <!--
