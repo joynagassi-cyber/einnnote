@@ -21,6 +21,8 @@ import { readRecent, pushRecent } from "@/lib/commands/recent";
 import type { EditorSnapshot } from "@/lib/editor/snapshot";
 import { modalKeys } from "@/lib/surfaceKeys";
 import { cn } from "@/lib/utils";
+import { submitsOnEnter } from "@/lib/keyboard";
+import { useScrollLock } from "@/lib/useScrollLock";
 
 /**
  * **La palette** — tout le registre, au clavier, au même endroit.
@@ -151,6 +153,9 @@ export function Palette({
     return () => document.removeEventListener("keydown", onEscape);
   }, [open]);
 
+  /* Avant la sortie anticipée : l’ordre des hooks ne dépend pas de `open`. */
+  useScrollLock(open);
+
   if (!open) return null;
 
   const run = (command: Command) => {
@@ -179,7 +184,7 @@ export function Palette({
       );
       return;
     }
-    if (event.key === "Enter") {
+    if (submitsOnEnter(event)) {
       event.preventDefault();
       const command = ordered[index];
       if (command) run(command);

@@ -20,6 +20,7 @@ import { useToast } from "@/stores/useToast";
 import { METHODS } from "@/lib/methods";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { DataTable } from "@/components/ui/data-table";
 
 /**
  * Un projet ouvert : **ses vaults**, puis ses notes.
@@ -206,8 +207,8 @@ export default function ProjectSpace() {
               />
             </div>
           ) : (
-            <div className="mt-3 overflow-x-auto">
-              <table className="notion-tbl">
+            <div className="mt-3">
+              <DataTable label="Tableau des coffres">
                 <thead>
                   <tr>
                     <th>Coffre</th>
@@ -220,7 +221,7 @@ export default function ProjectSpace() {
                 <tbody>
                   {rows.map((row) => (
                     <tr key={row.vault.id}>
-                      <td>
+                      <td data-cell="row">
                         <button
                           type="button"
                           onClick={() => navigate(`/vault/${row.vault.id}`)}
@@ -238,7 +239,7 @@ export default function ProjectSpace() {
                           </span>
                         </button>
                       </td>
-                      <td>
+                      <td data-label="Notes">
                         <span
                           className="notion-tag"
                           data-tone={row.noteCount > 0 ? "accent" : "muted"}
@@ -246,13 +247,13 @@ export default function ProjectSpace() {
                           {row.noteCount} note{row.noteCount > 1 ? "s" : ""}
                         </span>
                       </td>
-                      <td className="tabular-nums text-muted">
+                      <td data-label="Fiches" className="tabular-nums text-muted">
                         {row.count} fiche{row.count > 1 ? "s" : ""}
                       </td>
-                      <td className="text-[12.5px] text-muted">
+                      <td data-label="Modifié" className="text-[12.5px] text-muted">
                         {row.last ? timeAgo(row.last) : "—"}
                       </td>
-                      <td className="text-right">
+                      <td data-label="Actions" className="text-right">
                         <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
@@ -292,7 +293,7 @@ export default function ProjectSpace() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </DataTable>
             </div>
           )}
         </section>

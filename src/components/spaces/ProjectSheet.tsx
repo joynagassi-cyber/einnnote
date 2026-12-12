@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Sheet } from "@/components/Layout";
 import { useContentStore } from "@/stores/useContentStore";
 import { useToast } from "@/stores/useToast";
+import { submitsOnEnter } from "@/lib/keyboard";
 
 /**
  * Créer (ou renommer) un projet.
@@ -77,7 +78,7 @@ export function ProjectSheet({
         value={name}
         onChange={(event) => setName(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === "Enter") submit();
+          if (submitsOnEnter(event)) submit();
         }}
         placeholder="Ex. Mémoire M2"
         className="field h-12"

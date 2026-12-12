@@ -63,6 +63,7 @@ import {
   type SearchScope,
 } from "@/lib/libraryFilters";
 import type { Method, Note, NoteStatus } from "@/types";
+import { DataTable } from "@/components/ui/data-table";
 
 export default function Library() {
   const navigate = useNavigate();
@@ -528,8 +529,7 @@ export default function Library() {
                 )}
 
                 {display.view === "table" ? (
-                  <div className="overflow-x-auto pb-4">
-                    <table className="notion-tbl">
+                  <DataTable label={section.label ? `Notes — ${section.label}` : "Notes"} className="pb-4">
                       <thead>
                         <tr>
                           <th>Nom</th>
@@ -543,7 +543,7 @@ export default function Library() {
                           const stats = statsById.get(note.id);
                           return (
                             <tr key={note.id}>
-                              <td>
+                              <td data-cell="row">
                                 <button
                                   type="button"
                                   onClick={() => openNote(note)}
@@ -554,7 +554,7 @@ export default function Library() {
                                   <span className="truncate">{note.title}</span>
                                 </button>
                               </td>
-                              <td>
+                              <td data-label="Méthode">
                                 <span
                                   className="notion-tag"
                                   data-tone={note.method === "cornell" ? "accent" : "muted"}
@@ -562,10 +562,11 @@ export default function Library() {
                                   {METHODS[note.method].label}
                                 </span>
                               </td>
-                              <td className="text-muted">
+                              <td data-label="Collection" className="text-muted">
                                 {note.collection || "Sans collection"}
                               </td>
                               <td
+                                data-label="Révision"
                                 className={cn(
                                   "text-[12.5px]",
                                   stats && stats.due > 0
@@ -579,8 +580,7 @@ export default function Library() {
                           );
                         })}
                       </tbody>
-                    </table>
-                  </div>
+                  </DataTable>
                 ) : (
                   <ul
                     className={cn(

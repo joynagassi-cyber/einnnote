@@ -40,6 +40,7 @@ import {
 } from "@/stores/useJournalStore";
 import { useToast } from "@/stores/useToast";
 import { cn } from "@/lib/utils";
+import { submitsOnEnter } from "@/lib/keyboard";
 
 function makeBlockId() {
   return `jb-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -162,7 +163,7 @@ function JournalsShelf() {
                 value={customTitle}
                 onChange={(e) => setCustomTitle(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") handleCreate();
+                  if (submitsOnEnter(e)) handleCreate();
                 }}
                 placeholder={`Nom du carnet (ex. Journal ${JOURNAL_DOMAINS[newDom].name.toLowerCase()})`}
                 aria-label="Nom du nouveau journal"

@@ -7,6 +7,7 @@ import {
 import { Sheet } from "@/components/Layout";
 import { normalizeTitle, type NoteRef } from "@/lib/links/notes";
 import { cn } from "@/lib/utils";
+import { submitsOnEnter } from "@/lib/keyboard";
 
 /**
  * **Lier une note.**
@@ -114,7 +115,7 @@ export function NotePicker({
             } else if (event.key === "ArrowUp") {
               event.preventDefault();
               setIndex((value) => (rows === 0 ? 0 : (value - 1 + rows) % rows));
-            } else if (event.key === "Enter") {
+            } else if (submitsOnEnter(event)) {
               event.preventDefault();
               choose(index);
             }

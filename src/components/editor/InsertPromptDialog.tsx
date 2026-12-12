@@ -9,6 +9,7 @@ import {
 import { PenLine, Sigma, X, type LucideIcon } from "lucide-react";
 import { modalKeys } from "@/lib/surfaceKeys";
 import { cn } from "@/lib/utils";
+import { isImeComposing } from "@/lib/keyboard";
 
 export type InsertPromptKind = "formula" | "footnote";
 
@@ -135,7 +136,7 @@ export function InsertPromptDialog({
             onChange={(event) => setValue(event.target.value)}
             onKeyDown={(event) => {
               /* Entrée valide la saisie, sauf en cours de composition (IME). */
-              if (event.key === "Enter" && event.nativeEvent.isComposing) {
+              if (event.key === "Enter" && isImeComposing(event)) {
                 event.preventDefault();
               }
             }}

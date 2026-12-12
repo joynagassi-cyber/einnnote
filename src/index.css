@@ -406,9 +406,17 @@
     font-family: "Literata", Georgia, serif;
   }
 
+  /* La sélection suit le thème (et l’accent choisi) comme le reste de
+     l’interface ; les contrôles natifs — cases, boutons radio, jauges — en
+     prennent la couleur. `accent-color` hérite : une seule déclaration suffit.
+     Voir « Browser UI theming » (Modern Web Guidance). */
   ::selection {
     background: var(--accent-soft);
-    color: var(--ink);
+    color: var(--accent-ink);
+  }
+
+  html {
+    accent-color: var(--accent);
   }
 
   :where(
@@ -785,6 +793,13 @@
 }
 
 /* ---------- Scrollbar discrète ---------- */
+/* `scrollbar-color` couvre Firefox et, depuis 2024, Chromium : une seule
+   déclaration pour les deux moteurs, et `color-scheme` laisse le navigateur
+   choisir un pouce lisible en mode sombre. Les règles `::-webkit-*` restent
+   pour l’épaisseur, que `scrollbar-color` ne règle pas. */
+* {
+  scrollbar-color: color-mix(in srgb, var(--ink) 24%, transparent) transparent;
+}
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -793,8 +808,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--line);
+  background: color-mix(in srgb, var(--ink) 24%, transparent);
   border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--ink) 38%, transparent);
 }
 
 /* ---------- React Flow : habillage papier ---------- */
@@ -3417,6 +3435,86 @@
 }
 .notion-tbl tbody tr:hover {
   background: var(--surface-2);
+}
+
+/* Cadre de tableau : la région se parcourt au clavier et garde ses en-têtes
+   en vue (voir `ui/data-table.tsx`). `border-collapse: separate` est requis
+   pour que `position: sticky` tienne sur `th` — avec `collapse`, le
+   navigateur ignore le décalage et l’en-tête défile avec le reste. */
+.notion-tbl--stack {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.notion-tbl--stack thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+}
+[data-table-scroll]:focus-visible {
+  outline-offset: 3px;
+}
+
+/* Sous 640 px, une ligne par fiche : l’en-tête de chaque colonne revient
+   au-dessus de sa valeur, à partir de `data-label`. La première colonne sert
+   de titre et n’est pas répétée dans les suivantes. */
+@media (max-width: 639.98px) {
+  .notion-tbl--stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  .notion-tbl--stack tbody,
+  .notion-tbl--stack tr,
+  .notion-tbl--stack td {
+    display: block;
+    width: 100%;
+  }
+  .notion-tbl--stack tr {
+    margin-block-end: 10px;
+    padding: 6px 0;
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+  }
+  .notion-tbl--stack tr:hover {
+    background: var(--surface);
+  }
+  .notion-tbl--stack td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    max-width: none;
+    padding: 5px 12px;
+    border: 0;
+    text-align: right;
+  }
+  .notion-tbl--stack td[data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    text-align: left;
+  }
+  /* La cellule de titre : pleine largeur, au-dessus de ses valeurs. */
+  .notion-tbl--stack td[data-cell="row"] {
+    display: block;
+    padding-block: 4px 7px;
+    border-bottom: 1px solid var(--line);
+    font-weight: 600;
+    text-align: left;
+  }
+  .notion-tbl--stack td[data-cell="row"]::before {
+    display: none;
+  }
 }
 
 .notion-gal {

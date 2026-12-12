@@ -43,6 +43,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { WhiteboardElement, WhiteboardElementKind } from "@/types";
+import { submitsOnEnter } from "@/lib/keyboard";
 
 export type WhiteboardTool =
   | "select"
@@ -1659,7 +1660,7 @@ export function WhiteboardCanvas({
                   onKeyDown={(e) => {
                     e.stopPropagation();
                     if (e.key === "Escape") commitEdit(false);
-                    if (e.key === "Enter" && !e.shiftKey) {
+                    if (submitsOnEnter(e, { shift: false })) {
                       e.preventDefault();
                       commitEdit(true);
                     }

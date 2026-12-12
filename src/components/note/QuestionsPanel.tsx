@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { DisplayMenu } from "@/components/DisplayMenu";
 import { cn } from "@/lib/utils";
+import { submitsOnEnter } from "@/lib/keyboard";
 
 export type QuestionStatus = "todo" | "learning" | "answered";
 export type QuestionFilter = "all" | "todo" | "answered";
@@ -326,7 +327,7 @@ export function QuestionsPanel({
                               value={editingText}
                               onChange={(event) => setEditingText(event.target.value)}
                               onKeyDown={(event) => {
-                                if (event.key === "Enter") {
+                                if (submitsOnEnter(event)) {
                                   event.preventDefault();
                                   commitEdit();
                                 } else if (event.key === "Escape") {
@@ -553,7 +554,7 @@ export function QuestionsPanel({
                 if (newError) setNewError(null);
               }}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
+                if (submitsOnEnter(e)) {
                   e.preventDefault();
                   handleAddSubmit();
                 }

@@ -80,6 +80,7 @@ import { MapDock } from "@/components/canvas/MapDock";
 import { EinnoteNode } from "@/components/canvas/mindFlow";
 import { toFlow, type FlowNode, type FlowNodeData } from "@/components/canvas/flowData";
 import { depthOf as treeDepth, neighbour, type ArrowKey } from "@/lib/mindmap/tree";
+import { submitsOnEnter } from "@/lib/keyboard";
 
 export default function MindMap() {
   const { id = "" } = useParams();
@@ -780,7 +781,7 @@ export default function MindMap() {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && searchMatches.size > 0) {
+            if (submitsOnEnter(e) && searchMatches.size > 0) {
               const firstId = Array.from(searchMatches)[0];
               const target = map.nodes.find((n) => n.id === firstId);
               if (target) {

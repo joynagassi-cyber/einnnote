@@ -4,6 +4,7 @@ import type { Editor } from "@domternal/core";
 import { IconGridShared } from "@/components/note/IconGridShared";
 import { modalKeys } from "@/lib/surfaceKeys";
 import { cn } from "@/lib/utils";
+import { useScrollLock } from "@/lib/useScrollLock";
 
 export function IconPickerModal({
   editor,
@@ -27,6 +28,9 @@ export function IconPickerModal({
     if (!open) return;
     setMode(editor?.isActive("callout") ? "callout" : "inline");
   }, [open, editor]);
+
+  /* Avant la sortie anticipée : un hook ne se saute pas d’un rendu à l’autre. */
+  useScrollLock(open);
 
   if (!open || !editor) return null;
 

@@ -51,6 +51,7 @@ import { useNavStore } from "@/stores/useNavStore";
 import { resolveItems, type NavId } from "@/lib/navigation";
 import { NoteIconView } from "@/components/note/NoteIconView";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { submitsOnEnter } from "@/lib/keyboard";
 
 const TREE_EXPANDED_KEY = "engram.tree.expanded";
 const RAIL_WIDTH_KEY = "engram.rail.width";
@@ -494,7 +495,7 @@ export function DesktopRail({
                   setEditingBook(false);
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") {
+                  if (submitsOnEnter(e)) {
                     setNotebookName(bookDraft);
                     setEditingBook(false);
                   } else if (e.key === "Escape") {

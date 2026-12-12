@@ -8,6 +8,7 @@ import { processImageFile, validateCoverUrl } from "@/lib/imageStore";
 import { useIsDesktop } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
 import type { NoteCover } from "@/types";
+import { submitsOnEnter } from "@/lib/keyboard";
 
 /**
  * Nuances de couverture issues uniquement des jetons CSS du thème actif :
@@ -278,7 +279,7 @@ function NoteCoverPickerBody({
                   setUrlError(null);
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") {
+                  if (submitsOnEnter(e)) {
                     e.preventDefault();
                     submitUrl();
                   }

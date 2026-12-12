@@ -19,6 +19,7 @@ import { reviewSettings } from "@/lib/scheduler";
 import { allReviewItems, itemsInTarget, summarize, type ReviewTarget } from "@/lib/review";
 import { useIsDesktop } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
+import { DataTable } from "@/components/ui/data-table";
 
 /**
  * Entrée de la révision : on **choisit la portée** avant de commencer.
@@ -219,13 +220,13 @@ export default function Review() {
         </div>
 
         {scope === "all" && (
-          <div className="overflow-x-auto">
+          <div>
             {byNote.length === 0 && byVault.length === 0 ? (
               <p className="py-6 text-center text-[13.5px] text-muted">
                 Aucune carte ou question enregistrée pour l’instant.
               </p>
             ) : (
-              <table className="notion-tbl">
+              <DataTable label="Cartes par note">
                 <thead>
                   <tr>
                     <th>Cible</th>
@@ -243,17 +244,17 @@ export default function Review() {
                       : 100;
                     return (
                       <tr key={row.target.kind === "note" ? row.target.id : row.label}>
-                        <td className="font-medium text-ink">{row.label}</td>
-                        <td>
+                        <td data-cell="row" className="font-medium text-ink">{row.label}</td>
+                        <td data-label="Type">
                           <span className="notion-tag" data-tone="muted">
                             {row.hint || "Note"}
                           </span>
                         </td>
-                        <td className="tabular-nums text-muted">
+                        <td data-label="Cartes" className="tabular-nums text-muted">
                           {row.summary.total}
                           {hasDue ? ` · ${row.summary.due} due${row.summary.due > 1 ? "s" : ""}` : ""}
                         </td>
-                        <td>
+                        <td data-label="Maîtrise">
                           <div className="flex items-center gap-2">
                             <div className="notion-bar w-20">
                               <div className="notion-bar-fill" style={{ width: `${pct}%` }} />
@@ -261,7 +262,7 @@ export default function Review() {
                             <span className="text-[12px] tabular-nums text-muted">{pct} %</span>
                           </div>
                         </td>
-                        <td className="text-right">
+                        <td data-label="Action" className="text-right">
                           <button
                             type="button"
                             onClick={() => start(row.target, hasDue ? "due" : "all")}
@@ -274,7 +275,7 @@ export default function Review() {
                     );
                   })}
                 </tbody>
-              </table>
+              </DataTable>
             )}
           </div>
         )}
@@ -345,8 +346,7 @@ function ScopeList({
     return <p className="py-6 text-center text-[13.5px] text-muted">{emptyLabel}</p>;
   }
   return (
-    <div className="overflow-x-auto">
-      <table className="notion-tbl">
+    <DataTable label={emptyLabel} labelledBy="review-scope-title">
         <thead>
           <tr>
             <th>Nom</th>
@@ -360,16 +360,16 @@ function ScopeList({
             const hasDue = row.summary.due > 0;
             return (
               <tr key={`${row.target.kind}-${row.target.kind === "all" ? "all" : row.target.id}`}>
-                <td>
+                <td data-cell="row">
                   <span className="flex items-center gap-2 font-medium text-ink">
                     <Icon size={16} className="shrink-0 text-accent" aria-hidden />
                     <span className="truncate">{row.label}</span>
                   </span>
                 </td>
-                <td className="tabular-nums text-muted">
+                <td data-label="Cartes" className="tabular-nums text-muted">
                   {row.summary.total} carte{row.summary.total > 1 ? "s" : ""}
                 </td>
-                <td>
+                <td data-label="Échéances">
                   {hasDue ? (
                     <span className="notion-tag font-semibold" data-tone="accent">
                       {row.summary.due} due{row.summary.due > 1 ? "s" : ""}
@@ -378,7 +378,7 @@ function ScopeList({
                     <span className="text-[12.5px] text-muted">Aucune due</span>
                   )}
                 </td>
-                <td className="text-right">
+                <td data-label="Action" className="text-right">
                   <button
                     type="button"
                     onClick={() => onStart(row.target, hasDue ? "due" : "all")}
@@ -391,7 +391,6 @@ function ScopeList({
             );
           })}
         </tbody>
-      </table>
-    </div>
+    </DataTable>
   );
 }

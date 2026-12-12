@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useRail } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
+import { useScrollLock } from "@/lib/useScrollLock";
 
 /**
  * **La couche flottante** — un seul portail pour toutes les fenêtres.
@@ -105,22 +106,14 @@ export function Overlay({
   } | null>(null);
 
   /* ---- Ouverture : mémoriser l’ouvreur, verrouiller le fond ---- */
+  /* Le verrou est compté, pas posé en dur : la palette peut s’ouvrir
+     par-dessus la fiche sans rendre la page défilante à sa fermeture. */
+  useScrollLock(open);
+
   useEffect(() => {
     if (!open) return;
     openerRef.current = document.activeElement as HTMLElement | null;
-
-    const { body, documentElement } = document;
-    const scrollbar = window.innerWidth - documentElement.clientWidth;
-    const previousOverflow = body.style.overflow;
-    const previousPadding = body.style.paddingRight;
-    body.style.overflow = "hidden";
-    /* Sans cette compensation, la page saute de la largeur de la barre de
-       défilement à l’ouverture — le saut se voit sur un grand écran. */
-    if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`;
-
     return () => {
-      body.style.overflow = previousOverflow;
-      body.style.paddingRight = previousPadding;
       openerRef.current?.focus?.({ preventScroll: true });
     };
   }, [open]);

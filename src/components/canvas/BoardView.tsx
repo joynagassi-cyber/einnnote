@@ -5,6 +5,7 @@ import { bounds, boxFrom, inside, move, snapTo, type Box } from "@/lib/whiteboar
 import { processImageFile } from "@/lib/imageStore";
 import { cn } from "@/lib/utils";
 import type { WhiteboardElement as El, WhiteboardElementKind as Kind } from "@/types";
+import { submitsOnEnter } from "@/lib/keyboard";
 
 type Tool = "select" | "hand" | "eraser" | Kind;
 
@@ -55,7 +56,7 @@ function Shape({ el, editing, onText }: { el: El; editing: boolean; onText: (tex
           onKeyDown={(e) => {
             e.stopPropagation();
             if (e.key === "Escape") cancelled.current = true;
-            if (e.key === "Escape" || (e.key === "Enter" && !e.shiftKey)) { e.preventDefault(); e.currentTarget.blur(); }
+            if (e.key === "Escape" || submitsOnEnter(e, { shift: false })) { e.preventDefault(); e.currentTarget.blur(); }
           }}
           onBlur={(e) => { onText(cancelled.current ? null : e.target.value); cancelled.current = false; }}
         />

@@ -20,6 +20,7 @@ import { useContentStore } from "@/stores/useContentStore";
 import { allReviewItems, itemsInTarget, summarize } from "@/lib/review";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { DataTable } from "@/components/ui/data-table";
 
 /**
  * Espaces — **la seule page de la hiérarchie**.
@@ -279,8 +280,8 @@ export default function Spaces() {
                 Aucun projet ne correspond à ces filtres.
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="notion-tbl">
+              <div>
+                <DataTable label="Tableau des espaces">
                   <thead>
                     <tr>
                       <th>Nom</th>
@@ -294,7 +295,7 @@ export default function Spaces() {
                   <tbody>
                     {visibleRows.map((row) => (
                       <tr key={row.project.id}>
-                        <td>
+                        <td data-cell="row">
                           <button
                             type="button"
                             onClick={() => navigate(`/spaces/${row.project.id}`)}
@@ -312,7 +313,7 @@ export default function Spaces() {
                             </span>
                           </button>
                         </td>
-                        <td>
+                        <td data-label="Coffres">
                           <span
                             className="notion-tag"
                             data-tone={row.vaultCount > 0 ? "accent" : "muted"}
@@ -320,13 +321,13 @@ export default function Spaces() {
                             {row.vaultCount} vault{row.vaultCount > 1 ? "s" : ""}
                           </span>
                         </td>
-                        <td className="tabular-nums text-muted">
+                        <td data-label="Notes" className="tabular-nums text-muted">
                           {row.noteCount} note{row.noteCount > 1 ? "s" : ""}
                         </td>
-                        <td className="tabular-nums text-muted">
+                        <td data-label="Fiches" className="tabular-nums text-muted">
                           {row.ficheCount} fiche{row.ficheCount > 1 ? "s" : ""}
                         </td>
-                        <td>
+                        <td data-label="À revoir">
                           {row.due > 0 ? (
                             <span className="notion-tag font-semibold" data-tone="accent">
                               {row.due} à revoir
@@ -335,7 +336,7 @@ export default function Spaces() {
                             <span className="text-[12.5px] text-muted">À jour</span>
                           )}
                         </td>
-                        <td className="text-right">
+                        <td data-label="Actions" className="text-right">
                           <div className="inline-flex items-center gap-1">
                             <button
                               type="button"
@@ -359,7 +360,7 @@ export default function Spaces() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </DataTable>
               </div>
             )}
           </>
