@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import {
   BookOpen,
   ChevronsRight,
@@ -42,6 +42,7 @@ import { buildTagIndex } from "@/lib/editor/tags";
 import { noteTemplatesFor, type NoteTemplate } from "@/lib/templates/notes";
 import { blocksFromTemplate } from "@/lib/templates/apply";
 import type { Block } from "@/types";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 const QUESTIONS_WIDTH_KEY = "engram.questions.width";
 
@@ -57,7 +58,7 @@ function readQuestionsWidth(): number {
 export default function Editor() {
   const { id = "" } = useParams();
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const note = useContentStore((s) => s.notes.find((n) => n.id === id));
   const allQuestions = useContentStore((s) => s.questions);
   const allLinks = useContentStore((s) => s.links);

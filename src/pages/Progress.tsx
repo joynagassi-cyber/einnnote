@@ -1,4 +1,3 @@
-import { useNavigate } from "react-router-dom";
 import { EmptyState, Screen } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import {
@@ -10,9 +9,10 @@ import { dueReviewCount } from "@/lib/review";
 import { METHODS, METHOD_ORDER } from "@/lib/methods";
 import { seedLessons } from "@/data/lessons";
 import { timeAgo } from "@/lib/time";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 export default function Progress() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const notes = useContentStore((s) => s.notes);
   const questions = useContentStore((s) => s.questions);
   const links = useContentStore((s) => s.links);

@@ -132,3 +132,68 @@ describe("Typographie et cibles (« Respect OS text scale », « Improve text la
     expect(css).toMatch(/@media \(pointer: coarse\)\s*\{[^@]*min-block-size:\s*24px/);
   });
 });
+
+describe("Transitions de vue (« Same document transitions »)", () => {
+  it("n’appelle la mise à jour qu’une fois, avec ou sans l’API", async () => {
+    const { withViewTransition } = await import("@/lib/viewTransition");
+    let calls = 0;
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+    };
+    const original = doc.startViewTransition;
+    try {
+      /* Sans l’API : mise à jour directe, aucune erreur. */
+      delete doc.startViewTransition;
+      withViewTransition(() => (calls += 1));
+      expect(calls).toBe(1);
+
+      /* Avec l’API : le rappel est exécuté par le navigateur, une seule fois. */
+      doc.startViewTransition = (cb) => {
+        cb();
+        return { finished: Promise.resolve() };
+      };
+      withViewTransition(() => (calls += 1));
+      expect(calls).toBe(2);
+    } finally {
+      if (original) doc.startViewTransition = original;
+      else delete doc.startViewTransition;
+    }
+  });
+
+  it("feuille de style : fondu court, coupé si le mouvement est réduit", () => {
+    const css = fs.readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+    expect(css).toContain("::view-transition-old(root)");
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*::view-transition-old\(root\)[^{]*\{[^}]*animation:\s*none/s,
+    );
+  });
+});
+
+describe("Rendu différé et indices de défilement", () => {
+  const css = fs.readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+
+  it("diffère les fiches hors champ en réservant leur hauteur", () => {
+    expect(css).toMatch(/\.notion-gal-card,\s*\.notion-list-row\s*\{[^}]*content-visibility:\s*auto/s);
+    expect(css).toMatch(/contain-intrinsic-size:\s*auto\s+\d+px/);
+  });
+
+  it("fond les bords des onglets selon la position de défilement", () => {
+    expect(css).toMatch(/animation-timeline:\s*scroll\(self inline\)/);
+  });
+});
+
+describe("Squelette de chargement (« Skeleton loading pattern »)", () => {
+  const html = fs.readFileSync(path.resolve(process.cwd(), "index.html"), "utf8");
+
+  it("pose un squelette hors du flux de lecture, retiré au montage", () => {
+    expect(html).toMatch(/id="boot-skeleton"[^>]*inert[^>]*aria-hidden="true"/);
+    expect(html).toMatch(/root\.childElementCount > 0/);
+    /* Un seul point de montage. */
+    expect(html.match(/id="root"/g)).toHaveLength(1);
+  });
+
+  it("n’écrase plus les unités relatives au premier rendu", () => {
+    expect(html).toMatch(/--note-size", settings\.fontSize \/ 16 \+ "rem"/);
+    expect(html).not.toMatch(/--note-leading", ui\.noteLeading \+ "px"/);
+  });
+});

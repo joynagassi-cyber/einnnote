@@ -1,11 +1,11 @@
-import { useNavigate } from "react-router-dom";
 import { Screen } from "@/components/Layout";
 import {
   Compass,
 } from "lucide-react";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 export default function NotFound() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   return (
     <Screen className="px-5">
       <div className="flex flex-1 flex-col items-center justify-center pb-20 text-center">

@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   ChartColumn,
@@ -35,6 +34,7 @@ import {
 import { dueCards } from "@/lib/scheduler";
 import { cn } from "@/lib/utils";
 import { DataTable } from "@/components/ui/data-table";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * **Statistiques** — quatre chiffres, cinq lectures, aucune décoration.
@@ -45,7 +45,7 @@ import { DataTable } from "@/components/ui/data-table";
  * c’est une absence assumée, pas un oubli.
  */
 export default function Stats() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const notes = useContentStore((s) => s.notes);
   const questions = useContentStore((s) => s.questions);
   const links = useContentStore((s) => s.links);

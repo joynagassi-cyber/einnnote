@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   Library,
@@ -20,6 +19,7 @@ import { allReviewItems, itemsInTarget, summarize, type ReviewTarget } from "@/l
 import { useIsDesktop } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { DataTable } from "@/components/ui/data-table";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * Entrée de la révision : on **choisit la portée** avant de commencer.
@@ -30,7 +30,7 @@ import { DataTable } from "@/components/ui/data-table";
  * avant de cliquer, combien de cartes cela représente.
  */
 export default function Review() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const notes = useContentStore((s) => s.notes);
   const questions = useContentStore((s) => s.questions);
   const links = useContentStore((s) => s.links);

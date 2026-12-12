@@ -7,7 +7,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import {
   Bell,
   BookHeart,
@@ -52,6 +52,7 @@ import { resolveItems, type NavId } from "@/lib/navigation";
 import { NoteIconView } from "@/components/note/NoteIconView";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { submitsOnEnter } from "@/lib/keyboard";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 const TREE_EXPANDED_KEY = "engram.tree.expanded";
 const RAIL_WIDTH_KEY = "engram.rail.width";
@@ -94,7 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         ? false
         : widthCompact;
   const desktop = useIsDesktop();
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const [helpOpen, setHelpOpen] = useState(false);
   const layout = useAppStore((s) => s.settings.layout);
 
@@ -206,7 +207,7 @@ export function DesktopRail({
   onToggleWidth?: () => void;
   onShowShortcuts?: () => void;
 }) {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const { pathname } = useLocation();
   const notes = useContentStore((s) => s.notes);
   const questions = useContentStore((s) => s.questions);

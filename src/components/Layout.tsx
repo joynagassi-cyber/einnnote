@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import {
   ArrowLeft,
   Layers,
@@ -22,6 +22,7 @@ import { applySettingsToDom, useAppStore } from "@/stores/useAppStore";
 import { useNavItems } from "@/stores/useNavStore";
 import { resolveItems, splitMobile } from "@/lib/navigation";
 import { NavMoreMenu } from "@/components/Fab";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /* ------------------------------------------------------------------ */
 /* Coquille d’écran                                                    */
@@ -63,7 +64,7 @@ export function AppBar({
   className?: string;
   center?: boolean;
 }) {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   return (
     <div className={cn("appbar", className)}>
       {close ? (
@@ -114,7 +115,7 @@ export function BottomNav() {
      affiché (≥ 768 px ou mise en page forcée), deux navigations se
      contrediraient. */
   const rail = useRail();
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const notes = useContentStore((s) => s.notes);
   const questions = useContentStore((s) => s.questions);
   const links = useContentStore((s) => s.links);

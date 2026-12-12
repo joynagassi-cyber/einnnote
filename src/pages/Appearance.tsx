@@ -6,7 +6,6 @@ import {
   useMemo,
   useState,
 } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   ChevronDown,
   ChevronRight,
@@ -58,6 +57,7 @@ import {
   toRgb,
   veilBand,
 } from "@/lib/glass";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /* Une seule source de vérité pour les pastilles (cf. lib/accents.ts) */
 const ACCENTS = ACCENT_PRESETS.map((preset) => ({
@@ -142,7 +142,7 @@ const useSections = () => useContext(SectionState);
  * Le modèle de cette page est pur et testé : `src/lib/composition.ts`.
  */
 export default function Appearance() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const settings = useAppStore((s) => s.settings);
   const setTheme = useAppStore((s) => s.setTheme);
   const setPalette = useAppStore((s) => s.setPalette);

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import {
   Background,
   BackgroundVariant,
@@ -23,6 +23,7 @@ import { useContentStore } from "@/stores/useContentStore";
 import { useIsDesktop } from "@/lib/useMediaQuery";
 import { projectGraphModel, projectLayout } from "@/lib/graph/project";
 import { cn } from "@/lib/utils";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * **Le graphe du projet** — la vue qui manquait.
@@ -71,7 +72,7 @@ const nodeTypes = { vaultNode: VaultNode };
 
 export default function ProjectGraph() {
   const { id = "" } = useParams();
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const desktop = useIsDesktop();
 
   const projects = useContentStore((s) => s.projects);

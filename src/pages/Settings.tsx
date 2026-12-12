@@ -1,4 +1,3 @@
-import { useNavigate } from "react-router-dom";
 import {
   ChevronRight,
   Brain,
@@ -18,9 +17,10 @@ import { Screen } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
 import { useRail } from "@/lib/useMediaQuery";
 import { useContentStore } from "@/stores/useContentStore";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 export default function Settings() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const notes = useContentStore((s) => s.notes);
   const trashCount = notes.filter((n) => n.deletedAt).length;
 

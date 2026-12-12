@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { Sheet } from "@/components/Layout";
 import { useContentStore } from "@/stores/useContentStore";
 import { useToast } from "@/stores/useToast";
 import { submitsOnEnter } from "@/lib/keyboard";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * Créer (ou renommer) un projet.
@@ -22,7 +22,7 @@ export function ProjectSheet({
   /** renseigné = renommage */
   projectId?: string;
 }) {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const toast = useToast((s) => s.show);
   const projects = useContentStore((s) => s.projects);
   const createProject = useContentStore((s) => s.createProject);

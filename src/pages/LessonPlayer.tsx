@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import {
   ChevronLeft,
   CircleCheck,
@@ -13,10 +13,11 @@ import { trackOf } from "@/lib/learn";
 import { useContentStore } from "@/stores/useContentStore";
 import { useToast } from "@/stores/useToast";
 import { cn } from "@/lib/utils";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 export default function LessonPlayer() {
   const { lessonId = "" } = useParams();
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const toast = useToast((s) => s.show);
   const progress = useContentStore((s) => s.progress);
   const setLessonStep = useContentStore((s) => s.setLessonStep);

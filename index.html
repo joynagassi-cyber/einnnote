@@ -40,6 +40,45 @@
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230F766E'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' text-anchor='middle' fill='%23FFFDF8'%3E%C3%89%3C/text%3E%3C/svg%3E"
     />
     <title>Einnote — des notes qui font apprendre</title>
+    <style>
+      /* Squelette de chargement (voir « Skeleton loading pattern »).
+         Mêmes jetons que l’application : il disparaît dès que React monte,
+         sans changer la couleur du fond, donc sans clignotement. */
+      .boot-skeleton {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 88px clamp(20px, 8vw, 160px);
+        background: var(--bg, #fffefb);
+        color-scheme: light dark;
+      }
+      .boot-skeleton i {
+        display: block;
+        height: 14px;
+        border-radius: 6px;
+        background: var(--line, #e8e5dd);
+        animation: boot-pulse 1.4s ease-in-out infinite;
+      }
+      .boot-skeleton i:nth-child(1) {
+        width: 42%;
+        height: 26px;
+        animation-delay: 0ms;
+      }
+      .boot-skeleton i:nth-child(2) { width: 88%; animation-delay: 80ms; }
+      .boot-skeleton i:nth-child(3) { width: 76%; animation-delay: 160ms; }
+      .boot-skeleton i:nth-child(4) { width: 82%; animation-delay: 240ms; }
+      @keyframes boot-pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.45; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-skeleton i { animation: none; }
+      }
+      /* Le thème sombre est déjà appliqué par le script ci-dessous : le
+         squelette lit les mêmes variables, il suit. */
+    </style>
     <script>
       // Applique le thème avant le premier rendu (évite le flash clair/sombre).
       (function () {
@@ -57,8 +96,11 @@
           var root = document.documentElement;
           root.dataset.theme = dark ? "dark" : "light";
           if (settings && settings.accent) root.dataset.accent = settings.accent;
+          /* Mêmes unités que la feuille : une taille relative et un
+             interligne sans unité, pour que l’agrandissement système du texte
+             s’applique dès le premier rendu au lieu d’être écrasé ici. */
           if (settings && settings.fontSize)
-            root.style.setProperty("--note-size", settings.fontSize + "px");
+            root.style.setProperty("--note-size", settings.fontSize / 16 + "rem");
           var ui = (settings && settings.personalization) || {};
           if (ui.density) root.dataset.density = ui.density;
           if (ui.radius) root.dataset.radius = ui.radius;
@@ -66,7 +108,7 @@
           if (ui.elevation) root.dataset.elevation = ui.elevation;
           if (ui.paper) root.dataset.paper = ui.paper;
           if (ui.noteLeading)
-            root.style.setProperty("--note-leading", ui.noteLeading + "px");
+            root.style.setProperty("--note-leading", String(ui.noteLeading / 16));
           if (ui.readingWidth)
             root.style.setProperty("--reading-width", ui.readingWidth + "px");
           if (ui.canvasStrength)
@@ -79,7 +121,33 @@
   </head>
 
   <body>
+    <!-- Contenu réel de l’application : React le remplace au montage. -->
     <div id="root"></div>
+    <!-- Squelette de chargement : des barres neutres, hors du flux de lecture
+         (`inert`, `aria-hidden`). Il disparaît dès le premier écran monté. -->
+    <div class="boot-skeleton" id="boot-skeleton" inert aria-hidden="true">
+      <i></i><i></i><i></i><i></i>
+    </div>
+    <script>
+      /* Retire le squelette dès que l’application a monté son premier écran. */
+      (function () {
+        var root = document.getElementById("root");
+        var skeleton = document.getElementById("boot-skeleton");
+        if (!root || !skeleton) return;
+        var observer = new MutationObserver(function () {
+          if (root.childElementCount > 0) {
+            skeleton.remove();
+            observer.disconnect();
+          }
+        });
+        observer.observe(root, { childList: true });
+        /* Filet de sécurité : jamais de squelette éternel. */
+        window.setTimeout(function () {
+          skeleton.remove();
+          observer.disconnect();
+        }, 8000);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

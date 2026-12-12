@@ -1,4 +1,3 @@
-import { useNavigate } from "react-router-dom";
 import {
   Fingerprint,
   Lock,
@@ -6,6 +5,7 @@ import {
 } from "lucide-react";
 import { Screen } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 const PROMISES = [
   {
@@ -26,7 +26,7 @@ const PROMISES = [
 ];
 
 export default function About() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
 
   return (
     <Screen className="screen-wide">

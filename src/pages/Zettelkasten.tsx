@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import {
   Layers,
   ChevronRight,
@@ -27,10 +27,11 @@ import {
 import { useSurfacePrefs } from "@/stores/useDisplayStore";
 import { useIsDesktop } from "@/lib/useMediaQuery";
 import type { ZettelCard } from "@/types";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 export default function Zettelkasten() {
   const { id = "" } = useParams();
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const [params] = useSearchParams();
   const vault = useContentStore((s) => s.vaults.find((v) => v.id === id));
   const allCards = useContentStore((s) => s.zettel);

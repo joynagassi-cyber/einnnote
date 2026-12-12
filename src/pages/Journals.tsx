@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import {
   BookHeart,
   Calendar,
@@ -41,6 +41,7 @@ import {
 import { useToast } from "@/stores/useToast";
 import { cn } from "@/lib/utils";
 import { submitsOnEnter } from "@/lib/keyboard";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 function makeBlockId() {
   return `jb-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -89,7 +90,7 @@ function exportJournalMarkdown(book: JournalBook) {
 }
 
 function JournalsShelf() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const journals = useJournalStore((s) => s.journals);
   const createJournal = useJournalStore((s) => s.createJournal);
   const [newDom, setNewDom] = useState(0);
@@ -221,7 +222,7 @@ function JournalsShelf() {
 }
 
 function JournalBookView({ book }: { book: JournalBook }) {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const toast = useToast((s) => s.show);
   const settings = useAppStore((s) => s.settings);
   const isDark = effectiveMode(settings) === "dark";

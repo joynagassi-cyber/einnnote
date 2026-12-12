@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   FolderPlus,
@@ -21,6 +21,7 @@ import { allReviewItems, itemsInTarget, summarize } from "@/lib/review";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { DataTable } from "@/components/ui/data-table";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * Espaces — **la seule page de la hiérarchie**.
@@ -37,7 +38,7 @@ import { DataTable } from "@/components/ui/data-table";
  * où l'on est dit toujours dans quoi on est.
  */
 export default function Spaces() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const projects = useContentStore((s) => s.projects);
   const vaults = useContentStore((s) => s.vaults);
   const zettel = useContentStore((s) => s.zettel);

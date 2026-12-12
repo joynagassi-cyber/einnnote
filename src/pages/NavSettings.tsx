@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import {
   RotateCw,
   ArrowDown,
@@ -26,6 +26,7 @@ import {
   splitMobile,
   type NavSurface,
 } from "@/lib/navigation";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * Navigation — **l’appareil que vous utilisez**, et lui seul.
@@ -58,7 +59,7 @@ export default function NavSettingsPage() {
 }
 
 function MobileNavSettings() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const showToast = useToast((s) => s.show);
 
   /* Cet écran ne s’ouvre que sans rail : la surface est donc toujours la barre

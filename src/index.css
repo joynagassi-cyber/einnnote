@@ -1534,6 +1534,25 @@
   }
 }
 
+/* --------------------------------------------------------------------------
+   Transitions de vue (changement d’écran, d’onglet)
+   L’ancienne image s’efface pendant que la nouvelle apparaît : un fondu
+   court, jamais un glissement latéral qui suggère une hiérarchie que la
+   navigation n’a pas. Voir « Same document transitions » (Modern Web
+   Guidance) ; `withViewTransition` gère le repli et `prefers-reduced-motion`.
+   -------------------------------------------------------------------------- */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
 /* ============================================================
    Éditeur TipTap — feuille de style « papier calme »
    ============================================================ */
@@ -3445,6 +3464,49 @@
   gap: 2px;
   border-bottom: 1px solid var(--line);
   overflow-x: auto;
+  /* Le fondu suit le défilement sans écouteur JS : une animation dont la
+     progression est la position de défilement. Les deux masques sont fixes,
+     seule `-webkit-mask-position` (moteur de l’animation) bouge. */
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 18px, #000 calc(100% - 18px), transparent),
+    linear-gradient(#000, #000);
+  mask-image:
+    linear-gradient(to right, transparent, #000 18px, #000 calc(100% - 18px), transparent),
+    linear-gradient(#000, #000);
+  -webkit-mask-size: 100% 100%, 100% 100%;
+  mask-size: 100% 100%, 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  animation: views-edge-fade linear both;
+  animation-timeline: scroll(self inline);
+}
+@keyframes views-edge-fade {
+  from {
+    -webkit-mask-position: 0 0, 0 0;
+    mask-position: 0 0, 0 0;
+  }
+  to {
+    -webkit-mask-position: 100% 0, 0 0;
+    mask-position: 100% 0, 0 0;
+  }
+}
+/* Sans animation de défilement (ou si le mouvement est réduit), pas de
+   masque : les onglets restent entièrement lisibles. */
+@supports not (animation-timeline: scroll()) {
+  .notion-views {
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notion-views {
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: none;
+  }
 }
 
 .notion-view-tab {
@@ -3581,6 +3643,22 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
   gap: 14px;
+}
+
+/* --------------------------------------------------------------------------
+   Rendu différé des listes longues
+   Une bibliothèque de plusieurs centaines de notes dessine toutes ses fiches
+   avant le premier écran. `content-visibility: auto` laisse le navigateur
+   sauter la mise en page de ce qui est hors champ, et `contain-intrinsic-size`
+   réserve une hauteur plausible pour que la barre de défilement ne saute pas.
+   Le repli est nul : un navigateur sans la propriété l’ignore simplement.
+   Voir « Defer rendering heavy content » et « content-visibility fallback »
+   (Modern Web Guidance).
+   -------------------------------------------------------------------------- */
+.notion-gal-card,
+.notion-list-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 96px;
 }
 
 .notion-gal-card {

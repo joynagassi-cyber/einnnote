@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   Folder,
@@ -21,6 +21,7 @@ import { METHODS } from "@/lib/methods";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { DataTable } from "@/components/ui/data-table";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * Un projet ouvert : **ses vaults**, puis ses notes.
@@ -33,7 +34,7 @@ import { DataTable } from "@/components/ui/data-table";
  */
 export default function ProjectSpace() {
   const { id = "" } = useParams();
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const toast = useToast((s) => s.show);
 
   const projects = useContentStore((s) => s.projects);

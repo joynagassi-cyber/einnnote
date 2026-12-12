@@ -1,4 +1,3 @@
-import { useNavigate } from "react-router-dom";
 import {
   RotateCcw,
   Check,
@@ -16,6 +15,7 @@ import {
 } from "@/lib/presentation";
 import type { Personalization as Presentation } from "@/types";
 import { cn } from "@/lib/utils";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * **Présentation** — l’écran de réglage de l’apparence.
@@ -36,7 +36,7 @@ import { cn } from "@/lib/utils";
  * puis la mesure (interligne, largeur de ligne).
  */
 export default function Personalization() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const settings = useAppStore((s) => s.settings);
   const setPersonalization = useAppStore((s) => s.setPersonalization);
   const resetPersonalization = useAppStore((s) => s.resetPersonalization);

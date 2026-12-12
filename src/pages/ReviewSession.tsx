@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   CircleCheck,
@@ -36,6 +36,7 @@ import {
 import { useIsDesktop } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
 import type { Rating } from "@/types";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * Séance de révision.
@@ -45,7 +46,7 @@ import type { Rating } from "@/types";
  * une carte qui retourne vers une coquille vide ne fait pas réviser.
  */
 export default function ReviewSession() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const [params] = useSearchParams();
   const notes = useContentStore((s) => s.notes);
   const questions = useContentStore((s) => s.questions);

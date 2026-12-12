@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import {
   FolderPlus,
   SquarePen,
@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { fabFor, type FabAction, type FabKind } from "@/lib/fab";
 import { cn } from "@/lib/utils";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * Le bouton de création — **flottant**, contextuel, et unique par page.
@@ -36,7 +37,7 @@ const ICONS: Record<FabKind, LucideIcon> = {
 
 export function Fab({ className }: { className?: string }) {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const actions = fabFor(pathname);
   const [open, setOpen] = useState(false);
 

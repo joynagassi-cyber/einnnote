@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   Library as LibraryIcon,
@@ -64,9 +64,11 @@ import {
 } from "@/lib/libraryFilters";
 import type { Method, Note, NoteStatus } from "@/types";
 import { DataTable } from "@/components/ui/data-table";
+import { withViewTransition } from "@/lib/viewTransition";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 export default function Library() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const notes = useContentStore((s) => s.notes);
   const questions = useContentStore((s) => s.questions);
   const links = useContentStore((s) => s.links);
@@ -402,7 +404,7 @@ export default function Library() {
                   type="button"
                   role="tab"
                   aria-selected={display.view === "grid"}
-                  onClick={() => setDisplay({ view: "grid" })}
+                  onClick={() => withViewTransition(() => setDisplay({ view: "grid" }))}
                   className="notion-view-tab"
                 >
                   <LayoutGrid size={15} aria-hidden />
@@ -412,7 +414,7 @@ export default function Library() {
                   type="button"
                   role="tab"
                   aria-selected={display.view === "table"}
-                  onClick={() => setDisplay({ view: "table" })}
+                  onClick={() => withViewTransition(() => setDisplay({ view: "table" }))}
                   className="notion-view-tab"
                 >
                   <Table2 size={15} aria-hidden />
@@ -422,7 +424,7 @@ export default function Library() {
                   type="button"
                   role="tab"
                   aria-selected={display.view === "list"}
-                  onClick={() => setDisplay({ view: "list" })}
+                  onClick={() => withViewTransition(() => setDisplay({ view: "list" }))}
                   className="notion-view-tab"
                 >
                   <List size={15} aria-hidden />

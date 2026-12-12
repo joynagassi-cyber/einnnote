@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   Bell,
   BellOff,
@@ -23,6 +22,7 @@ import { allReviewItems, itemsInTarget, summarize } from "@/lib/review";
 import { useToast } from "@/stores/useToast";
 import { cn } from "@/lib/utils";
 import type { ReviewSettings } from "@/types";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * Réglages de la révision espacée.
@@ -36,7 +36,7 @@ import type { ReviewSettings } from "@/types";
  * `reminderDue()`. Les valeurs par défaut sont celles de FSRS-5 (0,90).
  */
 export default function ReviewSettingsPage() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const stored = useAppStore((s) => s.settings.review);
   const setReview = useAppStore((s) => s.setReview);
   const setReminder = useAppStore((s) => s.setReminder);

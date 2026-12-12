@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   CircleCheck,
   Download,
@@ -31,6 +30,7 @@ import {
   type BackupEnvelope,
 } from "@/lib/backup";
 import { formatDate } from "@/lib/time";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 interface Report {
   notes: number;
@@ -42,7 +42,7 @@ interface Report {
 }
 
 export default function DataBackup() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const toast = useToast((s) => s.show);
   const exportPayload = useContentStore((s) => s.exportPayload);
   const replaceAll = useContentStore((s) => s.replaceAll);

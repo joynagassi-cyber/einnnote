@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import {
   ReactFlow,
   Background,
@@ -81,10 +81,11 @@ import { EinnoteNode } from "@/components/canvas/mindFlow";
 import { toFlow, type FlowNode, type FlowNodeData } from "@/components/canvas/flowData";
 import { depthOf as treeDepth, neighbour, type ArrowKey } from "@/lib/mindmap/tree";
 import { submitsOnEnter } from "@/lib/keyboard";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 export default function MindMap() {
   const { id = "" } = useParams();
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const map = useContentStore((s) => s.mindmaps.find((m) => m.id === id));
   const graphStyle = graphStyleById(map?.styleId);
   /* **Un seul fond.** La page ne peint rien ; c’est le canevas qui dessine sa

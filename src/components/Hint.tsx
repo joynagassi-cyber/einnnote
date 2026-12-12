@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   Info,
@@ -7,6 +6,7 @@ import {
 } from "lucide-react";
 import { hasSeenHint, markHintSeen } from "@/lib/hints";
 import { cn } from "@/lib/utils";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * Une indication : **une ligne, une fois, puis plus rien**.
@@ -38,7 +38,7 @@ export function Hint({
   /** durée d’affichage avant effacement automatique */
   seconds?: number;
 }) {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const [seen, setSeen] = useState(() => hasSeenHint(hintId));
   const [leaving, setLeaving] = useState(false);
   const timer = useRef<number | null>(null);

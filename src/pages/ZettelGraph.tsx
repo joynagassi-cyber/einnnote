@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import {
   Background,
   BackgroundVariant,
@@ -49,6 +49,7 @@ import { floatingParams } from "@/lib/graph/floating";
 import { linkLabel } from "@/lib/graph/labels";
 import type { GraphDocument } from "@/lib/graph/export";
 import type { ZettelCard } from "@/types";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 type FicheData = {
   code: string;
@@ -96,7 +97,7 @@ const BACKGROUNDS: Record<string, BackgroundVariant | null> = {
 export default function ZettelGraph() {
   const { id = "" } = useParams();
   const [params] = useSearchParams();
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const desktop = useIsDesktop();
 
   const vault = useContentStore((s) => s.vaults.find((item) => item.id === id));
