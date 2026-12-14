@@ -162,3 +162,50 @@ Les quatre lots sont appliqués, chacun avec sa suite verte et son commit.
 `npx tsc -p tsconfig.app.json --noEmit` propre, `npx vitest run` →
 **890 tests / 87 fichiers** au vert, `npx vite build` OK,
 `dist/sw.js` et `dist/manifest.webmanifest` présents.
+
+---
+
+## 8. Lot E — découpage des écrans (fait le 14/12/2026)
+
+Audit de départ : **un seul fichier JS de 2 633 ko (807 ko gzip)**, 30 pages
+importées statiquement, aucun `lazy`. Ouvrir la bibliothèque téléchargeait
+donc l'éditeur, la carte mentale, les graphiques et tous les réglages.
+
+Ce qui a été fait :
+
+- **30 routes passées en chargement à la demande** via `lazyPage()`
+  (`src/lib/lazyPage.ts`), sauf `Library`, l'écran d'accueil, qui reste
+  synchrone.
+- **`<Suspense>` autour des routes** avec `RouteFallback` : un squelette
+  `role="status"` aux couleurs du thème, animé sauf si le mouvement est
+  réduit.
+- **Couture de test** : `vitest.config.ts` alias `@/lib/lazyPage` vers
+  `src/test/lazyPage.eager.tsx`, qui résout les pages de façon synchrone via
+  `import.meta.glob(…, { eager: true })`.
+
+Résultat mesuré (`pnpm build`) :
+
+| | Avant | Après |
+| --- | --- | --- |
+| Entrée `assets/index-*.js` | 2 633 ko | **624 ko** |
+| Éditeur | dans l'entrée | 1 200 ko, chargé à l'ouverture d'une note |
+| Gzip de l'entrée | 807 ko | ≈ 190 ko |
+
+Tests : 965 / 87 fichiers au vert (2 nouveaux sur le découpage).
+
+### Ce qui reste, par ordre de valeur
+
+1. **Le bundle de l'éditeur (1,2 Mo)** : TipTap/ProseMirror et Domternal y
+   sont. Piste : découper ses sous-parties (carte mentale, collage, liens) et
+   ne charger le cœur qu'après le premier rendu de la note.
+2. **`dialog` et `popover` natifs** : les `Overlay` et la palette gèrent déjà
+   focus, retour de focus et verrou de défilement ; migrer demande ses tests.
+3. **Validation native des formulaires** (`:user-invalid`, `required`) :
+   aucun formulaire n'utilise aujourd'hui les messages du navigateur.
+4. **`prefers-contrast: more`** : seul un réglage « contraste élevé » manuel
+   existe ; la préférence système n'est pas lue.
+5. **`search-hidden-content`** (`hidden="until-found"`) pour les sections
+   repliées de la bibliothèque.
+6. **CSP / Trusted Types** : rien en place, à décider.
+7. **`legacy-scan`** (35 points : copies de tableaux, `structuredClone`) :
+   style, sans effet sur l'interface.

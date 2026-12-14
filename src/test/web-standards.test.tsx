@@ -271,3 +271,28 @@ describe("Contraste forcé et cohérence des icônes", () => {
     expect(tailles).toHaveLength(0);
   });
 });
+
+describe("Découpage des écrans (chargement à la demande)", () => {
+  const app = fs.readFileSync(path.resolve(process.cwd(), "src/App.tsx"), "utf8");
+  const css = fs.readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+
+  it("charge chaque page à la demande, sauf la bibliothèque", () => {
+    const lazyCount = (app.match(/lazyPage\(/g) ?? []).length;
+    expect(lazyCount).toBeGreaterThanOrEqual(20);
+    /* L’écran d’accueil reste chargé d’emblée : c’est le seul qu’on puisse
+       ouvrir sans rien attendre. */
+    expect(app).toMatch(/^import Library from "@\/pages\/Library";$/m);
+    /* Aucun import statique d’une autre page ne doit subsister. */
+    const autres = app
+      .split("\n")
+      .filter((l) => /^import \w+ from "@\/pages\//.test(l) && !l.includes("/Library"));
+    expect(autres).toEqual([]);
+  });
+
+  it("enveloppe les routes dans un Suspense avec un repli nommé", () => {
+    expect(app).toContain("<Suspense fallback={<RouteFallback />}>");
+    expect(app).toMatch(/function RouteFallback\(\)/);
+    expect(app).toMatch(/role="status"/);
+    expect(css).toContain(".route-fallback");
+  });
+});

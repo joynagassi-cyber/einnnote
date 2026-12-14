@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from "react";
+import { Suspense, useEffect, type ReactNode } from "react";
+import { lazyPage } from "@/lib/lazyPage";
 import {
   BrowserRouter,
   Navigate,
@@ -12,35 +13,53 @@ import { CloudBridge } from "@/components/CloudBridge";
 import { ThemeSync, ToastHost } from "@/components/Layout";
 import { AppShell } from "@/components/DesktopRail";
 import Library from "@/pages/Library";
-import ChooseMethod from "@/pages/ChooseMethod";
-import Editor from "@/pages/Editor";
-import Review from "@/pages/Review";
-import ReviewSession from "@/pages/ReviewSession";
-import ReviewSettingsPage from "@/pages/ReviewSettings";
-import CloudSettingsPage from "@/pages/CloudSettings";
-import CardStudio from "@/pages/CardStudio";
-import NavSettingsPage from "@/pages/NavSettings";
-import MindMap from "@/pages/MindMap";
-import Zettelkasten from "@/pages/Zettelkasten";
-import ZettelForm from "@/pages/ZettelForm";
-import ZettelGraph from "@/pages/ZettelGraph";
-import Learn from "@/pages/Learn";
-import LessonPlayer from "@/pages/LessonPlayer";
-import Settings from "@/pages/Settings";
-import Appearance from "@/pages/Appearance";
-import Personalization from "@/pages/Personalization";
-import Preview from "@/pages/Preview";
-import Spaces from "@/pages/Spaces";
-import Journals from "@/pages/Journals";
-import CalendarPage from "@/pages/Calendar";
-import Stats from "@/pages/Stats";
-import ProjectSpace from "@/pages/ProjectSpace";
-import VaultSpace from "@/pages/VaultSpace";
-import ProjectGraph from "@/pages/ProjectGraph";
-import DataBackup from "@/pages/DataBackup";
-import Trash from "@/pages/Trash";
-import About from "@/pages/About";
-import NotFound from "@/pages/NotFound";
+const ChooseMethod = lazyPage("ChooseMethod", () => import("@/pages/ChooseMethod"));
+const Editor = lazyPage("Editor", () => import("@/pages/Editor"));
+const Review = lazyPage("Review", () => import("@/pages/Review"));
+const ReviewSession = lazyPage("ReviewSession", () => import("@/pages/ReviewSession"));
+const ReviewSettingsPage = lazyPage("ReviewSettings", () => import("@/pages/ReviewSettings"));
+const CloudSettingsPage = lazyPage("CloudSettings", () => import("@/pages/CloudSettings"));
+const CardStudio = lazyPage("CardStudio", () => import("@/pages/CardStudio"));
+const NavSettingsPage = lazyPage("NavSettings", () => import("@/pages/NavSettings"));
+const MindMap = lazyPage("MindMap", () => import("@/pages/MindMap"));
+const Zettelkasten = lazyPage("Zettelkasten", () => import("@/pages/Zettelkasten"));
+const ZettelForm = lazyPage("ZettelForm", () => import("@/pages/ZettelForm"));
+const ZettelGraph = lazyPage("ZettelGraph", () => import("@/pages/ZettelGraph"));
+const Learn = lazyPage("Learn", () => import("@/pages/Learn"));
+const LessonPlayer = lazyPage("LessonPlayer", () => import("@/pages/LessonPlayer"));
+const Settings = lazyPage("Settings", () => import("@/pages/Settings"));
+const Appearance = lazyPage("Appearance", () => import("@/pages/Appearance"));
+const Personalization = lazyPage("Personalization", () => import("@/pages/Personalization"));
+const Preview = lazyPage("Preview", () => import("@/pages/Preview"));
+const Spaces = lazyPage("Spaces", () => import("@/pages/Spaces"));
+const Journals = lazyPage("Journals", () => import("@/pages/Journals"));
+const CalendarPage = lazyPage("Calendar", () => import("@/pages/Calendar"));
+const Stats = lazyPage("Stats", () => import("@/pages/Stats"));
+const ProjectSpace = lazyPage("ProjectSpace", () => import("@/pages/ProjectSpace"));
+const VaultSpace = lazyPage("VaultSpace", () => import("@/pages/VaultSpace"));
+const ProjectGraph = lazyPage("ProjectGraph", () => import("@/pages/ProjectGraph"));
+const DataBackup = lazyPage("DataBackup", () => import("@/pages/DataBackup"));
+const Trash = lazyPage("Trash", () => import("@/pages/Trash"));
+const About = lazyPage("About", () => import("@/pages/About"));
+const NotFound = lazyPage("NotFound", () => import("@/pages/NotFound"));
+
+/**
+ * Ce qui s’affiche pendant qu’un écran se charge.
+ *
+ * Les pages sont découpées à la demande : ouvrir la révision ne télécharge
+ * plus l’éditeur, la carte mentale ni les graphiques. Le repli reprend la
+ * place et la couleur du contenu pour que rien ne saute quand il cède.
+ */
+function RouteFallback() {
+  return (
+    <div className="route-fallback" role="status" aria-live="polite">
+      <span className="sr-only">Chargement de l’écran…</span>
+      <i aria-hidden />
+      <i aria-hidden />
+      <i aria-hidden />
+    </div>
+  );
+}
 
 const App = () => (
   <>
@@ -51,6 +70,7 @@ const App = () => (
       <RouteAccessibility />
       <Shell>
         <RouteGuard>
+        <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/" element={<Library />} />
           <Route path="/review" element={<Review />} />
@@ -101,6 +121,7 @@ const App = () => (
           <Route path="/preview" element={<Preview />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
         </RouteGuard>
       </Shell>
       {/* Le bouton de création flotte au-dessus de la coquille : une seule

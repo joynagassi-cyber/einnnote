@@ -642,6 +642,35 @@
     @apply bg-accent-soft text-accent;
   }
 
+  /* ---------- Chargement d’un écran ----------
+     Les pages sont découpées à la demande (voir App.tsx). Le repli reprend
+     leur largeur et leur rythme pour que l’arrivée du contenu ne déplace rien.
+     Le mouvement est coupé si l’utilisateur l’a demandé. */
+  .route-fallback {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    padding: clamp(20px, 5vw, 56px);
+  }
+  .route-fallback > i {
+    display: block;
+    height: 14px;
+    border-radius: 6px;
+    background: var(--line);
+    animation: route-fallback-pulse 1.4s ease-in-out infinite;
+  }
+  .route-fallback > i:nth-child(1) { width: 38%; height: 24px; }
+  .route-fallback > i:nth-child(2) { width: 86%; animation-delay: 90ms; }
+  .route-fallback > i:nth-child(3) { width: 72%; animation-delay: 180ms; }
+  @keyframes route-fallback-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+  [data-motion="reduced"] .route-fallback > i {
+    animation: none;
+  }
+
   /* ---------- Icônes ----------
      lucide-react dessine en `currentColor` : une icône prend la couleur du
      texte qui l’entoure, donc l’accent, l’état actif et le contraste élevé
