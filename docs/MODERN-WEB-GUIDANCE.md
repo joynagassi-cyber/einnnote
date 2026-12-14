@@ -401,3 +401,37 @@ Points de conformité au guide :
 Tests : 4 nouveaux dans `web-standards.test.tsx` (46 tests dans le fichier),
 `tsc` propre, suite complète 87 fichiers / 986 tests au vert.
 
+---
+
+## 14. Lot K — champs qui s’ajustent au contenu (14/12/2026)
+
+Guide : **`form-fields-automatically-fit-contents`** (Baseline 2026-06-16).
+Simple amélioration progressive : sans support, le champ garde sa taille et
+défile comme avant — aucun script de repli n’est chargé.
+
+### Ce qui a changé
+
+| Classe | Déclaration | Effet |
+| --- | --- | --- |
+| `.field-grow` | `field-sizing: content; height: auto; width: 100%; min-block-size: 2lh; max-block-size: 18lh` | une zone de texte grandit avec la saisie (jusqu’à 18 lignes), largeur fixe pour éviter les sauts horizontaux |
+| `.field-fit` | `field-sizing: content; max-inline-size: 100%` | un `<select>` se dimensionne sur l’option active, borné à la largeur disponible |
+
+- Le **`height: auto` est indispensable** : l’attribut `rows={2}` / `rows={3}` posait
+  une hauteur explicite qui l’aurait emporté sur `field-sizing`.
+- `min-block-size` et `max-block-size` bornent la croissance (guide : toujours
+  poser un minimum et un maximum).
+- Zones de texte équipées : synthèse Cornell et question (`Editor.tsx`),
+  réponse de mémoire (`QuestionsPanel.tsx`), corps de fiche (`LinkTextarea.tsx`),
+  blocs texte et citation (`Journals.tsx`), description d’objet
+  (`WhiteboardCanvas.tsx`).
+- `<select>` équipés : les 5 selects de propriétés déjà en `h-8`/`h-9 w-auto`
+  (`NoteHeader.tsx`, `Fiche.tsx`) ; les selects à `flex: 1` du panneau
+  d’affichage et les selects de largeur fixe restent tels quels (les
+  adapter changerait leur mise en page).
+- Le `max-w` global du guide n’est pas recopié en `50ch` : le titre de note et
+  les zones de texte occupent toute la largeur de la colonne ; `max-inline-size:
+  100%` suffit.
+
+Vérifié : `tsc` propre, `vite build` OK (`field-sizing` bien émis dans le CSS),
+suite complète 87 fichiers / 989 tests au vert.
+

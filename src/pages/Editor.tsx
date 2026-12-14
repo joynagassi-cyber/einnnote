@@ -854,7 +854,7 @@ export default function Editor() {
                         value={note.summary ?? ""}
                         onChange={(e) => updateNote(note.id, { summary: e.target.value })}
                         placeholder="Résumez l’essentiel de cette page en deux phrases avec vos propres mots…"
-                        className="min-h-[44px] w-full flex-1 resize-y border-0 bg-transparent p-0 text-[15px] leading-[1.6] text-ink outline-none placeholder:text-muted"
+                        className="field-grow min-h-[44px] w-full flex-1 resize-y border-0 bg-transparent p-0 text-[15px] leading-[1.6] text-ink outline-none placeholder:text-muted"
                       />
                     </div>
                   </section>
@@ -1076,7 +1076,7 @@ export default function Editor() {
               rows={3}
               autoFocus
               placeholder="Ex. Quelles sont les trois conditions de validité ?"
-              className="field resize-none py-3 leading-[24px]"
+              className="field field-grow resize-none py-3 leading-[24px]"
             />
             <p className="mt-2 text-[13px] leading-[19px] text-muted">
               Cette liaison crée une carte de révision : question au recto,

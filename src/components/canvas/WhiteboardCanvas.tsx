@@ -1802,7 +1802,7 @@ export function WhiteboardCanvas({
                       value={singleSelected.alt ?? ""}
                       onChange={(e) => patchSelected({ alt: e.target.value })}
                       placeholder="Que montre cet objet ?"
-                      className="field min-h-[68px] w-full text-[13px]"
+                      className="field field-grow min-h-[68px] w-full text-[13px]"
                     />
                   </div>
                 )}

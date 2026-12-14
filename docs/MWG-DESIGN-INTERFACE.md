@@ -73,7 +73,7 @@ d'un coup (pas d'animation d'entrée native). Le guide `motion` et
 C'est le meilleur rapport effet/effort pour « lécher » les transitions
 d'ouverture des `Overlay` et de `Palette`.
 
-### C. `field-sizing: content` — **❌**
+### C. `field-sizing: content` — **✅ fait (lot K)**
 
 Aucune occurrence. Les `textarea` de l'éditeur, des fiches et du tableau
 blanc ont une taille fixe ; le champ de titre (`NoteHeader.tsx:257`,

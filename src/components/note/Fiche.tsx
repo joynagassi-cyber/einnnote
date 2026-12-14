@@ -103,7 +103,7 @@ export function Fiche({
               aria-label="Vault de la note"
               value={vaultId ?? ""}
               onChange={(event) => onVault(event.target.value || undefined)}
-              className="field h-9 w-auto min-w-[9rem] text-[13px]"
+              className="field field-fit h-9 w-auto min-w-[9rem] text-[13px]"
             >
               <option value="">Aucun — note du projet</option>
               {vaults.map((vault) => (
@@ -120,7 +120,7 @@ export function Fiche({
             aria-label="Projet de la note"
             value={projectId}
             onChange={(event) => onProject(event.target.value)}
-            className="field h-9 w-auto min-w-[9rem] text-[13px]"
+            className="field field-fit h-9 w-auto min-w-[9rem] text-[13px]"
           >
             {projects.map((project) => (
               <option key={project.id} value={project.id}>

@@ -755,6 +755,25 @@
     @apply w-full border-0 border-b border-line-strong bg-transparent px-0 py-2 text-ink placeholder:text-muted focus:border-accent focus:outline-none;
   }
 
+  /* ---------- Champs qui s’ajustent au contenu ----------
+     Modern Web Guidance, guide « form fields automatically fit contents » :
+     `field-sizing: content` remplace la taille fixe par une taille qui suit
+     la saisie. Baselines 2026-06-16 ; sans support, le champ garde sa taille
+     et défile — simple amélioration progressive, aucun script de repli. */
+  .field-grow {
+    field-sizing: content;
+    /* neutralise l’attribut `rows` (une hauteur explicite gagne sinon) */
+    height: auto;
+    /* largeur fixe : pas de saut horizontal quand le texte revient à la ligne */
+    width: 100%;
+    min-block-size: 2lh;
+    max-block-size: 18lh;
+  }
+  .field-fit {
+    field-sizing: content;
+    max-inline-size: 100%;
+  }
+
   /* ---------- Segmented control ---------- */
   .segmented {
     @apply flex rounded-[22px] border border-line bg-surface p-[3px];

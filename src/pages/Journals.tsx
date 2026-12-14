@@ -669,7 +669,7 @@ function JournalBookView({ book }: { book: JournalBook }) {
                           )
                         }
                         placeholder="Écrivez librement…"
-                        className="w-full resize-y bg-transparent leading-[1.7] text-ink outline-none placeholder:text-muted/60"
+                        className="field-grow w-full resize-y bg-transparent leading-[1.7] text-ink outline-none placeholder:text-muted/60"
                       />
                     )}
 
@@ -684,7 +684,7 @@ function JournalBookView({ book }: { book: JournalBook }) {
                             )
                           }
                           placeholder="Citation à garder…"
-                          className="w-full resize-none bg-transparent text-ink outline-none"
+                          className="field-grow w-full resize-none bg-transparent text-ink outline-none"
                         />
                         <input
                           value={block.by}
@@ -776,7 +776,7 @@ function JournalBookView({ book }: { book: JournalBook }) {
                             )
                           }
                           placeholder="Post-it rapide…"
-                          className="w-full resize-none bg-transparent text-ink outline-none"
+                          className="field-grow w-full resize-none bg-transparent text-ink outline-none"
                         />
                       </div>
                     )}

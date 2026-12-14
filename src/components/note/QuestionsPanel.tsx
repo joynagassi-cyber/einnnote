@@ -437,7 +437,7 @@ export function QuestionsPanel({
                                   }))
                                 }
                                 placeholder="Écrivez ce dont vous vous souvenez avant de comparer…"
-                                className="field min-h-[58px] w-full resize-y py-1.5 text-[12.5px]"
+                                className="field field-grow min-h-[58px] w-full resize-y py-1.5 text-[12.5px]"
                               />
                               <div className="flex items-center justify-between gap-2">
                                 <button

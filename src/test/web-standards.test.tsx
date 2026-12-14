@@ -540,3 +540,44 @@ describe("Entrée et sortie des couches (guide « animate element entry and exit
     expect(bloc).toMatch(/\.overlay-sheet\s*\{\s*translate:\s*0 0/s);
   });
 });
+
+describe("Champs qui s’ajustent au contenu (guide « form fields automatically fit contents »)", () => {
+  const css = fs.readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+
+  it("déclare field-sizing:content avec des bornes (pas de débordement)", () => {
+    expect(css).toMatch(/\.field-grow\s*\{[^}]*field-sizing:\s*content/s);
+    expect(css).toMatch(/\.field-grow\s*\{[^}]*height:\s*auto/s);
+    expect(css).toMatch(/\.field-grow\s*\{[^}]*width:\s*100%/s);
+    expect(css).toMatch(/\.field-grow\s*\{[^}]*min-block-size:\s*2lh/s);
+    expect(css).toMatch(/\.field-grow\s*\{[^}]*max-block-size:\s*18lh/s);
+    expect(css).toMatch(/\.field-fit\s*\{[^}]*field-sizing:\s*content/s);
+    expect(css).toMatch(/\.field-fit\s*\{[^}]*max-inline-size:\s*100%/s);
+  });
+
+  it("l’applique aux zones de texte qui grandissent avec la saisie", () => {
+    const fichiers = [
+      "src/pages/Editor.tsx",
+      "src/components/note/QuestionsPanel.tsx",
+      "src/components/zettel/LinkTextarea.tsx",
+      "src/pages/Journals.tsx",
+      "src/components/canvas/WhiteboardCanvas.tsx",
+    ];
+    for (const f of fichiers) {
+      const src = fs.readFileSync(path.resolve(process.cwd(), f), "utf8");
+      expect(src, f).toContain("field-grow");
+    }
+  });
+
+  it("l’applique aux selects existants sans casser leur largeur", () => {
+    const fiche = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/note/Fiche.tsx"),
+      "utf8",
+    );
+    expect(fiche).toContain("field field-fit h-9 w-auto");
+    const header = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/note/NoteHeader.tsx"),
+      "utf8",
+    );
+    expect(header).toContain("field field-fit h-8 w-auto");
+  });
+});

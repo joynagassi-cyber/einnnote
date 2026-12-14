@@ -49,7 +49,7 @@ export function LinkTextarea({ value, onChange, cards, onLinked, onCreate }: {
         aria-label="Dans vos propres mots" aria-autocomplete="list" aria-expanded={total > 0} aria-controls="zettel-links"
         aria-activedescendant={total ? `zettel-link-${index}` : undefined}
         placeholder="Reformulez l’idée sans copier la source. Tapez [[ pour lier une fiche."
-        className="note-text w-full resize-y border-0 bg-transparent py-1 text-ink outline-none placeholder:text-muted"
+        className="note-text field-grow w-full resize-y border-0 bg-transparent py-1 text-ink outline-none placeholder:text-muted"
         onChange={(e) => { onChange(e.target.value); setCaret(e.target.selectionStart); setClosed(false); setActive(0); }}
         onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
         onKeyDown={(e) => {
