@@ -4530,6 +4530,72 @@
   color: var(--ink);
 }
 
+/* ============================================================
+   Selects natifs accordés au thème — `appearance: base-select`
+   ============================================================
+   Modern Web Guidance, guide « branded select styling » : `appearance:
+   base-select` ouvre le DOM interne du <select> (bouton, liste, icône,
+   coche) au CSS, sans reconstruire le contrôle en JavaScript — le
+   navigateur garde le focus, le clavier et l’accessibilité.
 
+   Disponibilité limitée (Chrome/Edge 135+, Safari 27, pas Firefox) :
+   tout est dans `@supports`, les autres navigateurs gardent leur select
+   natif tel quel — aucune régression, amélioration progressive. */
 
-
+@supports (appearance: base-select) {
+  select.field-fit,
+  select.field-fit::picker(select) {
+    appearance: base-select;
+  }
+  select.field-fit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  select.field-fit::picker-icon {
+    margin-left: auto;
+    color: var(--muted);
+    transition: transform 140ms ease;
+  }
+  select.field-fit:open::picker-icon {
+    transform: rotate(180deg);
+  }
+  select.field-fit::picker(select) {
+    margin-block: 6px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-field);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-lift);
+  }
+  select.field-fit option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 6px 10px;
+    border-radius: var(--r-rect);
+    font-size: 13px;
+    color: var(--ink);
+  }
+  select.field-fit option:hover,
+  select.field-fit option:focus-visible {
+    background: var(--surface-2);
+  }
+  select.field-fit option:checked {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  select.field-fit option::checkmark {
+    margin-left: auto;
+    color: var(--accent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    select.field-fit::picker-icon {
+      transition: none;
+    }
+  }
+}

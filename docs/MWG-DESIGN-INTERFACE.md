@@ -90,7 +90,7 @@ positionnés au calcul (classes/TopBar). Le guide `css-layout` et
 `position-anchor` pour coller un panneau à son déclencheur sans JS.
 Amélioration réelle mais coût moyen (il faut garder le fallback).
 
-### E. `appearance: base-select` — **❌**
+### E. `appearance: base-select` — **✅ fait (lot L)**
 
 Aucune occurrence ; les `<select>` natifs (9 fichiers) gardent l'apparence du
 système. `branded-select-styling` propose `appearance: base-select` pour

@@ -581,3 +581,33 @@ describe("Champs qui s’ajustent au contenu (guide « form fields automatically
     expect(header).toContain("field field-fit h-8 w-auto");
   });
 });
+
+describe("Selects natifs accordés au thème (guide « branded select styling »)", () => {
+  const css = fs.readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+
+  it("passe par appearance:base-select, toujours dans @supports", () => {
+    expect(css).toMatch(/@supports \(appearance: base-select\)\s*\{/);
+    expect(css).toMatch(/select\.field-fit,\s*select\.field-fit::picker\(select\)\s*\{\s*appearance:\s*base-select;/);
+  });
+
+  it("stylise la liste, l’icône et la coche avec les jetons du thème", () => {
+    const bloc = css.slice(css.indexOf("@supports (appearance: base-select)"));
+    expect(bloc).toMatch(/select\.field-fit::picker\(select\)\s*\{[^}]*background:\s*var\(--surface\)/s);
+    expect(bloc).toMatch(/select\.field-fit::picker-icon\s*\{/);
+    expect(bloc).toMatch(/select\.field-fit option::checkmark\s*\{/);
+    expect(bloc).toMatch(/select\.field-fit:open::picker-icon\s*\{\s*transform:\s*rotate\(180deg\)/);
+  });
+
+  it("reste une amélioration progressive (aucun script, aucun select supprimé)", () => {
+    const fichiers = [
+      "src/components/note/Fiche.tsx",
+      "src/components/note/NoteHeader.tsx",
+      "src/pages/Spaces.tsx",
+    ];
+    for (const f of fichiers) {
+      const src = fs.readFileSync(path.resolve(process.cwd(), f), "utf8");
+      expect(src, f).toContain("<select");
+      expect(src, f).toContain("field-fit");
+    }
+  });
+});

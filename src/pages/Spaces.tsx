@@ -230,7 +230,7 @@ export default function Spaces() {
                 id="spaces-sort"
                 value={sort}
                 onChange={(event) => setSort(event.target.value as typeof sort)}
-                className="field h-9 w-auto min-w-[162px] pr-7 text-[12.5px]"
+                className="field field-fit h-9 w-auto min-w-[162px] pr-7 text-[12.5px]"
               >
                 <option value="recent">Modifié récemment</option>
                 <option value="name">Nom A → Z</option>

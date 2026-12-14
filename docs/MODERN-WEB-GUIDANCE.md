@@ -435,3 +435,32 @@ défile comme avant — aucun script de repli n’est chargé.
 Vérifié : `tsc` propre, `vite build` OK (`field-sizing` bien émis dans le CSS),
 suite complète 87 fichiers / 989 tests au vert.
 
+---
+
+## 15. Lot L — selects natifs accordés au thème (14/12/2026)
+
+Guide : **`branded-select-styling`** (`appearance: base-select`, Chrome/Edge
+135+, Safari 27, pas Firefox). Tout vit dans `@supports` : les navigateurs
+sans support gardent leur `<select>` natif, aucune régression.
+
+### Ce qui a changé
+
+| Élément | Style |
+| --- | --- |
+| `select.field-fit` | `appearance: base-select` (bouton + liste), `inline-flex`, chevron `::picker-icon` qui pivote à l’ouverture |
+| `select.field-fit::picker(select)` | liste en `--surface`, bordure `--line`, coins `--r-field`, ombre `--shadow-lift` |
+| `select.field-fit option` | 32 px minimum, survol `--surface-2`, option cochée `--accent-soft` + `--accent-ink` |
+| `option::checkmark` | couleur `--accent` |
+
+- Aucun `<button>` / `<selectedcontent>` ajouté : le guide les qualifie
+  d’optionnels et les parseurs stricts peuvent les rejeter ; on garde la
+  structure `<select><option>` standard.
+- Les `option` restent du texte lisible : les navigateurs sans base-select
+  affichent une liste système normale.
+- `prefers-reduced-motion` neutralise la rotation du chevron.
+- Selects équipés : `NoteHeader.tsx` (projet, vault, statut), `Fiche.tsx`
+  (vault, projet), `Spaces.tsx` (tri).
+
+Tests : 3 nouveaux dans `web-standards.test.tsx` (52 tests dans le fichier),
+`tsc` propre, `vite build` OK.
+
