@@ -328,3 +328,45 @@ dans `dist/index.html` et absente du HTML de développement.
    à réduire sans casser l’existant.
 4. **`dialog` / `popover` natifs** et **validation native** : les formulaires
    sont des champs contrôlés (un seul `<form>` dans l’app), le gain est faible.
+
+---
+
+## 12. Lot I — mouvement réduit ciblé (14/12/2026)
+
+Première suite de l’inventaire **design d’interface**
+(`docs/MWG-DESIGN-INTERFACE.md`). Le guide `motion` interdit la règle
+globale que la feuille appliquait :
+
+> **DO NOT** globally apply `animation-duration: 0.01ms;` — certaines
+> animations deviennent alors *plus* brutales, et l’on perd le retour des
+> transitions de couleur.
+
+### Ce qui a changé
+
+| Avant | Après |
+| --- | --- |
+| `@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }` | Bloc **ciblé** : seuls les mouvements spatiaux et les animations persistantes sont coupés ; les fondus de couleur restent |
+| `:root[data-motion="reduced"] *` idem | Même liste ciblée pour le réglage in-app |
+| Défilement lisse JS (`Editor.tsx`, `Appearance.tsx`) toujours `"smooth"` | `smoothScrollBlock()` (`src/lib/motion.ts`) → `"auto"` si mouvement réduit |
+| `prefersReducedMotion` vivait dans `lib/cards/motion.ts` (importe Framer Motion) | Déplacé dans `src/lib/motion.ts`, sans dépendance ; ré-exporté pour compatibilité |
+
+Sélecteurs coupés sous mouvement réduit : `.route-fallback > i`,
+`.editor-skeleton > i`, `.editor-menu-wide`, `.fab-menu`, `.nav-more-menu`,
+`.animate-sheet-up`, `.flip-holo`, `.flip-inner` (transition), `.editor-bar`,
+`.zettel-card-behind`, `.jcard`, `.jbook`, `.notion-bar-fill`.
+
+Sélecteurs **conservés** : `.fab` (ombre), `.fan-dot` (fond), `.animate-in` /
+`.animate-out` (fondu seulement, sans translation ni zoom), et
+`.animate-spin` ralenti à 3 s au lieu d’être figé (guide `spinner`).
+
+- L’arête animée du graphe pose son animation en ligne :
+  `.react-flow__edge-path { animation: none !important }` la coupe sous
+  mouvement réduit sans toucher au composant.
+- Les blocs `prefers-reduced-motion` déjà écrits près de leur composant
+  (`.skip-link`, `.rail`, `.editor-aside`, `.fiche-panel`, `.editor-menu`,
+  `.hint-*`, `.overlay-*`, `.notion-views`, `::view-transition-*`) sont
+  conservés tels quels.
+
+Tests : 4 nouveaux dans `web-standards.test.tsx` (42 tests dans le fichier),
+`tsc` propre, suite complète 87 fichiers / 982 tests au vert.
+

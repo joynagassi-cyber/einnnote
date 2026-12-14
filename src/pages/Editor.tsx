@@ -44,6 +44,7 @@ import { noteTemplatesFor, type NoteTemplate } from "@/lib/templates/notes";
 import { blocksFromTemplate } from "@/lib/templates/apply";
 import type { Block } from "@/types";
 import { useViewNavigate } from "@/lib/useViewNavigate";
+import { smoothScrollBlock } from "@/lib/motion";
 
 const QUESTIONS_WIDTH_KEY = "engram.questions.width";
 
@@ -229,7 +230,7 @@ export default function Editor() {
     prev.forEach((node) => node.classList.remove("einnote-block-active"));
     const el = document.querySelector<HTMLElement>(`[data-block-id="${blockId}"]`);
     if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.scrollIntoView({ behavior: smoothScrollBlock(), block: "center" });
     el.classList.add("animate-mark-flash", "einnote-block-active");
     if (question) {
       lastAnnouncedQRef.current = question.id;

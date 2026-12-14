@@ -31,7 +31,7 @@ Légende : **✅ appliqué**, **🟡 partiel**, **❌ à faire**, **➖ non pert
 
 ## 2. Gisements restants, par ordre de valeur
 
-### A. Mouvement : la règle globale est contraire au guide — **❌ à corriger**
+### A. Mouvement : la règle globale est contraire au guide — **✅ corrigé (lot I)**
 
 `src/index.css` applique :
 

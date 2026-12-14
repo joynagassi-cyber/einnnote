@@ -17,7 +17,7 @@ import {
   slotGeometry,
   type FanPlacement,
 } from "@/lib/cards/fan";
-import { prefersReducedMotion } from "@/lib/cards/motion";
+import { prefersReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 /**

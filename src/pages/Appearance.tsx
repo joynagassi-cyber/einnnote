@@ -58,6 +58,7 @@ import {
   veilBand,
 } from "@/lib/glass";
 import { useViewNavigate } from "@/lib/useViewNavigate";
+import { smoothScrollBlock } from "@/lib/motion";
 
 /* Une seule source de vérité pour les pastilles (cf. lib/accents.ts) */
 const ACCENTS = ACCENT_PRESETS.map((preset) => ({
@@ -174,7 +175,7 @@ export default function Appearance() {
     requestAnimationFrame(() => {
       const target = document.getElementById(id);
       if (target && typeof target.scrollIntoView === "function") {
-        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        target.scrollIntoView({ behavior: smoothScrollBlock(), block: "start" });
       }
     });
   }, [open]);

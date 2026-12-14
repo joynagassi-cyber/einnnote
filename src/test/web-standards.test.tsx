@@ -456,3 +456,46 @@ describe("Politique de sécurité du contenu (CSP)", () => {
     expect(pkg.scripts?.csp).toContain("csp-hash.mjs");
   });
 });
+
+describe("Mouvement réduit ciblé (guide « motion »)", () => {
+  const css = fs.readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+
+  it("n’applique plus de neutralisation globale des animations", () => {
+    /* Le guide l’interdit : `animation-duration: 0.01ms` sur `*` rend
+       certaines animations plus brutales et supprime le retour des couleurs. */
+    expect(css).not.toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\*,\s*\*::before,\s*\*::after/);
+    expect(css).not.toMatch(/(animation|transition)-duration:\s*0[.,]01m?s/);
+  });
+
+  it("coupe les mouvements spatiaux au cas par cas", () => {
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[^@]*\.flip-inner\s*\{\s*transition:\s*none/s);
+    expect(css).toMatch(/\.react-flow__edge-path\s*\{\s*animation:\s*none !important/s);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[^@]*\.animate-in,[^@]*\.animate-out/s);
+  });
+
+  it("garde les transitions de couleur et de fond", () => {
+    expect(css).toMatch(/\.fab\s*\{\s*transition:\s*box-shadow 160ms ease/);
+    expect(css).toMatch(/\.fan-dot\s*\{\s*transition:\s*background-color 220ms ease/);
+  });
+
+  it("propose un défilement sec quand le mouvement est réduit", async () => {
+    const { smoothScrollBlock, prefersReducedMotion } = await import("@/lib/motion");
+    document.documentElement.dataset.motion = "full";
+    expect(prefersReducedMotion()).toBe(false);
+    expect(smoothScrollBlock()).toBe("smooth");
+    document.documentElement.dataset.motion = "reduced";
+    expect(prefersReducedMotion()).toBe(true);
+    expect(smoothScrollBlock()).toBe("auto");
+    delete document.documentElement.dataset.motion;
+
+    const editor = fs.readFileSync(path.resolve(process.cwd(), "src/pages/Editor.tsx"), "utf8");
+    expect(editor).toContain("smoothScrollBlock()");
+    const appearance = fs.readFileSync(path.resolve(process.cwd(), "src/pages/Appearance.tsx"), "utf8");
+    expect(appearance).toContain("smoothScrollBlock()");
+    const fan = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/ui/card-fan-carousel.tsx"),
+      "utf8",
+    );
+    expect(fan).toContain('from "@/lib/motion"');
+  });
+});

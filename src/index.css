@@ -934,23 +934,106 @@
   }
 }
 
-/* ---------- Mouvement : toujours coupé si demandé ---------- */
+/* ---------- Mouvement réduit : au cas par cas, jamais en bloc ----------
+   Modern Web Guidance, guide « motion » : **ne pas** appliquer
+   globalement une durée d’animation de 0,01 ms — certaines animations
+   deviennent alors plus brutales qu’avant, et l’on perd le retour d’état
+   des transitions de couleur. On coupe donc uniquement les mouvements
+   spatiaux (translation, échelle, rotation, largeur) et les animations
+   persistantes ; les fondus et changements de couleur restent. Les règles
+   déjà écrites près de leur composant gardent leur propre bloc ; celui-ci
+   couvre ce qui n’en avait pas. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  /* Ouvertures de panneaux : le panneau paraît directement, sans glisser. */
+  .route-fallback > i,
+  .editor-skeleton > i,
+  .editor-menu-wide,
+  .fab-menu,
+  .nav-more-menu,
+  .animate-sheet-up,
+  .flip-holo {
+    animation: none;
+  }
+  /* La carte à retourner se retourne sans rotation : la face change, c’est tout. */
+  .flip-inner {
+    transition: none;
+  }
+  /* Déplacements et largeurs animées : le changement reste net. */
+  .editor-bar,
+  .zettel-card-behind,
+  .jcard,
+  .jbook,
+  .notion-bar-fill {
+    transition: none;
+  }
+  .fab {
+    transition: box-shadow 160ms ease;
+  }
+  .fan-dot {
+    transition: background-color 220ms ease;
+  }
+  /* Popovers Radix (tailwindcss-animate) : le fondu reste, glissement et zoom partent. */
+  .animate-in,
+  .animate-out {
+    --tw-enter-translate-x: 0;
+    --tw-enter-translate-y: 0;
+    --tw-enter-scale: 1;
+    --tw-enter-rotate: 0deg;
+    --tw-exit-translate-x: 0;
+    --tw-exit-translate-y: 0;
+    --tw-exit-scale: 1;
+    --tw-exit-rotate: 0deg;
+  }
+  /* L’arête animée du graphe pose son animation en ligne : ciblé + important. */
+  .react-flow__edge-path {
+    animation: none !important;
+  }
+  /* Un indicateur d’activité reste lisible : rotation lente plutôt que figée. */
+  .animate-spin {
+    animation-duration: 3s;
   }
 }
-:root[data-motion="reduced"] *,
-:root[data-motion="reduced"] *::before,
-:root[data-motion="reduced"] *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
+:root[data-motion="reduced"] .route-fallback > i,
+:root[data-motion="reduced"] .editor-skeleton > i,
+:root[data-motion="reduced"] .editor-menu-wide,
+:root[data-motion="reduced"] .fab-menu,
+:root[data-motion="reduced"] .nav-more-menu,
+:root[data-motion="reduced"] .animate-sheet-up,
+:root[data-motion="reduced"] .flip-holo {
+  animation: none;
+}
+:root[data-motion="reduced"] .flip-inner {
+  transition: none;
+}
+:root[data-motion="reduced"] .editor-bar,
+:root[data-motion="reduced"] .zettel-card-behind,
+:root[data-motion="reduced"] .jcard,
+:root[data-motion="reduced"] .jbook,
+:root[data-motion="reduced"] .notion-bar-fill {
+  transition: none;
+}
+:root[data-motion="reduced"] .fab {
+  transition: box-shadow 160ms ease;
+}
+:root[data-motion="reduced"] .fan-dot {
+  transition: background-color 220ms ease;
+}
+:root[data-motion="reduced"] .animate-in,
+:root[data-motion="reduced"] .animate-out {
+  --tw-enter-translate-x: 0;
+  --tw-enter-translate-y: 0;
+  --tw-enter-scale: 1;
+  --tw-enter-rotate: 0deg;
+  --tw-exit-translate-x: 0;
+  --tw-exit-translate-y: 0;
+  --tw-exit-scale: 1;
+  --tw-exit-rotate: 0deg;
+}
+:root[data-motion="reduced"] .react-flow__edge-path {
+  animation: none !important;
+}
+:root[data-motion="reduced"] .animate-spin {
+  animation-duration: 3s;
 }
 
 /* ---------- Scrollbar discrète ---------- */
