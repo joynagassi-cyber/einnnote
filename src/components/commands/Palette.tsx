@@ -203,14 +203,14 @@ export function Palette({
         aria-label="Fermer la palette"
         tabIndex={-1}
         onClick={cancel}
-        className="absolute inset-0 bg-ink/35 backdrop-blur-[2px]"
+        className="palette-scrim absolute inset-0 bg-ink/35 backdrop-blur-[2px]"
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title ?? (mode === "add" ? "Ajouter un geste" : "Palette de commandes")}
         onKeyDown={onKeyDown}
-        className="relative flex max-h-[76vh] w-full flex-col overflow-hidden rounded-t-big border border-line bg-surface shadow-lift sm:max-w-[560px] sm:rounded-big"
+        className="palette-panel relative flex max-h-[76vh] w-full flex-col overflow-hidden rounded-t-big border border-line bg-surface shadow-lift sm:max-w-[560px] sm:rounded-big"
       >
         <div className="flex items-center gap-2 border-b border-line px-3 py-2.5">
           <Search size={16} className="shrink-0 text-muted" aria-hidden />

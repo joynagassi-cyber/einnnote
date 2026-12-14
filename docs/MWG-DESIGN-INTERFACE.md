@@ -65,7 +65,7 @@ les deux voies à généraliser.
   en place servent de modèle ;
 - conserver les transitions de couleur/fond.
 
-### B. `@starting-style` + `transition-behavior: allow-discrete` — **❌**
+### B. `@starting-style` + `transition-behavior: allow-discrete` — **✅ fait (lot J)**
 
 Aucune occurrence. Les menus, tiroirs et la palette de commandes apparaissent
 d'un coup (pas d'animation d'entrée native). Le guide `motion` et

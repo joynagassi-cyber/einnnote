@@ -383,7 +383,7 @@ export function DisplayMenu({
             ref={panel}
             role="dialog"
             aria-label="Affichage et tri"
-            className="display-panel animate-sheet-up"
+            className="display-panel"
             style={{ right: 0, top: "calc(100% + 8px)" }}
           >
             {panelBody}
@@ -400,7 +400,7 @@ export function DisplayMenu({
               role="dialog"
               aria-modal="true"
               aria-label="Affichage et tri"
-              className="display-sheet animate-sheet-up"
+              className="display-sheet"
             >
               <div className="display-grabber" aria-hidden />
               {panelBody}

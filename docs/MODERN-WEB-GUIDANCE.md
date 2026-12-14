@@ -370,3 +370,34 @@ Sélecteurs **conservés** : `.fab` (ombre), `.fan-dot` (fond), `.animate-in` /
 Tests : 4 nouveaux dans `web-standards.test.tsx` (42 tests dans le fichier),
 `tsc` propre, suite complète 87 fichiers / 982 tests au vert.
 
+---
+
+## 13. Lot J — entrée des couches par `@starting-style` (14/12/2026)
+
+Guide : **`animate-element-entry-exit`** (Baseline 2024-08-06). Les couches
+flottantes (scrim, fenêtre, feuille basse) et la palette de commandes
+entraient par `@keyframes` : la valeur de départ était écrite dans
+l’animation, et l’élément ne pouvait pas sortir autrement qu’en disparaissant.
+
+### Ce qui a changé
+
+| Élément | Avant | Après |
+| --- | --- | --- |
+| `.overlay-scrim` | `animation: overlay-fade-in 140ms` | `transition: opacity 140ms` + `@starting-style { opacity: 0 }` |
+| `.overlay-window` | `animation: overlay-window-in` (scale dans `transform`) | `transition` sur `opacity` et **`scale`** (propriété individuelle) + `@starting-style { opacity: 0; scale: 0.98 }` |
+| `.overlay-sheet` | `animation: overlay-sheet-in` | `transition` sur `opacity` et `translate` + `@starting-style { opacity: 0.6; translate: 0 14px }` |
+| Palette (`.palette-panel`, `.palette-scrim`) | aucune entrée | même recette `@starting-style` |
+| Panneau « Affichage et tri » (`.display-panel`, `.display-sheet`) | `animate-sheet-up` (`@keyframes`) | `@starting-style` + transition `opacity`/`translate` |
+
+Points de conformité au guide :
+- **`scale` et `translate`**, pas `transform` : l’échelle de la fenêtre se
+  compose avec le `transform: translate(-50%, -50%)` inline qui la centre,
+  au lieu de l’écraser.
+- Les `@keyframes overlay-fade-in / overlay-window-in / overlay-sheet-in`
+  (devenus inutiles) sont supprimés.
+- Sous `prefers-reduced-motion: reduce` : le **fondu reste** (90 ms), le
+  déplacement et l’échelle partent — `@starting-style` neutre correspondant.
+
+Tests : 4 nouveaux dans `web-standards.test.tsx` (46 tests dans le fichier),
+`tsc` propre, suite complète 87 fichiers / 986 tests au vert.
+

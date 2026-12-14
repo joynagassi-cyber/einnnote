@@ -499,3 +499,44 @@ describe("Mouvement réduit ciblé (guide « motion »)", () => {
     expect(fan).toContain('from "@/lib/motion"');
   });
 });
+
+describe("Entrée et sortie des couches (guide « animate element entry and exit »)", () => {
+  const css = fs.readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+
+  it("anime les couches par @starting-style, pas par @keyframes", () => {
+    expect(css).toMatch(/@starting-style\s*\{\s*\.overlay-scrim\s*\{\s*opacity:\s*0/);
+    expect(css).toMatch(/@starting-style\s*\{\s*\.overlay-window\s*\{[^}]*opacity:\s*0[^}]*scale:\s*0\.98/s);
+    expect(css).toMatch(/@starting-style\s*\{\s*\.overlay-sheet\s*\{[^}]*translate:\s*0 14px/s);
+    expect(css).not.toContain("overlay-window-in");
+    expect(css).not.toContain("overlay-sheet-in");
+    expect(css).not.toContain("overlay-fade-in");
+  });
+
+  it("compose l’échelle avec le centrage inline (propriétés de transformation individuelles)", () => {
+    expect(css).toMatch(/\.overlay-window\s*\{[^}]*\bscale:\s*1/s);
+    expect(css).toMatch(/\.overlay-window\s*\{[^}]*\btransition:[^;]*\bscale\b/s);
+  });
+
+  it("garde l’entrée de la palette et du panneau d’affichage sans @keyframes", () => {
+    expect(css).toMatch(/@starting-style\s*\{[^@]*\.palette-panel/s);
+    expect(css).toMatch(/@starting-style\s*\{[^@]*\.display-panel,\s*\.display-sheet/s);
+    const palette = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/commands/Palette.tsx"),
+      "utf8",
+    );
+    expect(palette).toContain("palette-panel");
+    expect(palette).toContain("palette-scrim");
+    const menu = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/DisplayMenu.tsx"),
+      "utf8",
+    );
+    expect(menu).not.toContain('display-panel animate-sheet-up');
+  });
+
+  it("sous mouvement réduit, le fondu reste et le déplacement part", () => {
+    const bloc = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce) {\n  .overlay-scrim,\n  .overlay-window,"), css.length);
+    expect(bloc).toContain("transition-duration: 90ms");
+    expect(bloc).toMatch(/\.overlay-window\s*\{\s*scale:\s*1/s);
+    expect(bloc).toMatch(/\.overlay-sheet\s*\{\s*translate:\s*0 0/s);
+  });
+});
