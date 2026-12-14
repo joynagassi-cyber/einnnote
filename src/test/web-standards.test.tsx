@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -396,5 +397,62 @@ describe("Cœur de l’éditeur chargé après le premier rendu (lot G)", () => 
     const css = lire("src/index.css");
     expect(css).toContain(".editor-skeleton");
     expect(css).toMatch(/\[data-motion="reduced"\] \.editor-skeleton/);
+  });
+});
+
+describe("Politique de sécurité du contenu (CSP)", () => {
+  const html = fs.readFileSync(path.resolve(process.cwd(), "index.html"), "utf8");
+  const balise = html.match(
+    /<meta http-equiv="Content-Security-Policy" content="([^"]*)"\s*\/>/,
+  );
+
+  it("déclare une CSP en <meta>, sans marqueur non résolu", () => {
+    expect(balise).not.toBeNull();
+    expect(html).not.toContain("__CSP__");
+    expect(balise![1]).toContain("default-src 'self'");
+  });
+
+  it("durcit ce qui peut l’être, sans casser l’existant", () => {
+    const p = balise![1];
+    expect(p).toContain("object-src 'none'");
+    expect(p).toContain("base-uri 'self'");
+    expect(p).toContain("form-action 'self'");
+    expect(p).toContain("frame-src 'none'");
+    expect(p).toContain("style-src 'self' 'unsafe-inline'");
+    expect(p).toContain("connect-src 'self' https://*.supabase.co");
+  });
+
+  it("empreinte chaque script en ligne, sans autoriser l’en ligne", () => {
+    const p = balise![1];
+    const scriptSrc = p.match(/script-src ([^;]+)/)?.[1] ?? "";
+    expect(scriptSrc).not.toContain("'unsafe-inline'");
+    expect(scriptSrc).toContain("'self'");
+
+    const inline: string[] = [];
+    const motif = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+    let m: RegExpExecArray | null;
+    while ((m = motif.exec(html)) !== null) {
+      if (m[1].trim()) inline.push(m[1]);
+    }
+    expect(inline.length).toBeGreaterThan(0);
+    for (const contenu of inline) {
+      const h = `'sha256-${crypto.createHash("sha256").update(contenu, "utf8").digest("base64")}'`;
+      expect(scriptSrc).toContain(h);
+    }
+  });
+
+  it("la retire en développement, où Vite ajoute un script en ligne sans empreinte", () => {
+    const vite = fs.readFileSync(path.resolve(process.cwd(), "vite.config.ts"), "utf8");
+    expect(vite).toContain("cspEnProductionSeulement");
+    expect(vite).toMatch(/apply: "serve"/);
+    expect(vite).toMatch(/Content-Security-Policy/);
+  });
+
+  it("le script de calcul existe et reste une commande du projet", () => {
+    expect(fs.existsSync(path.resolve(process.cwd(), "scripts/csp-hash.mjs"))).toBe(true);
+    const pkg = JSON.parse(
+      fs.readFileSync(path.resolve(process.cwd(), "package.json"), "utf8"),
+    ) as { scripts?: Record<string, string> };
+    expect(pkg.scripts?.csp).toContain("csp-hash.mjs");
   });
 });

@@ -287,3 +287,44 @@ Tests : 973 / 87 fichiers au vert (4 nouveaux), `tsc` propre, `vite build` OK.
    **`hidden="until-found"`**, **CSP / Trusted Types** : inchangés.
 3. **Le morceau `3d-card` (136 ko)** et le reste des composants d'interface :
    ils ne sont chargés que par les pages qui les utilisent (déjà découpés).
+
+---
+
+## 11. Lot H — politique de sécurité du contenu (14/12/2026)
+
+Dernier point « sécurité » du plan. Le projet n’a pas de serveur à configurer :
+la CSP vit donc dans une balise `<meta>` de `index.html`.
+
+Volontairement **partielle** plutôt que cosmétique :
+
+| Directive | Valeur | Pourquoi |
+| --- | --- | --- |
+| `default-src` | `'self'` | socle |
+| `script-src` | `'self'` + 2 empreintes `sha256-…` | **pas** de `'unsafe-inline'` : seuls les deux scripts en ligne (thème, squelette) sont autorisés, par empreinte |
+| `style-src` | `'self' 'unsafe-inline'` + Google Fonts | 129 `style={{…}}` en JSX et variables de thème écrites en ligne |
+| `img-src` | `'self' data: blob: https:` | images collées, exports, couvertures |
+| `connect-src` | `'self' https://*.supabase.co wss://…` | le cloud est optionnel, hôte inconnu du HTML statique |
+| `object-src`, `base-uri`, `form-action`, `frame-src` | `'none'` / `'self'` | stricts |
+
+- `scripts/csp-hash.mjs` recalcule les empreintes et remplace `__CSP__` ;
+  branché en `prebuild` (`package.json`), idempotent.
+- `frame-ancestors` n’a pas d’effet en `<meta>` : il reste à la charge de
+  l’hébergeur, et c’est écrit dans le commentaire de la balise.
+- **La CSP est retirée en développement** (`vite.config.ts`,
+  `cspEnProductionSeulement`) : Vite y injecte un troisième script en ligne
+  (préambule React Refresh) sans empreinte, que `script-src 'self'` bloquerait
+  — le rechargement à chaud cesserait de marcher.
+
+Vérifié : 978 tests / 87 fichiers, `tsc` propre, `vite build` OK, CSP présente
+dans `dist/index.html` et absente du HTML de développement.
+
+### Ce qui reste
+
+1. **Styles en ligne** : durcir `style-src` demande de sortir les 129
+   `style={{…}}` vers des classes — chantier à part, sans bénéfice visible.
+2. **Trusted Types** : demanderait de réécrire les affectations `innerHTML`
+   (déjà gardées par DOMPurify dans `lib/editor/blocks.ts`).
+3. **Socle d’entrée (626 ko)** : React + routeur + icônes du rail ; difficile
+   à réduire sans casser l’existant.
+4. **`dialog` / `popover` natifs** et **validation native** : les formulaires
+   sont des champs contrôlés (un seul `<form>` dans l’app), le gain est faible.

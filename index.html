@@ -8,6 +8,27 @@
          navigateurs mobiles ignorent le réglage dès que la page écrit des px :
          les tailles de ce projet sont en rem, la mise en page suit donc. -->
     <meta name="text-scale" content="scale" />
+    <!--
+      Politique de sécurité du contenu (CSP), en balise <meta> : le projet
+      n’a pas de serveur à configurer, et l’hébergement statique ne pose pas
+      d’en-tête. Volontairement **partielle** plutôt que cosmétique :
+
+      - stricts ce qui peut l’être : `object-src 'none'`, `base-uri 'self'`,
+        `form-action 'self'`, `frame-src 'none'`, `media-src 'self' blob:`,
+        `worker-src 'self'`, `manifest-src 'self'` ;
+      - `script-src 'self'` **sans** `'unsafe-inline'` : l’application compte
+        deux scripts en ligne (thème avant premier rendu, retrait du squelette)
+        que Vite recopie tels quels ; ils portent donc une empreinte calculée
+        par `scripts/csp-hash.mjs`. À régénérer quand ils changent ;
+      - `style-src` tolère `'unsafe-inline'` : 129 `style={{…}}` en JSX et le
+        thème écrit des variables en ligne ;
+      - `img-src`/`connect-src` autorisent `data:`, `blob:` et l’hôte Supabase
+        (variable d’environnement, inconnue du HTML statique).
+
+      `frame-ancestors` n’a pas d’effet en <meta> : il reste du ressort de
+      l’hébergeur. Cette politique est un filet, pas une garantie.
+    -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-YqyfgUGxoEJ5KxMwPR0VD2MCIKllzU0Hpzn+N/sFhtQ=' 'sha256-UCKTB5N7Y53DIeVZY6nB7W7uneJYlogGlQQeKjOKULg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#FFFEFB" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
