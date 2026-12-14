@@ -15,7 +15,8 @@ import {
 } from "lucide-react";
 import { AppBar, EmptyState, Screen, Sheet } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
-import { NoteEditor, type NoteEditorHandle } from "@/components/editor/NoteEditor";
+import type { NoteEditorHandle } from "@/components/editor/NoteEditor";
+import { NoteEditorLazy as NoteEditor } from "@/components/editor/NoteEditorLazy";
 import { Fiche } from "@/components/note/Fiche";
 import { BoardView } from "@/components/canvas/BoardView";
 import { FicheWindow } from "@/components/note/FicheWindow";

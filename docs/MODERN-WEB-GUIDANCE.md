@@ -245,3 +245,45 @@ Vérifié : 969 tests / 87 fichiers, `vite build` OK.
   fiche ne retirerait presque rien — le coût réel est le cœur de l’éditeur.
   Piste suivante : charger le cœur de l’éditeur *après* le premier rendu de
   l’écran, avec un repli `RouteFallback` déjà en place.
+
+---
+
+## 10. Lot G — le cœur de l'éditeur après le premier rendu (14/12/2026)
+
+Le morceau `Editor` (1,2 Mo) restait le plus gros poste après le lot E. Il est
+fait de Domternal/ProseMirror, de la coloration `lowlight` (déjà en mode
+`common`) et du jeu d'emojis.
+
+- `NoteEditorLazy.tsx` : coquille typée qui charge `NoteEditor` par
+  `lazyNamed()` (`lazyPage.ts`) — `NoteEditor` est un export **nommé**, pas de
+  `default`, donc `React.lazy` ne peut pas l'attendre directement. Elle porte
+  aussi `EditorSkeleton`, repli aux couleurs du thème, coupé si le mouvement
+  est réduit.
+- `Editor.tsx` n'importe plus `NoteEditor` qu'en type ; la fiche et le titre
+  s'affichent tout de suite, le cartouche de texte arrive après.
+- Couture de test : `lazyPage.eager.tsx` résout les modules **au premier
+  rendu** (et non à l'évaluation) — `Editor.tsx` importe `NoteEditorLazy.tsx`,
+  qui appelle `lazyNamed` au chargement : résoudre dans l'ordre de l'évaluation
+  créait un cycle d'import (`byName`/`modules` en zone morte).
+- `lazyNamed` accepte un export nommé ; le glob de test cite `NoteEditor.tsx`
+  nommément pour ne pas s'auto-attraper.
+
+Résultat (`pnpm build`) :
+
+| Morceau | Avant | Après |
+| --- | --- | --- |
+| Page `Editor` | 1 201 ko (tout inclus) | 107 ko |
+| Cœur `NoteEditor` | dans le morceau de la page | **512 ko, chargé après le premier rendu** |
+
+Tests : 973 / 87 fichiers au vert (4 nouveaux), `tsc` propre, `vite build` OK.
+
+### Ce qui reste après G
+
+1. **Le morceau d'entrée (628 ko)** : React, le routeur, `lucide-react`
+   (60 icônes importées), `date-fns`, `@supabase/supabase-js` (209 ko dans son
+   propre morceau `dist-*`). Les icônes isolées sont déjà découpées par
+   Rolldown ; le reste est le socle, difficile à réduire sans casser.
+2. **`dialog` / `popover` natifs**, **validation native des formulaires**,
+   **`hidden="until-found"`**, **CSP / Trusted Types** : inchangés.
+3. **Le morceau `3d-card` (136 ko)** et le reste des composants d'interface :
+   ils ne sont chargés que par les pages qui les utilisent (déjà découpés).

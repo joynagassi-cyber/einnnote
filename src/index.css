@@ -671,6 +671,31 @@
     animation: none;
   }
 
+  /* ---------- Chargement du cœur de l’éditeur ----------
+     Le cartouche de texte arrive après le premier rendu (voir
+     `NoteEditorLazy`). Le repli occupe la même place et les mêmes couleurs
+     pour que l’arrivée du vrai éditeur ne déplace rien. */
+  .editor-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 4px 0;
+  }
+  .editor-skeleton > i {
+    display: block;
+    height: 15px;
+    border-radius: 6px;
+    background: var(--line);
+    animation: route-fallback-pulse 1.4s ease-in-out infinite;
+  }
+  .editor-skeleton > i:nth-child(1) { width: 92%; }
+  .editor-skeleton > i:nth-child(2) { width: 78%; animation-delay: 90ms; }
+  .editor-skeleton > i:nth-child(3) { width: 88%; animation-delay: 180ms; }
+  .editor-skeleton > i:nth-child(4) { width: 54%; animation-delay: 270ms; }
+  [data-motion="reduced"] .editor-skeleton > i {
+    animation: none;
+  }
+
   /* ---------- Icônes ----------
      lucide-react dessine en `currentColor` : une icône prend la couleur du
      texte qui l’entoure, donc l’accent, l’état actif et le contraste élevé

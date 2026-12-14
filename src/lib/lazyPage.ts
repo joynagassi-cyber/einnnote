@@ -15,6 +15,24 @@ import { lazy, type ComponentType } from "react";
 export function lazyPage<P extends object>(
   _name: string,
   loader: () => Promise<{ default: ComponentType<P> }>,
+  _exportName?: string,
 ): ComponentType<P> {
   return lazy(loader) as unknown as ComponentType<P>;
+}
+
+/**
+ * Variante pour un composant exporté **nommé** (sans `default`), comme
+ * `NoteEditor`. Elle construit le `default` que `React.lazy` attend.
+ */
+export function lazyNamed<P extends object>(
+  name: string,
+  loader: () => Promise<Record<string, unknown>>,
+  exportName: string,
+): ComponentType<P> {
+  void name;
+  void exportName;
+  return lazy(async () => {
+    const module = await loader();
+    return { default: module[exportName] as ComponentType<P> };
+  }) as unknown as ComponentType<P>;
 }

@@ -366,3 +366,35 @@ describe("Préchargement des morceaux d’écran", () => {
     expect(app).toContain("registerRouteLoaders(");
   });
 });
+
+describe("Cœur de l’éditeur chargé après le premier rendu (lot G)", () => {
+  const lire = (f: string) => fs.readFileSync(path.resolve(process.cwd(), f), "utf8");
+
+  it("isole NoteEditor derrière une coquille paresseuse", () => {
+    const coquille = lire("src/components/editor/NoteEditorLazy.tsx");
+    expect(coquille).toContain("lazyNamed");
+    expect(coquille).toContain("Chargement de l’éditeur");
+    expect(coquille).toMatch(/export function NoteEditorLazy/);
+    expect(coquille).toMatch(/export function EditorSkeleton/);
+  });
+
+  it("la page Éditeur n’importe plus NoteEditor directement", () => {
+    const page = lire("src/pages/Editor.tsx");
+    expect(page).not.toMatch(/^import \{ NoteEditor \}/m);
+    expect(page).toContain('from "@/components/editor/NoteEditorLazy"');
+    /* Le type de la ref reste un import de type : il ne pèse rien à l’exécution. */
+    expect(page).toMatch(/import type \{ NoteEditorHandle \}/);
+  });
+
+  it("lazyNamed construit le default attendu par React.lazy", () => {
+    const src = lire("src/lib/lazyPage.ts");
+    expect(src).toMatch(/export function lazyNamed/);
+    expect(src).toContain("default: module[exportName]");
+  });
+
+  it("porte un repli de chargement aux couleurs du thème", () => {
+    const css = lire("src/index.css");
+    expect(css).toContain(".editor-skeleton");
+    expect(css).toMatch(/\[data-motion="reduced"\] \.editor-skeleton/);
+  });
+});
