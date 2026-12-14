@@ -1159,6 +1159,27 @@
   width: 344px;
   max-height: min(78dvh, 640px);
   border-radius: 16px;
+  /* Repli (avant ancrage CSS) : collé en haut à droite du déclencheur. */
+  top: calc(100% + 8px);
+  right: 0;
+}
+
+/* Ancre native : le panneau reste accroché au bouton et se retourne aux
+   bords de la fenêtre (`flip-block`, `flip-inline`). Sans support, le repli
+   ci-dessus reste seul en place — rien ne bouge. */
+@supports (position-area: block-end) {
+  /* Une seule ancre à la fois : le nom n'est posé que sur le bouton ouvert. */
+  .display-trigger[aria-expanded="true"] {
+    anchor-name: --display-trigger;
+  }
+  .display-panel {
+    position-anchor: --display-trigger;
+    inset: auto;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    margin-block: 8px 0;
+    margin-inline: 0;
+  }
 }
 
 .display-sheet {

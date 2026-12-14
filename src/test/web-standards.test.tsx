@@ -633,3 +633,33 @@ describe("Courbes physiques (guide « physics based easing »)", () => {
     expect(css).toMatch(/:root\[data-motion="reduced"\] \.fab \{\s*transition: box-shadow 160ms ease;\s*\}/);
   });
 });
+
+describe("Ancrage CSS du panneau (guide « viewport-aware-dropdowns »)", () => {
+  const css = fs.readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+  const tsx = fs.readFileSync(
+    path.resolve(process.cwd(), "src/components/DisplayMenu.tsx"),
+    "utf8",
+  );
+
+  it("relie le panneau à son déclencheur, uniquement sous @supports", () => {
+    const bloc = css.slice(css.indexOf("@supports (position-area: block-end)"));
+    expect(bloc).toContain("anchor-name: --display-trigger");
+    expect(bloc).toContain("position-anchor: --display-trigger");
+    expect(bloc).toContain("position-area: block-end span-inline-end");
+    expect(bloc).toContain("position-try-fallbacks: flip-block, flip-inline");
+    // Le nom d'ancre n'est posé que sur le bouton ouvert.
+    expect(bloc).toContain('.display-trigger[aria-expanded="true"]');
+  });
+
+  it("garde le positionnement de repli hors @supports", () => {
+    const avant = css.slice(css.indexOf(".display-panel {"), css.indexOf("@supports (position-area: block-end)"));
+    expect(avant).toContain("top: calc(100% + 8px)");
+    expect(avant).toContain("right: 0");
+  });
+
+  it("le déclencheur porte la classe d'ancre et le panneau n’a plus de style inline", () => {
+    expect(tsx).toContain('display-trigger notion-btn');
+    expect(tsx).not.toContain('style={{ right: 0, top: "calc(100% + 8px)" }}');
+    expect(tsx).toContain('aria-expanded={open}');
+  });
+});

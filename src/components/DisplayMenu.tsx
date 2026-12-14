@@ -370,7 +370,7 @@ export function DisplayMenu({
         onClick={() => setOpen((value) => !value)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="notion-btn shrink-0 gap-1.5 text-[12.5px]"
+        className="display-trigger notion-btn shrink-0 gap-1.5 text-[12.5px]"
       >
         <SlidersHorizontal size={14} aria-hidden />
         {label}
@@ -384,7 +384,6 @@ export function DisplayMenu({
             role="dialog"
             aria-label="Affichage et tri"
             className="display-panel"
-            style={{ right: 0, top: "calc(100% + 8px)" }}
           >
             {panelBody}
           </div>

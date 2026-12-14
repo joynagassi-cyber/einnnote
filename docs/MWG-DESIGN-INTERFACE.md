@@ -82,7 +82,7 @@ titres longs. `field-sizing: content` (guide
 `form-fields-automatically-fit-contents`) les laisse grandir avec le contenu
 et supprime les barres de défilement internes.
 
-### D. `anchor-positioning` / `position-area` — **❌**
+### D. `anchor-positioning` / `position-area` — **✅ fait (lot N)**
 
 Aucune occurrence. Les popovers de `DisplayMenu`, `TopBar` et `Palette` sont
 positionnés au calcul (classes/TopBar). Le guide `css-layout` et

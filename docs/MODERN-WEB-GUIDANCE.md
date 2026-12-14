@@ -488,3 +488,25 @@ retour au repos), plus vivant qu'un `ease-out` pour un appui ou un survol.
 Tests : 3 nouveaux dans `web-standards.test.tsx` (55 tests dans le fichier),
 `tsc` propre, `vite build` OK.
 
+---
+
+## 17. Lot N — ancrage natif du panneau « Affichage et tri » (14/12/2026)
+
+Guide : **`viewport-aware-dropdowns`** (`anchor-name`, `position-anchor`,
+`position-area`, `position-try-fallbacks`). Support limité (Chrome/Edge 157,
+Safari 27, pas Firefox) : tout est derrière `@supports (position-area: block-end)`.
+
+- `.display-panel` porte désormais le repli en CSS (`top: calc(100% + 8px)`,
+  `right: 0`) au lieu d'un `style` inline dans `DisplayMenu.tsx` — même rendu
+  dans tous les navigateurs, et le repli reste lisible.
+- Sous `@supports`, le bouton ouvert (`.display-trigger[aria-expanded="true"]`)
+  devient l'ancre `--display-trigger` ; le panneau s'y accroche en
+  `block-end span-inline-end` et se retourne aux bords (`flip-block`,
+  `flip-inline`, `flip-block flip-inline`). Plus de calcul, plus de
+  dépassement hors écran.
+- Aucun `inset: auto` hors `@supports` : sans ancrage natif, le panneau garde
+  exactement sa place actuelle (leçon du guide, repli préservé).
+- Le tiroir mobile `.display-sheet` reste fixé en bas : hors périmètre.
+
+Tests : 3 nouveaux dans `web-standards.test.tsx`, `tsc` propre, `vite build` OK.
+
