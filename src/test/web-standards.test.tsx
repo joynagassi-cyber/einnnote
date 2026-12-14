@@ -611,3 +611,25 @@ describe("Selects natifs accordés au thème (guide « branded select styling »
     }
   });
 });
+
+describe("Courbes physiques (guide « physics based easing »)", () => {
+  const css = fs.readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+
+  it("déclare un repli cubic-bezier avant la surcharge linear()", () => {
+    const i = css.indexOf("--ease-spring: cubic-bezier");
+    const j = css.indexOf("--ease-spring: linear(");
+    expect(i).toBeGreaterThan(-1);
+    expect(j).toBeGreaterThan(i);
+  });
+
+  it("applique la courbe à transform uniquement, jamais à opacity", () => {
+    expect(css).toMatch(/transform 260ms var\(--ease-spring\)/);
+    expect(css).toMatch(/transition: transform 240ms var\(--ease-spring\)/);
+    expect(css).not.toMatch(/opacity[^;{}]*var\(--ease-spring\)/);
+  });
+
+  it("retombe sur transition: none en mouvement réduit", () => {
+    expect(css).toMatch(/:root\[data-motion="reduced"\] \.jcard,[\s\S]*?transition: none;/);
+    expect(css).toMatch(/:root\[data-motion="reduced"\] \.fab \{\s*transition: box-shadow 160ms ease;\s*\}/);
+  });
+});

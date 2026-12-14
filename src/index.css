@@ -56,6 +56,22 @@
 /* Le fondu. On n’anime **que** ces sept variables : animer `--bg` ou `--ink`
    ferait clignoter toute la page à chaque frappe dans les réglages. */
 :root {
+  /* Courbes physiques (`linear()`, guide « physics based easing ») : un léger
+     dépassement puis retour au repos, plus naturel qu'un `ease-out` pour les
+     micro-gestes. Le `cubic-bezier` est déclaré avant, pour les navigateurs
+     qui ignorent `linear()` ; la surcharge l'emporte partout ailleurs. */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-spring: linear(
+    0, 0.017 0.9%, 0.063 1.9%, 0.224 3.9%, 1.116 8.8%, 1.375 10.5%,
+    1.527 12.1%, 1.565 12.8%, 1.585 13.6%, 1.581 14.4%, 1.559 15.2%,
+    1.458 16.9%, 0.937 21.6%, 0.784 23.4%, 0.693 25%, 0.67 25.8%,
+    0.657 26.7%, 0.671 28.1%, 0.729 29.7%, 1.042 34.6%, 1.13 36.2%,
+    1.182 37.7%, 1.201 39.3%, 1.192 40.8%, 1.156 42.4%, 0.977 47%,
+    0.925 48.6%, 0.894 50.2%, 0.882 51.8%, 0.887 53.3%, 0.907 54.9%,
+    1.045 60.5%, 1.069 63%, 1.059 65%, 0.979 70.4%, 0.96 73.4%,
+    0.966 75.7%, 1.013 81.1%, 1.024 84.1%, 0.986 93.6%, 1.008 98.8%,
+    0.995 99.4%, 1
+  );
   transition:
     --primary 800ms cubic-bezier(0.22, 0.61, 0.36, 1),
     --primary-foreground 800ms cubic-bezier(0.22, 0.61, 0.36, 1),
@@ -1033,6 +1049,12 @@
 }
 :root[data-motion="reduced"] .fab {
   transition: box-shadow 160ms ease;
+}
+/* Mouvement réduit au niveau système : la même courbe, sans le rebond. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ease-spring: linear(0, 1);
+  }
 }
 :root[data-motion="reduced"] .fan-dot {
   transition: background-color 220ms ease;
@@ -3008,7 +3030,9 @@
     0 1px 0 0 color-mix(in srgb, var(--on-accent) 18%, transparent) inset,
     0 14px 28px -12px color-mix(in srgb, var(--accent) 65%, transparent),
     0 3px 8px -4px rgba(0, 0, 0, 0.28);
-  transition: transform 160ms ease, box-shadow 160ms ease;
+  transition:
+    transform 260ms var(--ease-spring),
+    box-shadow 160ms ease;
 }
 .fab:active {
   transform: scale(0.96);
@@ -4284,7 +4308,7 @@
   flex-direction: column;
   text-align: left;
   border-radius: 10px;
-  transition: transform 160ms ease;
+  transition: transform 240ms var(--ease-spring);
 }
 .jcard:hover .jbook {
   transform: translateY(-3px);

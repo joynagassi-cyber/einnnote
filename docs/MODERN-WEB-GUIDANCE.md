@@ -464,3 +464,27 @@ sans support gardent leur `<select>` natif, aucune régression.
 Tests : 3 nouveaux dans `web-standards.test.tsx` (52 tests dans le fichier),
 `tsc` propre, `vite build` OK.
 
+---
+
+## 16. Lot M — courbes physiques avec `linear()` (14/12/2026)
+
+Guide : **`physics-based-easing`**. Un `linear()` décrit une courbe à points
+échantillonnés : ici un rappel élastique léger (dépassement à ~1.08, puis
+retour au repos), plus vivant qu'un `ease-out` pour un appui ou un survol.
+
+- Variable `--ease-spring` dans `:root`, **déclarée deux fois** : un
+  `cubic-bezier(0.34, 1.56, 0.64, 1)` d'abord (repli), puis le `linear(...)`.
+  Un navigateur qui ne connaît pas `linear()` ignore la seconde déclaration
+  et garde la première. Durée toujours portée par la déclaration `transition`
+  — `linear()` ne porte jamais de durée.
+- Appliquée à `transform` seulement : `.fab` (appui, 260 ms) et `.jcard`
+  (survol, 240 ms). Jamais à `opacity` : un rebond sur l'opacité paraît
+  cassé.
+- Mouvement réduit : `:root[data-motion="reduced"]` retire déjà la
+  transition de `.fab` et `.jcard` ; en plus, une
+  `@media (prefers-reduced-motion: reduce)` remplace `--ease-spring` par
+  `linear(0, 1)` — la même durée, sans rebond.
+
+Tests : 3 nouveaux dans `web-standards.test.tsx` (55 tests dans le fichier),
+`tsc` propre, `vite build` OK.
+

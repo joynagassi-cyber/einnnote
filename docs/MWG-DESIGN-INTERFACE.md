@@ -97,7 +97,7 @@ système. `branded-select-styling` propose `appearance: base-select` pour
 styler le bouton et le listbox natifs. Chromium seulement : à traiter comme une
 amélioration progressive.
 
-### F. Mouvement « physics-based easing » — **❌**
+### F. Mouvement « physics-based easing » — **✅ fait (lot M)**
 
 Aucune occurrence de courbe `linear()`. Le guide `physics-based-easing` donne
 des courbes `linear()` pour un ressenti plus naturel sur les bascules (menus,
