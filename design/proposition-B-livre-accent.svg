@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Einnote — proposition B, livre ouvert et accent">
+  <title>Einnote — proposition B, livre ouvert et accent</title>
+  <rect width="512" height="512" rx="116" fill="#FFFDF8"/>
+  <g fill="#0F766E">
+    <circle cx="256" cy="172" r="30"/>
+    <polygon points="92,296 236,262 236,378 92,412"/>
+    <polygon points="420,296 276,262 276,378 420,412"/>
+  </g>
+</svg>

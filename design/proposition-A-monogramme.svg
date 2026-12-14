@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Einnote — proposition A, monogramme É">
+  <title>Einnote — proposition A, monogramme É</title>
+  <rect width="512" height="512" rx="116" fill="#0F766E"/>
+  <g fill="#FFFDF8">
+    <rect x="176" y="180" width="46" height="212"/>
+    <rect x="176" y="180" width="164" height="42"/>
+    <rect x="176" y="268" width="132" height="34"/>
+    <rect x="176" y="350" width="164" height="42"/>
+    <polygon points="248,114 326,114 346,152 268,152"/>
+  </g>
+</svg>
