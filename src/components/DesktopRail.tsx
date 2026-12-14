@@ -47,6 +47,7 @@ import {
   useDesktopShortcuts,
 } from "@/lib/useDesktopShortcuts";
 import { Sheet } from "@/components/Layout";
+import { prefetchRoute } from "@/lib/prefetchRoutes";
 import { useNavStore } from "@/stores/useNavStore";
 import { resolveItems, type NavId } from "@/lib/navigation";
 import { NoteIconView } from "@/components/note/NoteIconView";
@@ -629,6 +630,7 @@ export function DesktopRail({
                 label={item.label}
                 badge={item.id === "review" && due > 0 ? due : undefined}
                 active={isMain(item.to)}
+                prefetch={item.to}
                 selected={dragId === item.id}
                 outlined={Boolean(dragId)}
                 onClick={() => {
@@ -1096,6 +1098,7 @@ function RailItem({
   outlined = false,
   onClick,
   handle,
+  prefetch,
 }: {
   icon: LucideIcon;
   label: string;
@@ -1106,6 +1109,8 @@ function RailItem({
   outlined?: boolean;
   onClick: () => void;
   handle?: ReactNode;
+  /** Route dont le morceau est préchargé au survol et au focus. */
+  prefetch?: string;
 }) {
   return (
     <div
@@ -1122,6 +1127,8 @@ function RailItem({
       <button
         type="button"
         onClick={onClick}
+        onPointerEnter={prefetch ? () => prefetchRoute(prefetch) : undefined}
+        onFocus={prefetch ? () => prefetchRoute(prefetch) : undefined}
         aria-current={active ? "page" : undefined}
         aria-pressed={selected || undefined}
         aria-label={compact ? label : undefined}

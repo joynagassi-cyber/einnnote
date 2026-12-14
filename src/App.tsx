@@ -1,5 +1,6 @@
 import { Suspense, useEffect, type ReactNode } from "react";
 import { lazyPage } from "@/lib/lazyPage";
+import { registerRouteLoaders } from "@/lib/prefetchRoutes";
 import {
   BrowserRouter,
   Navigate,
@@ -60,6 +61,40 @@ function RouteFallback() {
     </div>
   );
 }
+
+/**
+ * Carte route → chargeur, pour le préchargement au survol.
+ *
+ * L’ordre n’importe pas : `prefetchRoute` retient la correspondance la plus
+ * longue, donc `/spaces/:id/graph` l’emporte sur `/spaces`. Les clés sont des
+ * **préfixes** de chemin, pas des motifs de routeur.
+ */
+registerRouteLoaders({
+  "/": () => import("@/pages/Library"),
+  "/new": () => import("@/pages/ChooseMethod"),
+  "/review": () => import("@/pages/Review"),
+  "/review/session": () => import("@/pages/ReviewSession"),
+  "/review/settings": () => import("@/pages/ReviewSettings"),
+  "/calendar": () => import("@/pages/Calendar"),
+  "/stats": () => import("@/pages/Stats"),
+  "/spaces": () => import("@/pages/Spaces"),
+  "/spaces/:id/graph": () => import("@/pages/ProjectGraph"),
+  "/journals": () => import("@/pages/Journals"),
+  "/note": () => import("@/pages/Editor"),
+  "/mindmap": () => import("@/pages/MindMap"),
+  "/vault": () => import("@/pages/VaultSpace"),
+  "/settings": () => import("@/pages/Settings"),
+  "/settings/appearance": () => import("@/pages/Appearance"),
+  "/settings/personalization": () => import("@/pages/Personalization"),
+  "/settings/cloud": () => import("@/pages/CloudSettings"),
+  "/settings/navigation": () => import("@/pages/NavSettings"),
+  "/learn": () => import("@/pages/Learn"),
+  "/cards": () => import("@/pages/CardStudio"),
+  "/preview": () => import("@/pages/Preview"),
+  "/data": () => import("@/pages/DataBackup"),
+  "/trash": () => import("@/pages/Trash"),
+  "/about": () => import("@/pages/About"),
+});
 
 const App = () => (
   <>

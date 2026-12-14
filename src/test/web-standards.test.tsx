@@ -296,3 +296,73 @@ describe("Découpage des écrans (chargement à la demande)", () => {
     expect(css).toContain(".route-fallback");
   });
 });
+
+describe("Préchargement des morceaux d’écran", () => {
+  it("déclenche chaque chargeur une seule fois, et seulement pour une route connue", async () => {
+    const { prefetchRoute, registerRouteLoaders, resetRouteLoaders } = await import(
+      "@/lib/prefetchRoutes"
+    );
+    resetRouteLoaders();
+
+    const appels: string[] = [];
+    registerRouteLoaders({
+      "/": () => {
+        appels.push("/");
+        return Promise.resolve({});
+      },
+      "/review": () => {
+        appels.push("/review");
+        return Promise.resolve({});
+      },
+      "/spaces": () => {
+        appels.push("/spaces");
+        return Promise.resolve({});
+      },
+    });
+
+    /* Une route connue : le chargeur part. */
+    prefetchRoute("/review");
+    prefetchRoute("/review");
+    expect(appels).toEqual(["/review"]);
+
+    /* Les paramètres sont ignorés dans la correspondance. */
+    prefetchRoute("/spaces/abc123?tab=notes");
+    expect(appels).toContain("/spaces");
+
+    /* Route inconnue : rien ne part, et rien ne lève. */
+    prefetchRoute("/inexistant");
+    expect(appels).not.toContain("/inexistant");
+
+    /* La correspondance la plus longue gagne. */
+    resetRouteLoaders();
+    const longs: string[] = [];
+    registerRouteLoaders({
+      "/spaces": () => {
+        longs.push("/spaces");
+        return Promise.resolve({});
+      },
+      "/spaces/:id/graph": () => {
+        longs.push("/graph");
+        return Promise.resolve({});
+      },
+    });
+    prefetchRoute("/spaces/xyz/graph");
+    expect(longs).toEqual(["/graph"]);
+    resetRouteLoaders();
+  });
+
+  it("raccorde le rail et la barre mobile au préchargeur", () => {
+    const lire = (f: string) =>
+      fs.readFileSync(path.resolve(process.cwd(), f), "utf8");
+    const rail = lire("src/components/DesktopRail.tsx");
+    const mobile = lire("src/components/Layout.tsx");
+    for (const fichier of [rail, mobile]) {
+      expect(fichier).toContain("prefetchRoute");
+      expect(fichier).toMatch(/onPointerEnter=\{prefetch/);
+      expect(fichier).toMatch(/onFocus=\{prefetch/);
+    }
+    /* La carte des routes vit dans App.tsx, seule source des import(). */
+    const app = lire("src/App.tsx");
+    expect(app).toContain("registerRouteLoaders(");
+  });
+});

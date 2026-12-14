@@ -21,6 +21,7 @@ import { useToast } from "@/stores/useToast";
 import { applySettingsToDom, useAppStore } from "@/stores/useAppStore";
 import { useNavItems } from "@/stores/useNavStore";
 import { resolveItems, splitMobile } from "@/lib/navigation";
+import { prefetchRoute } from "@/lib/prefetchRoutes";
 import { NavMoreMenu } from "@/components/Fab";
 import { useViewNavigate } from "@/lib/useViewNavigate";
 
@@ -149,6 +150,7 @@ export function BottomNav() {
             icon={item.icon}
             badge={item.id === "review" ? due : undefined}
             active={isActive(item.to)}
+            prefetch={item.to}
             onClick={() => navigate(item.to)}
           />
         ))}
@@ -197,17 +199,22 @@ function NavButton({
   badge,
   active,
   onClick,
+  prefetch,
 }: {
   label: string;
   icon: LucideIcon;
   badge?: number;
   active: boolean;
   onClick: () => void;
+  /** Route dont le morceau est préchargé au survol et au focus. */
+  prefetch?: string;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      onPointerEnter={prefetch ? () => prefetchRoute(prefetch) : undefined}
+      onFocus={prefetch ? () => prefetchRoute(prefetch) : undefined}
       data-active={active}
       aria-current={active ? "page" : undefined}
       className="nav-item"

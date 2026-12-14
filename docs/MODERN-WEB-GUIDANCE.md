@@ -202,10 +202,46 @@ Tests : 965 / 87 fichiers au vert (2 nouveaux sur le découpage).
    focus, retour de focus et verrou de défilement ; migrer demande ses tests.
 3. **Validation native des formulaires** (`:user-invalid`, `required`) :
    aucun formulaire n'utilise aujourd'hui les messages du navigateur.
-4. **`prefers-contrast: more`** : seul un réglage « contraste élevé » manuel
-   existe ; la préférence système n'est pas lue.
+4. ~~`prefers-contrast: more`~~ — **déjà couvert** : `useAppStore.ts:251` lit
+   la préférence système et `Layout.tsx:396` écoute ses changements, de même
+   que `prefers-reduced-transparency`. Mon audit précédent se trompait (il ne
+   cherchait que dans le CSS).
 5. **`search-hidden-content`** (`hidden="until-found"`) pour les sections
    repliées de la bibliothèque.
 6. **CSP / Trusted Types** : rien en place, à décider.
 7. **`legacy-scan`** (35 points : copies de tableaux, `structuredClone`) :
    style, sans effet sur l'interface.
+
+## 9. Lot F — précharger l’écran vers lequel on va (14/12/2026)
+
+Une fois les routes découpées (lot E), le clic sur « Révision » déclenchait le
+téléchargement du morceau **au moment du clic** : la navigation attendait le
+réseau.
+
+- `src/lib/prefetchRoutes.ts` : carte route → chargeur, déclarée par une seule
+  fonction `registerRouteLoaders`, posée dans `App.tsx` (jamais une seconde
+  liste à maintenir). `prefetchRoute(path)` retient la correspondance la plus
+  spécifique, ignore les segments `:param` dynamiques et les paramètres
+  d’URL, et ne lance chaque chargeur qu’une fois.
+- `DesktopRail` et la barre mobile (`Layout.tsx`) appellent `prefetchRoute`
+  sur `onPointerEnter` et `onFocus` — jamais au chargement de la page : on ne
+  paie que ce que l’utilisateur montre qu’il veut.
+- Un échec de préchargement est silencieux : la route se charge normalement
+  au clic.
+
+Vérifié : 969 tests / 87 fichiers, `vite build` OK.
+
+### Notes d’audit
+
+- **Speculation Rules** (`improve-next-page-load-performance`) : non
+  applicables ici — elles ne servent que les navigations entre documents, or
+  Einnote est une SPA et ses liens sont des `<button>` avec `navigate()`, pas
+  des `<a href>`. Le préchargement au survol en est l’équivalent utile.
+- **`prefers-contrast` / `prefers-reduced-transparency`** : déjà lus (voir
+  point 4 corrigé).
+- **Le morceau `Editor` (1,2 Mo)** reste le plus gros poste : il est fait de
+  Domternal/ProseMirror, de la coloration `lowlight` (déjà en mode `common`,
+  36 langages) et du jeu d’emojis. Découper `BoardView`, la galerie ou la
+  fiche ne retirerait presque rien — le coût réel est le cœur de l’éditeur.
+  Piste suivante : charger le cœur de l’éditeur *après* le premier rendu de
+  l’écran, avec un repli `RouteFallback` déjà en place.
