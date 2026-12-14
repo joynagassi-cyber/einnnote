@@ -666,7 +666,7 @@ export default function MindMap() {
           }}
         >
           <Plus size={14} aria-hidden />
-          Frère (Entrée)
+          Frère (Maj+Entrée)
         </button>
         <button type="button" onClick={() => createShape(defaultShape)}>
           <Plus size={14} aria-hidden />
@@ -1005,6 +1005,11 @@ export default function MindMap() {
           }
           if (mod && event.key.toLowerCase() === "y") { event.preventDefault(); redoMap(); return; }
           if (!selectedId) return;
+          if (event.key === "Tab" && !event.shiftKey) {
+            event.preventDefault();
+            addChild(selectedId, "right");
+            return;
+          }
           if (event.key === "Enter") {
             event.preventDefault();
             if (event.shiftKey) addSibling(selectedId); else addChild(selectedId, "right");
@@ -1304,6 +1309,15 @@ export default function MindMap() {
             <input
               id="node-text"
               value={draftText}
+              onKeyDown={(event) => {
+                if (!event.defaultPrevented && submitsOnEnter(event)) {
+                  event.preventDefault();
+                  if (draftText.trim()) {
+                    updateMindNode(map.id, editing.id, { text: draftText.trim() });
+                  }
+                  setEditingId(null);
+                }
+              }}
               onChange={(event) => {
                 setDraftText(event.target.value);
                 updateMindNode(map.id, editing.id, { text: event.target.value });

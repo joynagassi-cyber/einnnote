@@ -598,6 +598,19 @@ export function NoteEditor({
     const dom = editor.view.dom;
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && target.closest("input, textarea")) return;
+      if (event.key === "Tab" && !editor.isEditable) return;
+      if (event.key === "Tab" && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        if (tagMenuRef.current || hostRef.current?.inTable()) return;
+        const attrs = hostRef.current?.attrs();
+        if (!attrs || !(attrs.bullet || attrs.ordered || attrs.task)) return;
+        const delta = event.shiftKey ? -1 : 1;
+        if ((delta > 0 && attrs.indent >= 3) || (delta < 0 && attrs.indent <= 0)) return;
+        if (hostRef.current?.changeIndent(delta)) event.preventDefault();
+        return;
+      }
       if (
         (event.metaKey || event.ctrlKey) &&
         event.shiftKey &&

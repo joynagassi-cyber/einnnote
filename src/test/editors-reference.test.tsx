@@ -16,6 +16,10 @@ function Board() {
   const [mode, setMode] = useState<"text" | "board" | "split">("board");
   return <BoardView elements={els} onChange={set} viewMode={mode} onViewModeChange={setMode} textPane={<p>Bloc note</p>} onCreateQuestion={() => {}} />;
 }
+function BoardWithPosition() {
+  const [els, set] = useState<WhiteboardElement[]>([{ id: "a", kind: "rect", x: 0, y: 0, w: 80, h: 40, text: "V1", color: "var(--ink)" }]);
+  return <><BoardView elements={els} onChange={set} /><output aria-label="Position horizontale">{els[0]?.x}</output></>;
+}
 
 describe("composants de référence", () => {
   it("lie une fiche au clavier", () => {
@@ -34,6 +38,34 @@ describe("composants de référence", () => {
     fireEvent.keyDown(board, { key: "z", ctrlKey: true });
     expect(screen.getByRole("heading", { name: "Objets (1)" })).toBeTruthy();
   });
+  it("Échap quitte le mode Présenter et les touches +, −, 0 règlent le zoom", () => {
+    const frame: WhiteboardElement = { id: "frame", kind: "frame", x: 0, y: 0, w: 240, h: 140, text: "Cadre 1", color: "var(--ink)" };
+    render(<BoardView elements={[frame]} onChange={() => {}} />);
+    const present = screen.getByRole("button", { name: "Présenter les cadres" });
+    fireEvent.click(present);
+    expect(present.getAttribute("aria-pressed")).toBe("true");
+    const board = screen.getByRole("group", { name: /Planche de la note/ });
+    fireEvent.keyDown(board, { key: "Escape" });
+    expect(present.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.keyDown(board, { key: "+" });
+    expect(screen.getByText("110 %")).toBeTruthy();
+    fireEvent.keyDown(board, { key: "-" });
+    expect(screen.getByText("100 %")).toBeTruthy();
+    fireEvent.keyDown(board, { key: "0" });
+    expect(screen.getByText("100 %")).toBeTruthy();
+  });
+
+  it("coalesce les déplacements répétés en une seule étape d’annulation", () => {
+    render(<BoardWithPosition />);
+    fireEvent.click(screen.getByRole("button", { name: /Rectangle : V1/ }));
+    const board = screen.getByRole("group", { name: /Planche de la note/ });
+    fireEvent.keyDown(board, { key: "ArrowRight" });
+    fireEvent.keyDown(board, { key: "ArrowRight" });
+    expect(screen.getByLabelText("Position horizontale").textContent).toBe("2");
+    fireEvent.keyDown(board, { key: "z", ctrlKey: true });
+    expect(screen.getByLabelText("Position horizontale").textContent).toBe("0");
+  });
+
   it("expose les outils avancés et garde une vue texte / planche / les deux", () => {
     render(<Board />);
     for (const name of ["Image", "Présenter les cadres", "Exporter en SVG", "Exporter en PNG", "Points", "Quadrillé", "Uni"]) {
