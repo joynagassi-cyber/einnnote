@@ -114,7 +114,7 @@ describe("Typographie et cibles (« Respect OS text scale », « Improve text la
   });
 
   it("taille le texte des notes en rem et son interligne sans unité", () => {
-    expect(css).toMatch(/--note-size:\s*1\.0625rem/);
+    expect(css).toMatch(/--note-size:\s*0\.875rem/);
     expect(css).toMatch(/--note-leading:\s*[\d.]+;/);
     expect(css).not.toMatch(/--note-leading:\s*\d+px/);
   });

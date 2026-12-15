@@ -106,8 +106,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   graphLabels: false,
   graphEchoes: true,
   graphAnimate: false,
-  font: "literata",
-  fontSize: 17,
+  font: "inter",
+  fontSize: 14,
   contrast: "off",
   motion: "system",
   transparency: "system",
@@ -135,6 +135,18 @@ export function withDefaults(settings?: Partial<AppSettings>): AppSettings {
         ...(settings?.review?.reminder ?? {}),
       },
     },
+  };
+}
+
+/** Met à jour l’ancien couple typographique par défaut sans écraser un choix divergent. */
+export function migrateSettings(persisted: unknown): { settings: AppSettings } {
+  const state = persisted as { settings?: Partial<AppSettings> } | undefined;
+  const previous = state?.settings;
+  const wasPreviousDefault = previous?.font === "literata" && previous.fontSize === 17;
+  return {
+    settings: withDefaults(
+      wasPreviousDefault ? { ...previous, font: "inter", fontSize: 14 } : previous,
+    ),
   };
 }
 
@@ -463,13 +475,11 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: "engram.settings.v1",
-      version: 3,
-      /* Une ancienne version n’a ni personnalisation ni suivi de sauvegarde :
-         on complète au lieu de casser. */
-      migrate: (persisted) => {
-        const state = persisted as { settings?: Partial<AppSettings> } | undefined;
-        return { settings: withDefaults(state?.settings) } as never;
-      },
+      version: 4,
+      /* Complète les réglages anciens et remplace seulement le couple
+         typographique par défaut 17 px/Literata ; les choix personnalisés
+         restent intacts. */
+      migrate: (persisted) => migrateSettings(persisted) as never,
       merge: (persisted, current) => {
         const state = persisted as
           | { settings?: Partial<AppSettings>; activeProjectId?: string | null }

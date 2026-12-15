@@ -854,7 +854,7 @@ export default function Editor() {
                         value={note.summary ?? ""}
                         onChange={(e) => updateNote(note.id, { summary: e.target.value })}
                         placeholder="Résumez l’essentiel de cette page en deux phrases avec vos propres mots…"
-                        className="field-grow min-h-[44px] w-full flex-1 resize-y border-0 bg-transparent p-0 text-[15px] leading-[1.6] text-ink outline-none placeholder:text-muted"
+                        className="field-grow min-h-[44px] w-full flex-1 resize-y border-0 bg-transparent p-0 text-[14px] leading-[1.6] text-ink outline-none placeholder:text-muted"
                       />
                     </div>
                   </section>
