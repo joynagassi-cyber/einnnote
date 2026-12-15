@@ -140,6 +140,10 @@ const App = () => (
           <Route path="/settings/cards" element={<CardStudio />} />
           <Route path="/settings/navigation" element={<NavSettingsPage />} />
           <Route path="/settings/trash" element={<Trash />} />
+          {/* Raccourcis directs proposés dans les navigations configurables. */}
+          <Route path="/cards" element={<CardStudio />} />
+          <Route path="/data" element={<DataBackup />} />
+          <Route path="/trash" element={<Trash />} />
           <Route path="/settings/about" element={<About />} />
           {/* Anciennes adresses : conservées pour ne pas casser un lien */}
           <Route path="/library" element={<Navigate to="/" replace />} />

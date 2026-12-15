@@ -1,10 +1,28 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { nextTimestamp } from "@/lib/time";
+import type { NoteIcon } from "@/types";
 
 export type JournalTintKey = "creme" | "rose" | "sauge" | "ciel" | "lavande" | "blanc";
 export type JournalPaperKey = "uni" | "ligne" | "points" | "grille";
 export type JournalFontKey = "serif" | "elegant" | "main" | "net";
+export type JournalCardStyle = "translucent" | "outlined" | "paper";
+
+export type JournalStickerKind =
+  | "confetti"
+  | "glitter"
+  | "heart"
+  | "smile"
+  | "party"
+  | "rainbow"
+  | "flower"
+  | "sleepy"
+  | "trazo-party"
+  | "trazo-glitter"
+  | "trazo-heart"
+  | "trazo-cat"
+  | "trazo-flower"
+  | "trazo-sleepy";
 
 export type JournalBlock =
   | { id: string; k: "text"; v: string }
@@ -19,6 +37,8 @@ export type JournalBlock =
       tone: "gold" | "rose" | "violet" | "sky" | "mint";
       label: string;
     }
+  | { id: string; k: "decoration"; icon: NoteIcon; label: string; cardStyle?: JournalCardStyle }
+  | { id: string; k: "sticker"; sticker: JournalStickerKind; label: string; cardStyle?: JournalCardStyle }
   | { id: string; k: "icon"; v: string }
   | { id: string; k: "check"; items: [string, boolean][] }
   | { id: string; k: "habit"; items: [string, number[]][] }

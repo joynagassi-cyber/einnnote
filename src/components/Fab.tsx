@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { fabFor, type FabAction, type FabKind } from "@/lib/fab";
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "@/components/BrandLogo";
 import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
@@ -145,6 +146,10 @@ export function NavMoreMenu({
     <>
       <div className="fixed inset-0 z-40" onClick={onClose} aria-hidden="true" />
       <ul className="nav-more-menu" role="menu" aria-label="Autres pages">
+        <li className="nav-more-brand" role="presentation">
+          <BrandLogo className="h-9 w-9 shrink-0 rounded-[9px]" />
+          <span><strong>Einnote</strong><small>Un carnet pour faire apprendre vos notes</small></span>
+        </li>
         {items.map((item) => {
           const LucideIcon = item.icon;
           return (

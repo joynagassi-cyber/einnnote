@@ -40,10 +40,9 @@ import { useViewNavigate } from "@/lib/useViewNavigate";
  * barre basse), jamais choisie à la main.
  *
  * Deuxième règle : on ne propose d’afficher ou masquer des pages que là où il y
- * a un arbitrage à faire. Huit pages dans cinq places, oui (téléphone) ; huit
- * pages dans un rail qui en tient douze, non (bureau). Là où le masquage est
- * retiré, la liste est complétée automatiquement : aucune page ne peut rester
- * invisible sans moyen de la faire revenir. Le réordonnancement, lui, reste
+ * a un arbitrage à faire. Sur téléphone, les destinations au-delà de la barre
+ * restent activables ici puis rejoignent « Plus » ; sur bureau, les pages sans
+ * place fixe tiennent toutes dans le rail. Le réordonnancement reste disponible
  * partout — c’est un goût, pas un arbitrage de place.
  */
 /**

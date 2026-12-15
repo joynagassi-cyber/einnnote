@@ -239,6 +239,9 @@ importers:
       tailwindcss-animate:
         specifier: ^1.0.7
         version: 1.0.7(tailwindcss@3.4.17)
+      trazo-stickers:
+        specifier: 0.8.0
+        version: 0.8.0(react@19.2.3)
       ts-fsrs:
         specifier: 5.4.2
         version: 5.4.2
@@ -3209,6 +3212,20 @@ packages:
   tr46@7.0.0:
     resolution: {integrity: sha512-BcDSDW+SIGWVOns1Zm6Yg91q9AEj7eaID0QDY9oIqJD1A8dscNwMcl9Sms2DeuWCNov1X0/oXanHGYQBSLwZsg==}
     engines: {node: ^22.14.0 || >=24.0.0}
+
+  trazo-stickers@0.8.0:
+    resolution: {integrity: sha512-3tlKuG2oBiUDMLAfjq3Ex94t3A55h6A08biGtEMnHOT6dEOyxUUhCV/nNvi6p2QONu/NKLUBzBjjZ78q+wCXvg==}
+    peerDependencies:
+      react: '>=18.0.0'
+      svelte: ^5.0.0
+      vue: ^3.0.0
+    peerDependenciesMeta:
+      react:
+        optional: true
+      svelte:
+        optional: true
+      vue:
+        optional: true
 
   trim-lines@3.0.1:
     resolution: {integrity: sha512-kRj8B+YHZCc9kQYdWfJB2/oUl9rA99qbowYYBtr4ui4mZyAQ2JpvVBd/6U2YloATfqBhBTSMhTpgBHtU0Mf3Rg==}
@@ -6332,6 +6349,10 @@ snapshots:
   tr46@7.0.0:
     dependencies:
       punycode: 2.3.1
+
+  trazo-stickers@0.8.0(react@19.2.3):
+    optionalDependencies:
+      react: 19.2.3
 
   trim-lines@3.0.1: {}
 

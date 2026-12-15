@@ -51,6 +51,8 @@ import { prefetchRoute } from "@/lib/prefetchRoutes";
 import { useNavStore } from "@/stores/useNavStore";
 import { resolveItems, type NavId } from "@/lib/navigation";
 import { NoteIconView } from "@/components/note/NoteIconView";
+import { BrandLogo } from "@/components/BrandLogo";
+import { Onboarding } from "@/components/Onboarding";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { submitsOnEnter } from "@/lib/keyboard";
 import { useViewNavigate } from "@/lib/useViewNavigate";
@@ -171,6 +173,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           ))}
         </ul>
       </Sheet>
+      <Onboarding />
     </div>
   );
 }
@@ -474,9 +477,9 @@ export function DesktopRail({
             onClick={() => navigate("/")}
             aria-label={`${notebookName} — accueil`}
             title={notebookName}
-            className="grid h-[26px] w-[26px] place-items-center rounded-[5px] bg-accent text-[13px] font-semibold text-on-accent"
+            className="grid h-[30px] w-[30px] place-items-center overflow-hidden rounded-[7px]"
           >
-            {notebookInitial}
+            <BrandLogo className="h-full w-full" />
           </button>
         ) : (
           <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -484,9 +487,9 @@ export function DesktopRail({
               type="button"
               onClick={() => navigate("/")}
               aria-label="Accueil Einnote"
-              className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[5px] bg-accent text-[12px] font-semibold text-on-accent"
+              className="grid h-[28px] w-[28px] shrink-0 place-items-center overflow-hidden rounded-[6px]"
             >
-              {notebookInitial}
+              <BrandLogo className="h-full w-full" />
             </button>
             {editingBook ? (
               <input
@@ -1002,10 +1005,10 @@ export function DesktopRail({
           onClick={() => navigate("/settings/trash")}
           aria-label="Corbeille"
           title="Corbeille"
-          aria-current={pathname === "/settings/trash" ? "page" : undefined}
+          aria-current={pathname === "/settings/trash" || pathname === "/trash" ? "page" : undefined}
           className={cn(
             "icon-btn h-9 w-9",
-            pathname === "/settings/trash" && "bg-accent-soft text-accent-ink",
+            (pathname === "/settings/trash" || pathname === "/trash") && "bg-accent-soft text-accent-ink",
           )}
         >
           <Trash2 size={16} aria-hidden />

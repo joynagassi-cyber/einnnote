@@ -1,11 +1,15 @@
 import {
+  BookHeart,
   Calendar,
   ChartColumn,
+  Database,
   Folder,
   GraduationCap,
+  Layers,
   Library,
   Repeat,
   Settings,
+  Trash2,
   type LucideIcon,
 } from "lucide-react";
 
@@ -29,10 +33,14 @@ export type NavSurface = "mobile" | "desktop";
 export type NavId =
   | "notes"
   | "spaces"
+  | "journals"
   | "calendar"
   | "stats"
   | "review"
+  | "cards"
+  | "data"
   | "learn"
+  | "trash"
   | "settings";
 
 export interface NavDestination {
@@ -68,6 +76,14 @@ export const NAV_CATALOG: NavDestination[] = [
     icon: Folder,
   },
   {
+    id: "journals",
+    to: "/journals",
+    label: "Journaux",
+    short: "Journaux",
+    hint: "Vos carnets et leurs pages personnelles.",
+    icon: BookHeart,
+  },
+  {
     id: "calendar",
     to: "/calendar",
     label: "Calendrier",
@@ -92,12 +108,36 @@ export const NAV_CATALOG: NavDestination[] = [
     icon: Repeat,
   },
   {
+    id: "cards",
+    to: "/cards",
+    label: "Studio de cartes",
+    short: "Cartes",
+    hint: "Créer et organiser vos cartes de révision.",
+    icon: Layers,
+  },
+  {
+    id: "data",
+    to: "/data",
+    label: "Données et sauvegardes",
+    short: "Données",
+    hint: "Exporter, importer et sauvegarder vos données.",
+    icon: Database,
+  },
+  {
     id: "learn",
     to: "/learn",
     label: "Apprendre",
     short: "Apprendre",
     hint: "Les leçons de méthode.",
     icon: GraduationCap,
+  },
+  {
+    id: "trash",
+    to: "/trash",
+    label: "Corbeille",
+    short: "Corbeille",
+    hint: "Retrouver ou restaurer les éléments supprimés.",
+    icon: Trash2,
   },
   {
     id: "settings",
@@ -126,12 +166,14 @@ export const MOBILE_SLOTS = 5;
 
 /**
  * Pages qui ont une **place fixe** sur une surface : elles n’entrent pas dans
- * la liste réglable. Sur bureau, « Réglages » est déjà en pied de rail — la
- * mettre aussi dans la liste la ferait apparaître deux fois.
+ * la liste réglable. Sur bureau, Journaux et Corbeille ont déjà leurs
+ * raccourcis dédiés, et Réglages reste en pied de rail : les ajouter au menu
+ * principal les ferait apparaître deux fois.
  */
 export const FIXED_ON: Record<NavSurface, NavId[]> = {
   mobile: [],
-  desktop: ["settings"],
+  /* Le rail a déjà une section « Journaux » et un raccourci Corbeille fixe. */
+  desktop: ["settings", "journals", "trash"],
 };
 
 /** Les pages qu’une surface peut réellement choisir. */
@@ -158,9 +200,10 @@ export const SURFACE_SLOTS: Record<NavSurface, number> = {
  *
  * Règle unique, et c’est le point : on ne règle que la surface où l’on est, et
  * on n’y règle le masquage **que lorsqu’il y a plus de pages que de place**.
- * Aujourd’hui : vrai sur téléphone (8 pages pour 5 places), faux sur bureau
- * (8 pages pour 12 places). Le jour où le catalogue dépassera la place du
- * rail, le choix réapparaîtra de lui-même, sans retoucher l’écran.
+ * Aujourd’hui : vrai sur téléphone, où le catalogue offre plus de destinations
+ * que la barre n’en affiche ; faux sur bureau, où le rail dispose de place pour
+ * toutes ses entrées réglables. Le choix apparaît automatiquement dès qu’il y
+ * a des pages masquées ou un débordement à arbitrer.
  */
 export function needsPicker(surface: NavSurface): boolean {
   return catalogFor(surface).length > SURFACE_SLOTS[surface];
@@ -183,16 +226,18 @@ export function fillItems(surface: NavSurface, items: NavId[]): NavId[] {
 }
 
 /**
- * Par défaut, le téléphone montre **cinq** entrées — dont « Espaces », qui y
- * manquait. Le bureau en montre sept : la hauteur du rail ne coûte rien.
+ * Par défaut, le téléphone garde ses destinations courantes et place tout
+ * surplus derrière « Plus » ; les nouvelles pages restent désactivées jusqu’à
+ * ce qu’on les ajoute dans Réglages > Navigation. Le rail desktop affiche toutes
+ * ses destinations réglables, sans dupliquer ses sections fixes.
  */
 export const DEFAULT_NAV: Record<NavSurface, NavId[]> = {
   /* Quatre pages dans la barre, le reste derrière « Plus » — le menu s’ouvre
-     vers le haut, avec les icônes (voir `NavMoreMenu`). */
+     vers le haut. Les nouvelles destinations sont activables dans Réglages >
+     Navigation et rejoignent le débordement sans masquer les pages existantes. */
   mobile: ["notes", "spaces", "calendar", "review", "stats", "learn", "settings"],
-  /* Le rail défile : il porte les six pages de travail, « Réglages » restant
-     en pied (voir `FIXED_ON`). */
-  desktop: ["notes", "spaces", "calendar", "stats", "review", "learn"],
+  /* Le rail défile : toutes les destinations sans section fixe y ont place. */
+  desktop: ["notes", "spaces", "calendar", "stats", "review", "learn", "cards", "data"],
 };
 
 /**

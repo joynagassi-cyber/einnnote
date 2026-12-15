@@ -6,6 +6,7 @@ import "@fontsource/literata/700.css";
 import "@fontsource-variable/inter";
 import "./index.css";
 import "./styles/editor-methods.css";
+import "./styles/ux-refresh.css";
 import App from "./App.tsx";
 import { registerServiceWorker } from "./lib/registerServiceWorker";
 

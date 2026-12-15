@@ -5,6 +5,7 @@ import {
   Ellipsis,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "@/components/BrandLogo";
 import { useViewNavigate } from "@/lib/useViewNavigate";
 
 export interface CrumbItem {
@@ -67,7 +68,7 @@ export function TopBar({
         onClick={() => navigate(item.to!)}
         className="notion-crumb-link"
       >
-        {item.icon}
+        {item.label === "Einnote" ? <BrandLogo className="topbar-brand-logo" /> : item.icon}
         <span className="truncate">{item.label}</span>
       </button>
     ) : (
@@ -78,7 +79,7 @@ export function TopBar({
           isLast ? "notion-crumb-current" : "text-muted",
         )}
       >
-        {item.icon}
+        {item.label === "Einnote" ? <BrandLogo className="topbar-brand-logo" /> : item.icon}
         <span className="truncate">{item.label}</span>
       </span>
     );

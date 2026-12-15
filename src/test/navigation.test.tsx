@@ -96,6 +96,20 @@ describe("Barre du bas", () => {
     expect(document.querySelector(".fab")).toBeTruthy();
   });
 
+  it("active Journaux dans les réglages puis y accède depuis « Plus »", async () => {
+    const user = userEvent.setup();
+    open("/settings/navigation");
+    await user.click(await screen.findByRole("button", { name: "Afficher Journaux" }));
+    expect(useNavStore.getState().mobile).toContain("journals");
+
+    cleanup();
+    open("/");
+    const nav = bottomNav();
+    await user.click(within(nav).getByRole("button", { name: "Plus" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Journaux" }));
+    await waitFor(() => expect(window.location.pathname).toBe("/journals"));
+  });
+
   it("respecte l’ordre choisi et laisse rejoindre les pages de côté", async () => {
     const user = userEvent.setup();
     useNavStore.getState().setItems("mobile", ["review", "notes"]);
@@ -313,13 +327,17 @@ describe("Réglages de navigation", () => {
   it("propose de retirer ou d’afficher une page quand le catalogue dépasse la barre", async () => {
     open("/settings/navigation");
     expect(await screen.findByText("Pages affichées")).toBeTruthy();
-    /* Sept pages pour cinq places : l’arbitrage existe. Par défaut tout est
-       affiché, donc seule l’action « Retirer » est proposée ; une page retirée
-       réapparaît aussitôt dans « Afficher », jamais perdue. */
+    /* Les pages déjà dans la barre se réordonnent ou se retirent ; les
+       destinations manquantes au catalogue peuvent être activées ici. */
     expect(screen.getAllByRole("button", { name: /^Retirer / }).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: /^Afficher / })).toBeNull();
+    expect(screen.getByRole("button", { name: "Afficher Journaux" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Afficher Studio de cartes" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Afficher Données et sauvegardes" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Afficher Corbeille" })).toBeTruthy();
 
     const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Afficher Journaux" }));
+    expect(useNavStore.getState().mobile).toContain("journals");
     await user.click(screen.getByRole("button", { name: "Retirer Statistiques" }));
     expect(
       await screen.findByRole("button", { name: "Afficher Statistiques" }),
@@ -372,9 +390,8 @@ describe("Réglages de navigation", () => {
 /**
  * Le menu du surplus — **vers le haut**, avec les icônes.
  *
- * Il n'apparaît plus aujourd'hui (cinq pages, cinq places), mais la pièce est
- * testée pour ce qu'elle est : un menu ancré, nommé, accessible, qui ne
- * recouvre pas l'écran comme le faisait la feuille du bas.
+ * Il est affiché quand il y a des pages activées au-delà de la barre, et reste
+ * un menu ancré, nommé, accessible, qui ne recouvre pas l’écran.
  */
 describe("Menu des pages en trop", () => {
   it("s’ouvre au-dessus du bouton et laisse la page visible", async () => {
