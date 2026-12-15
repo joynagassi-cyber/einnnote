@@ -68,6 +68,17 @@ describe("Maquette v10 — Journaux, Tableau blanc & Questions en ligne", () => 
       });
       await user.type(titleInput, "Première matinée");
       expect((titleInput as HTMLInputElement).value).toBe("Première matinée");
+      expect(screen.getByRole("navigation", { name: "Fil d’Ariane" }).textContent).toContain("Première matinée");
+      expect(screen.getByRole("complementary", { name: "Pages du journal" })).toBeTruthy();
+
+      await user.click(screen.getByRole("button", { name: "Cœur" }));
+      expect(screen.getByRole("combobox", { name: "Forme décorative" })).toBeTruthy();
+      await user.selectOptions(screen.getByRole("combobox", { name: "Forme décorative" }), "hexagon");
+      expect((screen.getByRole("combobox", { name: "Forme décorative" }) as HTMLSelectElement).value).toBe("hexagon");
+      await user.click(screen.getByRole("button", { name: "Couleur violette" }));
+      expect(screen.getByRole("button", { name: "Couleur violette" }).getAttribute("aria-pressed")).toBe("true");
+      await user.type(screen.getByRole("textbox", { name: "Légende de la décoration" }), "Un souvenir précieux");
+      expect(screen.getByRole("textbox", { name: "Légende de la décoration" })).toHaveProperty("value", "Un souvenir précieux");
     });
   });
 

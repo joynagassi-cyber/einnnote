@@ -6,6 +6,7 @@ import {
   CheckSquare,
   Download,
   Heart,
+  Hexagon,
   Image as ImageIcon,
   Lock,
   Music,
@@ -61,9 +62,25 @@ function formatFrDate(isoDate: string) {
 function entrySnippet(entry: JournalEntry): string {
   for (const b of entry.blocks) {
     if ("v" in b && b.v?.trim()) return b.v.trim();
+    if (b.k === "ornament" && b.label.trim()) return b.label.trim();
   }
   return "Page blanche…";
 }
+
+const JOURNAL_TONE_LABELS = {
+  gold: "dorée",
+  rose: "rose",
+  violet: "violette",
+  sky: "bleue",
+  mint: "verte",
+} as const;
+
+const JOURNAL_DECORATIONS = [
+  { shape: "sparkles", label: "Paillettes", icon: Sparkles, tone: "gold" },
+  { shape: "star", label: "Étoile", icon: Star, tone: "gold" },
+  { shape: "heart", label: "Cœur", icon: Heart, tone: "rose" },
+  { shape: "hexagon", label: "Hexagone", icon: Hexagon, tone: "violet" },
+] as const;
 
 function exportJournalMarkdown(book: JournalBook) {
   const lines: string[] = [`# ${book.name}`, ""];
@@ -77,6 +94,10 @@ function exportJournalMarkdown(book: JournalBook) {
         lines.push("", ...b.items.map(([t, ok]) => `- [${ok ? "x" : " "}] ${t}`));
       }
       if (b.k === "sticky" && b.v) lines.push("", `> Note : ${b.v}`);
+      if (b.k === "ornament") {
+        const symbols = { sparkles: "✧", star: "★", heart: "♥", hexagon: "⬡" };
+        lines.push("", `${symbols[b.shape]} ${b.label || JOURNAL_DECORATIONS.find((item) => item.shape === b.shape)?.label || "Décor"}`);
+      }
     }
     lines.push("", "---", "");
   }
@@ -335,9 +356,9 @@ function JournalBookView({ book }: { book: JournalBook }) {
       <TopBar
         backTo="/journals"
         trail={[
-          { label: "Einnote", to: "/" },
           { label: "Journaux", to: "/journals" },
-          { label: book.name, icon: <BookIcon size={14} className="text-muted" aria-hidden /> },
+          { label: book.name, to: `/journals/${book.id}`, icon: <BookIcon size={14} className="text-muted" aria-hidden /> },
+          { label: activeEntry?.title.trim() || "Page sans titre" },
         ]}
         right={
           <div className="flex items-center gap-1 sm:gap-1.5">
@@ -376,9 +397,19 @@ function JournalBookView({ book }: { book: JournalBook }) {
         }
       />
 
-      <div className="mx-auto flex w-full max-w-[1160px] flex-1 flex-col gap-5 px-4 py-5 lg:flex-row lg:gap-6 lg:px-8 lg:py-6">
-        {/* Liste des pages du journal */}
-        <aside className="w-full shrink-0 lg:w-[270px]" aria-label="Pages du journal">
+      <div className="journal-layout mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-5 px-4 py-5 lg:flex-row lg:gap-6 lg:px-8 lg:py-6">
+        {/* Rail des pages : vertical sur bureau, horizontal et défilant sur mobile. */}
+        <aside className="journal-rail w-full shrink-0 lg:w-[270px]" aria-label="Pages du journal">
+          <div className="journal-rail-heading">
+            <div className="journal-rail-book-icon" aria-hidden="true"><BookIcon size={18} /></div>
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-[13px] font-semibold text-ink">Pages</h2>
+              <p className="text-[11.5px] text-muted">{book.entries.length} {book.entries.length === 1 ? "page" : "pages"} dans {book.name}</p>
+            </div>
+            <button type="button" onClick={handleNewEntry} className="journal-rail-add" aria-label="Créer une page">
+              <Plus size={15} aria-hidden />
+            </button>
+          </div>
           <div className="mb-3 flex items-center gap-1.5">
             <div className="relative flex-1">
               <Search
@@ -451,7 +482,7 @@ function JournalBookView({ book }: { book: JournalBook }) {
             </div>
           )}
 
-          <div className="flex max-h-[210px] flex-col gap-1 overflow-y-auto pr-0.5 lg:max-h-none lg:overflow-visible">
+          <div className="journal-page-list flex max-h-[210px] flex-col gap-1 overflow-y-auto pr-0.5">
             {filteredEntries.length === 0 ? (
               <p className="py-4 text-[13px] text-muted">
                 Aucune page pour le moment. Cliquez sur « Nouvelle page » pour commencer.
@@ -466,8 +497,9 @@ function JournalBookView({ book }: { book: JournalBook }) {
                     key={entry.id}
                     type="button"
                     onClick={() => setSelectedEntryId(entry.id)}
+                    aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex flex-col gap-0.5 rounded-rect border px-3 py-2 text-left transition-colors",
+                      "journal-page-link flex flex-col gap-0.5 rounded-rect border px-3 py-2 text-left transition-colors",
                       active
                         ? "border-accent bg-surface"
                         : "border-transparent hover:bg-surface-2",
@@ -497,7 +529,16 @@ function JournalBookView({ book }: { book: JournalBook }) {
         <div className="min-w-0 flex-1">
           {/* Barre de personnalisation du papier */}
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-card border border-line bg-surface px-3 py-2 text-[12px]">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <label className="journal-name-control">
+                <span>Nom du carnet</span>
+                <input
+                  aria-label="Nom du journal"
+                  value={book.name}
+                  onChange={(e) => updateJournal(book.id, { name: e.target.value })}
+                  className="field h-7 w-[150px] px-2 text-[12px]"
+                />
+              </label>
               <span className="text-muted">Teinte :</span>
               {(Object.keys(JOURNAL_TINTS) as JournalTintKey[]).map((key) => (
                 <button
@@ -648,7 +689,12 @@ function JournalBookView({ book }: { book: JournalBook }) {
 
               {/* Blocs du journal */}
               <div className="flex flex-col gap-4">
-                {activeEntry.blocks.map((block) => (
+                {activeEntry.blocks.map((block) => {
+                  const decoration = block.k === "ornament"
+                    ? JOURNAL_DECORATIONS.find((item) => item.shape === block.shape)
+                    : undefined;
+                  const DecorationIcon = decoration?.icon;
+                  return (
                   <div key={block.id} className="group/blk relative">
                     <button
                       type="button"
@@ -938,9 +984,51 @@ function JournalBookView({ book }: { book: JournalBook }) {
                       </div>
                     )}
 
+                    {block.k === "ornament" && DecorationIcon && (
+                      <div className="journal-ornament" data-tone={block.tone}>
+                        <DecorationIcon
+                          size={24}
+                          strokeWidth={1.8}
+                          fill={block.shape === "heart" || block.shape === "star" ? "currentColor" : "none"}
+                          aria-hidden
+                          className="journal-ornament-icon"
+                        />
+                        <input
+                          value={block.label}
+                          onChange={(e) => patchBlock(block.id, (b) => b.k === "ornament" ? { ...b, label: e.target.value } : b)}
+                          placeholder={`${decoration.label} à votre goût…`}
+                          aria-label="Légende de la décoration"
+                          className="journal-ornament-caption"
+                        />
+                        <label className="sr-only" htmlFor={`journal-shape-${block.id}`}>Forme décorative</label>
+                        <select
+                          id={`journal-shape-${block.id}`}
+                          aria-label="Forme décorative"
+                          value={block.shape}
+                          onChange={(e) => patchBlock(block.id, (b) => b.k === "ornament" ? { ...b, shape: e.target.value as typeof block.shape } : b)}
+                          className="field h-7 px-2 text-[11px]"
+                        >
+                          {JOURNAL_DECORATIONS.map((item) => <option key={item.shape} value={item.shape}>{item.label}</option>)}
+                        </select>
+                        <div className="journal-ornament-tones" role="group" aria-label="Couleur de la décoration">
+                          {(["gold", "rose", "violet", "sky", "mint"] as const).map((tone) => (
+                            <button
+                              key={tone}
+                              type="button"
+                              data-tone={tone}
+                              aria-label={`Couleur ${JOURNAL_TONE_LABELS[tone]}`}
+                              aria-pressed={block.tone === tone}
+                              onClick={() => patchBlock(block.id, (b) => b.k === "ornament" ? { ...b, tone } : b)}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
                     {block.k === "sep" && <hr className="my-2 border-line" />}
                   </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* Barre d’ajout de blocs & modèles */}
@@ -1034,6 +1122,29 @@ function JournalBookView({ book }: { book: JournalBook }) {
                   <Lock size={13} aria-hidden />
                   Lettre scellée
                 </button>
+                <div className="journal-decoration-tools" role="group" aria-label="Ajouter une décoration">
+                  <span className="journal-decoration-label">Décorer</span>
+                  {JOURNAL_DECORATIONS.map((item) => {
+                    const Decoration = item.icon;
+                    return (
+                      <button
+                        key={item.shape}
+                        type="button"
+                        onClick={() => appendBlock({
+                          id: makeBlockId(),
+                          k: "ornament",
+                          shape: item.shape,
+                          tone: item.tone,
+                          label: "",
+                        })}
+                        className="notion-btn journal-decoration-button text-[12px]"
+                      >
+                        <Decoration size={13} aria-hidden />
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                </div>
                 <select
                   aria-label="Insérer un modèle de page"
                   value=""

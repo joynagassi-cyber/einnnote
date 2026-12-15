@@ -12,6 +12,13 @@ export type JournalBlock =
   | { id: string; k: "frame"; s: "filet" | "double" | "pointille" | "ruban" | "ombre"; t: string; v: string }
   | { id: string; k: "photo"; src: string; v: string }
   | { id: string; k: "sep" }
+  | {
+      id: string;
+      k: "ornament";
+      shape: "sparkles" | "star" | "heart" | "hexagon";
+      tone: "gold" | "rose" | "violet" | "sky" | "mint";
+      label: string;
+    }
   | { id: string; k: "icon"; v: string }
   | { id: string; k: "check"; items: [string, boolean][] }
   | { id: string; k: "habit"; items: [string, number[]][] }
