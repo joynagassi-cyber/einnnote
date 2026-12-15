@@ -329,7 +329,7 @@ export function NoteHeader({
                 aria-label="Projet de la note"
                 value={note.projectId ?? projects[0]?.id ?? ""}
                 onChange={(e) => onProjectChange(e.target.value)}
-                className="field h-8 w-auto min-w-[9rem] text-[12.5px]"
+                className="field field-fit h-8 w-auto min-w-[9rem] text-[12.5px]"
               >
                 {projects.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -347,7 +347,7 @@ export function NoteHeader({
                     aria-label="Vault de la note"
                     value={note.vaultId ?? ""}
                     onChange={(e) => onVaultChange(e.target.value || undefined)}
-                    className="field h-8 w-auto min-w-[9rem] text-[12.5px]"
+                    className="field field-fit h-8 w-auto min-w-[9rem] text-[12.5px]"
                   >
                     <option value="">Aucun</option>
                     {vaults.map((v) => (
@@ -366,7 +366,7 @@ export function NoteHeader({
                 aria-label="Statut de la note"
                 value={note.status}
                 onChange={(e) => onStatusChange(e.target.value as NoteStatus)}
-                className="field h-8 w-auto min-w-[9rem] text-[12.5px]"
+                className="field field-fit h-8 w-auto min-w-[9rem] text-[12.5px]"
               >
                 {(Object.keys(STATUS_META) as NoteStatus[]).map((key) => (
                   <option key={key} value={key}>

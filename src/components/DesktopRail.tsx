@@ -7,7 +7,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import {
   Bell,
   BookHeart,
@@ -47,10 +47,15 @@ import {
   useDesktopShortcuts,
 } from "@/lib/useDesktopShortcuts";
 import { Sheet } from "@/components/Layout";
+import { prefetchRoute } from "@/lib/prefetchRoutes";
 import { useNavStore } from "@/stores/useNavStore";
 import { resolveItems, type NavId } from "@/lib/navigation";
 import { NoteIconView } from "@/components/note/NoteIconView";
+import { BrandLogo } from "@/components/BrandLogo";
+import { Onboarding } from "@/components/Onboarding";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { submitsOnEnter } from "@/lib/keyboard";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 const TREE_EXPANDED_KEY = "engram.tree.expanded";
 const RAIL_WIDTH_KEY = "engram.rail.width";
@@ -93,7 +98,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         ? false
         : widthCompact;
   const desktop = useIsDesktop();
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const [helpOpen, setHelpOpen] = useState(false);
   const layout = useAppStore((s) => s.settings.layout);
 
@@ -168,6 +173,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           ))}
         </ul>
       </Sheet>
+      <Onboarding />
     </div>
   );
 }
@@ -205,7 +211,7 @@ export function DesktopRail({
   onToggleWidth?: () => void;
   onShowShortcuts?: () => void;
 }) {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const { pathname } = useLocation();
   const notes = useContentStore((s) => s.notes);
   const questions = useContentStore((s) => s.questions);
@@ -471,9 +477,9 @@ export function DesktopRail({
             onClick={() => navigate("/")}
             aria-label={`${notebookName} — accueil`}
             title={notebookName}
-            className="grid h-[26px] w-[26px] place-items-center rounded-[5px] bg-accent text-[13px] font-semibold text-on-accent"
+            className="grid h-[30px] w-[30px] place-items-center overflow-hidden rounded-[7px]"
           >
-            {notebookInitial}
+            <BrandLogo className="h-full w-full" />
           </button>
         ) : (
           <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -481,9 +487,9 @@ export function DesktopRail({
               type="button"
               onClick={() => navigate("/")}
               aria-label="Accueil Einnote"
-              className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[5px] bg-accent text-[12px] font-semibold text-on-accent"
+              className="grid h-[28px] w-[28px] shrink-0 place-items-center overflow-hidden rounded-[6px]"
             >
-              {notebookInitial}
+              <BrandLogo className="h-full w-full" />
             </button>
             {editingBook ? (
               <input
@@ -494,7 +500,7 @@ export function DesktopRail({
                   setEditingBook(false);
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") {
+                  if (submitsOnEnter(e)) {
                     setNotebookName(bookDraft);
                     setEditingBook(false);
                   } else if (e.key === "Escape") {
@@ -627,6 +633,7 @@ export function DesktopRail({
                 label={item.label}
                 badge={item.id === "review" && due > 0 ? due : undefined}
                 active={isMain(item.to)}
+                prefetch={item.to}
                 selected={dragId === item.id}
                 outlined={Boolean(dragId)}
                 onClick={() => {
@@ -897,7 +904,7 @@ export function DesktopRail({
                                     }}
                                     className="flex h-4 w-4 shrink-0 items-center justify-center rounded text-muted hover:text-ink"
                                   >
-                                    {vOpen ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
+                                    {vOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
                                   </button>
                                 ) : (
                                   <span className="w-4 shrink-0" aria-hidden />
@@ -998,13 +1005,13 @@ export function DesktopRail({
           onClick={() => navigate("/settings/trash")}
           aria-label="Corbeille"
           title="Corbeille"
-          aria-current={pathname === "/settings/trash" ? "page" : undefined}
+          aria-current={pathname === "/settings/trash" || pathname === "/trash" ? "page" : undefined}
           className={cn(
             "icon-btn h-9 w-9",
-            pathname === "/settings/trash" && "bg-accent-soft text-accent-ink",
+            (pathname === "/settings/trash" || pathname === "/trash") && "bg-accent-soft text-accent-ink",
           )}
         >
-          <Trash2 size={17} aria-hidden />
+          <Trash2 size={16} aria-hidden />
         </button>
 
         <button
@@ -1016,9 +1023,9 @@ export function DesktopRail({
           className="icon-btn h-9 w-9"
         >
           {isDark ? (
-            <Sun size={17} aria-hidden />
+            <Sun size={16} aria-hidden />
           ) : (
-            <Moon size={17} aria-hidden />
+            <Moon size={16} aria-hidden />
           )}
         </button>
 
@@ -1035,7 +1042,7 @@ export function DesktopRail({
               "bg-accent-soft text-accent-ink",
           )}
         >
-          <Settings size={17} aria-hidden />
+          <Settings size={16} aria-hidden />
         </button>
 
         {!compact && onShowShortcuts && (
@@ -1046,7 +1053,7 @@ export function DesktopRail({
             title="Raccourcis (?)"
             className="icon-btn h-9 w-9"
           >
-            <Keyboard size={17} aria-hidden />
+            <Keyboard size={16} aria-hidden />
           </button>
         )}
       </div>
@@ -1094,6 +1101,7 @@ function RailItem({
   outlined = false,
   onClick,
   handle,
+  prefetch,
 }: {
   icon: LucideIcon;
   label: string;
@@ -1104,6 +1112,8 @@ function RailItem({
   outlined?: boolean;
   onClick: () => void;
   handle?: ReactNode;
+  /** Route dont le morceau est préchargé au survol et au focus. */
+  prefetch?: string;
 }) {
   return (
     <div
@@ -1120,6 +1130,8 @@ function RailItem({
       <button
         type="button"
         onClick={onClick}
+        onPointerEnter={prefetch ? () => prefetchRoute(prefetch) : undefined}
+        onFocus={prefetch ? () => prefetchRoute(prefetch) : undefined}
         aria-current={active ? "page" : undefined}
         aria-pressed={selected || undefined}
         aria-label={compact ? label : undefined}
@@ -1130,7 +1142,7 @@ function RailItem({
         )}
       >
         <LucideIcon
-          size={17}
+          size={16}
           aria-hidden="true"
           className={active ? "text-ink" : "text-muted"}
         />

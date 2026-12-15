@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   Library as LibraryIcon,
@@ -63,9 +63,12 @@ import {
   type SearchScope,
 } from "@/lib/libraryFilters";
 import type { Method, Note, NoteStatus } from "@/types";
+import { DataTable } from "@/components/ui/data-table";
+import { withViewTransition } from "@/lib/viewTransition";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 export default function Library() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const notes = useContentStore((s) => s.notes);
   const questions = useContentStore((s) => s.questions);
   const links = useContentStore((s) => s.links);
@@ -310,7 +313,7 @@ export default function Library() {
                   Vos prochaines cartes reviennent bientôt.
                 </div>
               </div>
-              <ArrowRight size={17} className="shrink-0 text-muted" aria-hidden="true" />
+              <ArrowRight size={16} className="shrink-0 text-muted" aria-hidden="true" />
             </section>
           )}
 
@@ -401,7 +404,7 @@ export default function Library() {
                   type="button"
                   role="tab"
                   aria-selected={display.view === "grid"}
-                  onClick={() => setDisplay({ view: "grid" })}
+                  onClick={() => withViewTransition(() => setDisplay({ view: "grid" }))}
                   className="notion-view-tab"
                 >
                   <LayoutGrid size={15} aria-hidden />
@@ -411,7 +414,7 @@ export default function Library() {
                   type="button"
                   role="tab"
                   aria-selected={display.view === "table"}
-                  onClick={() => setDisplay({ view: "table" })}
+                  onClick={() => withViewTransition(() => setDisplay({ view: "table" }))}
                   className="notion-view-tab"
                 >
                   <Table2 size={15} aria-hidden />
@@ -421,7 +424,7 @@ export default function Library() {
                   type="button"
                   role="tab"
                   aria-selected={display.view === "list"}
-                  onClick={() => setDisplay({ view: "list" })}
+                  onClick={() => withViewTransition(() => setDisplay({ view: "list" }))}
                   className="notion-view-tab"
                 >
                   <List size={15} aria-hidden />
@@ -497,7 +500,7 @@ export default function Library() {
                   className="notion-tag border border-accent/40 bg-accent-soft text-accent-ink hover:opacity-85"
                 >
                   {chip.label}
-                  <X size={11} aria-hidden="true" />
+                  <X size={12} aria-hidden="true" />
                 </button>
               ))}
               <button
@@ -528,8 +531,7 @@ export default function Library() {
                 )}
 
                 {display.view === "table" ? (
-                  <div className="overflow-x-auto pb-4">
-                    <table className="notion-tbl">
+                  <DataTable label={section.label ? `Notes — ${section.label}` : "Notes"} className="pb-4">
                       <thead>
                         <tr>
                           <th>Nom</th>
@@ -543,7 +545,7 @@ export default function Library() {
                           const stats = statsById.get(note.id);
                           return (
                             <tr key={note.id}>
-                              <td>
+                              <td data-cell="row">
                                 <button
                                   type="button"
                                   onClick={() => openNote(note)}
@@ -554,7 +556,7 @@ export default function Library() {
                                   <span className="truncate">{note.title}</span>
                                 </button>
                               </td>
-                              <td>
+                              <td data-label="Méthode">
                                 <span
                                   className="notion-tag"
                                   data-tone={note.method === "cornell" ? "accent" : "muted"}
@@ -562,10 +564,11 @@ export default function Library() {
                                   {METHODS[note.method].label}
                                 </span>
                               </td>
-                              <td className="text-muted">
+                              <td data-label="Collection" className="text-muted">
                                 {note.collection || "Sans collection"}
                               </td>
                               <td
+                                data-label="Révision"
                                 className={cn(
                                   "text-[12.5px]",
                                   stats && stats.due > 0
@@ -579,8 +582,7 @@ export default function Library() {
                           );
                         })}
                       </tbody>
-                    </table>
-                  </div>
+                  </DataTable>
                 ) : (
                   <ul
                     className={cn(

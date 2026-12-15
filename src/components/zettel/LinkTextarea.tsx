@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { insertLink, openLinkQuery, wordCount } from "@/lib/zettel/wikilink";
 import type { ZettelCard } from "@/types";
+import { submitsOnEnter } from "@/lib/keyboard";
 
 /** Corps d’une fiche : compteur « une idée par fiche » et liens `[[`. */
 export function LinkTextarea({ value, onChange, cards, onLinked, onCreate }: {
@@ -48,13 +49,13 @@ export function LinkTextarea({ value, onChange, cards, onLinked, onCreate }: {
         aria-label="Dans vos propres mots" aria-autocomplete="list" aria-expanded={total > 0} aria-controls="zettel-links"
         aria-activedescendant={total ? `zettel-link-${index}` : undefined}
         placeholder="Reformulez l’idée sans copier la source. Tapez [[ pour lier une fiche."
-        className="note-text w-full resize-y border-0 bg-transparent py-1 text-ink outline-none placeholder:text-muted"
+        className="note-text field-grow w-full resize-y border-0 bg-transparent py-1 text-ink outline-none placeholder:text-muted"
         onChange={(e) => { onChange(e.target.value); setCaret(e.target.selectionStart); setClosed(false); setActive(0); }}
         onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
         onKeyDown={(e) => {
           if (!total) return;
           if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setActive((index + (e.key === "ArrowDown" ? 1 : total - 1)) % total); }
-          else if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); choose(index); }
+          else if (submitsOnEnter(e) || e.key === "Tab") { e.preventDefault(); choose(index); }
           else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setClosed(true); }
         }}
       />

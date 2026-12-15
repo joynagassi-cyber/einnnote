@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   ChevronRight,
   Ellipsis,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "@/components/BrandLogo";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 export interface CrumbItem {
   label: string;
@@ -28,7 +29,7 @@ export function TopBar({
   backTo?: string | (() => void);
   className?: string;
 }) {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const [overflowOpen, setOverflowOpen] = useState(false);
   const overflowBtnRef = useRef<HTMLButtonElement>(null);
   const overflowWrapRef = useRef<HTMLDivElement>(null);
@@ -67,7 +68,7 @@ export function TopBar({
         onClick={() => navigate(item.to!)}
         className="notion-crumb-link"
       >
-        {item.icon}
+        {item.label === "Einnote" ? <BrandLogo className="topbar-brand-logo" /> : item.icon}
         <span className="truncate">{item.label}</span>
       </button>
     ) : (
@@ -78,7 +79,7 @@ export function TopBar({
           isLast ? "notion-crumb-current" : "text-muted",
         )}
       >
-        {item.icon}
+        {item.label === "Einnote" ? <BrandLogo className="topbar-brand-logo" /> : item.icon}
         <span className="truncate">{item.label}</span>
       </span>
     );

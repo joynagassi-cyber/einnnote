@@ -118,8 +118,8 @@ describe("availableItems", () => {
   it("liste ce qui n’est pas encore affiché", () => {
     const hidden = availableItems(DEFAULT_NAV.mobile).map((item) => item.id);
     expect(hidden).not.toContain("notes");
-    // le catalogue est entièrement dans la barre par défaut : rien de masqué
-    expect(hidden).toEqual([]);
+    // Les destinations non affichées restent activables depuis la navigation.
+    expect(hidden).toEqual(["journals", "cards", "data", "trash"]);
   });
 });
 
@@ -158,6 +158,10 @@ describe("catalogue", () => {
   it("ne renvoie que des adresses réelles", () => {
     const paths = NAV_CATALOG.map((entry) => entry.to);
     expect(paths).toContain("/spaces");
+    expect(paths).toContain("/journals");
+    expect(paths).toContain("/cards");
+    expect(paths).toContain("/data");
+    expect(paths).toContain("/trash");
     // une entrée sans adresse ne doit pas apparaître dans une barre
     expect(paths.every((path) => path.startsWith("/"))).toBe(true);
     // plus de page « Projets » ni « Coffres » : une seule hiérarchie
@@ -172,9 +176,8 @@ describe("catalogue", () => {
  */
 describe("choix des pages, surface par surface", () => {
   it("demande un choix sur téléphone, jamais sur bureau", () => {
-    /* 7 pages pour 5 places sur téléphone : il faut choisir, et le réglage de
-       navigation le propose. 6 pages pour 12 places dans le rail : rien à
-       masquer, donc aucune question posée au bureau. */
+    /* Le catalogue mobile dépasse les cinq places accessibles sans le menu
+       Plus ; le rail desktop, lui, a de la place pour toutes ses entrées. */
     expect(needsPicker("mobile")).toBe(true);
     expect(needsPicker("desktop")).toBe(false);
     expect(NAV_CATALOG.length).toBeGreaterThan(SURFACE_SLOTS.mobile);
@@ -185,22 +188,23 @@ describe("choix des pages, surface par surface", () => {
     const partial: NavId[] = ["learn", "notes"];
     const filled = fillItems("desktop", partial);
     expect(filled.slice(0, 2)).toEqual(["learn", "notes"]);
-    expect(filled).toHaveLength(NAV_CATALOG.length - 1);
-    // aucune page choisissable ne peut rester sans moyen de revenir
-    const choosable = NAV_CATALOG.map((entry) => entry.id).filter((id) => id !== "settings");
+    expect(filled).toHaveLength(catalogFor("desktop").length);
+    // Aucune page réglable ne peut rester sans moyen de revenir.
+    const choosable = catalogFor("desktop").map((entry) => entry.id);
     expect(new Set(filled)).toEqual(new Set(choosable));
   });
 
   it("laisse une liste déjà complète intacte", () => {
-    const full = NAV_CATALOG.map((entry) => entry.id).filter((id) => id !== "settings");
+    const full = catalogFor("desktop").map((entry) => entry.id);
     expect(fillItems("desktop", full)).toEqual(full);
   });
 
-  it("ne remet jamais « Réglages » dans la liste du bureau : il est en pied de rail", () => {
+  it("ne duplique pas les pages déjà fixes dans le rail", () => {
     const filled = fillItems("desktop", ["notes", "spaces"]);
     expect(filled).not.toContain("settings");
-    // et la règle de place se juge sur les pages réellement choisissables
-    expect(filled).toHaveLength(NAV_CATALOG.length - 1);
+    expect(filled).not.toContain("journals");
+    expect(filled).not.toContain("trash");
+    expect(filled).toHaveLength(catalogFor("desktop").length);
   });
 });
 

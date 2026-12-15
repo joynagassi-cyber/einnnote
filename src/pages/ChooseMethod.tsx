@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   FilePlus,
@@ -31,6 +31,7 @@ import {
   noteFromTemplate,
   zettelFromTemplate,
 } from "@/lib/templates/apply";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * Choix de la méthode, puis du modèle.
@@ -45,7 +46,7 @@ import {
  * remix.
  */
 export default function ChooseMethod() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const [params] = useSearchParams();
   const createNote = useContentStore((s) => s.createNote);
   const addZettelCard = useContentStore((s) => s.addZettelCard);

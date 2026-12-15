@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   RotateCcw,
   Trash2 as TrashIcon,
@@ -14,9 +13,10 @@ import { useToast } from "@/stores/useToast";
 import { METHODS } from "@/lib/methods";
 import { timeAgo } from "@/lib/time";
 import type { Note } from "@/types";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 export default function Trash() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const notes = useContentStore((s) => s.notes);
   const restoreNote = useContentStore((s) => s.restoreNote);
   const purgeNote = useContentStore((s) => s.purgeNote);

@@ -37,7 +37,54 @@ beforeEach(() => {
 
 const boardId = "m-systeme";
 
+async function selectMindNode(user: ReturnType<typeof userEvent.setup>, name: RegExp) {
+  await waitFor(() => expect(screen.getAllByText(name).some((item) => item.closest(".react-flow__node"))).toBe(true));
+  const node = screen.getAllByText(name).find((item) => item.closest(".react-flow__node"))!;
+  await user.click(node);
+  return screen.getByLabelText("Zone interactive de la carte mentale");
+}
+
 describe("Canevas — les formes", () => {
+  it("Tab crée un enfant et ouvre immédiatement son édition", async () => {
+    const user = userEvent.setup();
+    open(`/mindmap/${boardId}`);
+    const mapArea = await selectMindNode(user, /Système nerveux/);
+    const before = useContentStore.getState().mindmaps.find((m) => m.id === boardId)!;
+    const count = before.nodes.length;
+    fireEvent.keyDown(mapArea, { key: "Tab" });
+    await waitFor(() => expect(useContentStore.getState().mindmaps.find((m) => m.id === boardId)!.nodes).toHaveLength(count + 1));
+    const created = useContentStore.getState().mindmaps.find((m) => m.id === boardId)!.nodes.at(-1)!;
+    expect(created.parentId).toBe("mn0");
+    const field = await screen.findByRole("textbox", { name: "Texte" });
+    expect(field).toHaveProperty("value", "Nouvelle idée");
+    fireEvent.change(field, { target: { value: "  Une idée validée  " } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "Texte" })).toBeNull());
+    expect(useContentStore.getState().mindmaps.find((m) => m.id === boardId)!.nodes.at(-1)!.text).toBe("Une idée validée");
+  });
+
+  it("Entrée crée un enfant, Maj+Entrée crée un frère", async () => {
+    const user = userEvent.setup();
+    open(`/mindmap/${boardId}`);
+    const mapArea = await selectMindNode(user, /Central/);
+    const before = useContentStore.getState().mindmaps.find((m) => m.id === boardId)!;
+    fireEvent.keyDown(mapArea, { key: "Enter" });
+    await screen.findByRole("textbox", { name: "Texte" });
+    const afterChild = useContentStore.getState().mindmaps.find((m) => m.id === boardId)!;
+    const child = afterChild.nodes.at(-1)!;
+    expect(child.parentId).toBe("mn1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Terminé" }));
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "Texte" })).toBeNull());
+    const siblingArea = await selectMindNode(user, /Central/);
+    fireEvent.keyDown(siblingArea, { key: "Enter", shiftKey: true });
+    await screen.findByRole("textbox", { name: "Texte" });
+    const afterSibling = useContentStore.getState().mindmaps.find((m) => m.id === boardId)!;
+    expect(afterSibling.nodes.at(-1)!.parentId).toBe("mn0");
+    expect(screen.getByRole("button", { name: "Frère (Maj+Entrée)" })).toBeTruthy();
+    expect(before.nodes.length + 2).toBe(afterSibling.nodes.length);
+  });
+
   it("pose une forme libre depuis la barre flottante, sans la relier", async () => {
     const user = userEvent.setup();
     open(`/mindmap/${boardId}`);
@@ -62,6 +109,21 @@ describe("Canevas — les formes", () => {
     expect(created.shape).toBe("circle");
     // une forme libre n’a pas de parent, donc aucun trait
     expect(created.parentId).toBeUndefined();
+  });
+
+  it("parcourt le pupitre avec les flèches et une seule entrée de tabulation", async () => {
+    const user = userEvent.setup();
+    open(`/mindmap/${boardId}`);
+    await user.click(await screen.findByRole("button", { name: "Déplier les outils du canevas" }));
+    const toolbar = screen.getByRole("toolbar", { name: "Réglages et outils du canevas" });
+    const circle = within(toolbar).getByRole("button", { name: "Cercle" });
+    const rectangle = within(toolbar).getByRole("button", { name: "Rectangle" });
+    expect(circle.tabIndex).toBe(0);
+    expect(rectangle.tabIndex).toBe(-1);
+    circle.focus();
+    fireEvent.keyDown(circle, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(rectangle);
+    expect(rectangle.tabIndex).toBe(0);
   });
 
   it("relie par la poignée + d’une forme, du côté touché", async () => {

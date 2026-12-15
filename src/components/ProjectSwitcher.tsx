@@ -10,6 +10,7 @@ import { Sheet } from "@/components/Layout";
 import { useProjects } from "@/lib/useProjects";
 import { useToast } from "@/stores/useToast";
 import { cn } from "@/lib/utils";
+import { submitsOnEnter } from "@/lib/keyboard";
 
 /**
  * Projets : le conteneur de premier niveau.
@@ -100,7 +101,7 @@ export function ProjectsSheet({
                         setEditing(null);
                       }}
                       onKeyDown={(event) => {
-                        if (event.key === "Enter") {
+                        if (submitsOnEnter(event)) {
                           renameProject(project.id, draft);
                           setEditing(null);
                         }
@@ -166,7 +167,9 @@ export function ProjectsSheet({
             id="new-project"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            onKeyDown={(event) => event.key === "Enter" && submit()}
+            onKeyDown={(event) => {
+              if (submitsOnEnter(event)) submit();
+            }}
             placeholder="Ex. Cours de droit"
             className="field h-11 min-w-0 flex-1"
           />

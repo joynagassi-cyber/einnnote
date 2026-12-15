@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   Layers,
@@ -17,6 +16,7 @@ import { useContentStore } from "@/stores/useContentStore";
 import { useSurfacePrefs } from "@/stores/useDisplayStore";
 import { useToast } from "@/stores/useToast";
 import { cn } from "@/lib/utils";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * Studio des cartes — `/settings/cards`.
@@ -36,7 +36,7 @@ import { cn } from "@/lib/utils";
 const WALLS = ["/walls/aube.svg", "/walls/lagune.svg", "/walls/braise.svg"];
 
 export default function CardStudio() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const showToast = useToast((s) => s.show);
   const zettel = useContentStore((s) => s.zettel);
   const vaults = useContentStore((s) => s.vaults);

@@ -8,6 +8,7 @@ import {
 import type { EditorHost } from "@/lib/editor/host";
 import { findMatches, stepMatch } from "@/lib/editor/search";
 import { surfaceKeys } from "@/lib/surfaceKeys";
+import { submitsOnEnter } from "@/lib/keyboard";
 
 /**
  * Chercher et remplacer **dans la note ouverte**.
@@ -111,7 +112,7 @@ export function FindReplace({
     >
       <div className="flex min-w-[12rem] flex-1 items-center gap-0.5">
         <span className="flex h-9 w-8 shrink-0 items-center justify-center text-muted" aria-hidden>
-          <Search size={17} />
+          <Search size={16} />
         </span>
 
         <input
@@ -122,7 +123,7 @@ export function FindReplace({
             setActive(-1);
           }}
           onKeyDown={(event) => {
-            if (event.key === "Enter") {
+            if (submitsOnEnter(event)) {
               event.preventDefault();
               step(event.shiftKey ? -1 : 1);
             }
@@ -166,7 +167,7 @@ export function FindReplace({
           value={replacement}
           onChange={(event) => setReplacement(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter") {
+            if (submitsOnEnter(event)) {
               event.preventDefault();
               doReplace();
             }

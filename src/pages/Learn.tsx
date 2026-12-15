@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   ChevronRight,
@@ -21,6 +20,7 @@ import {
   nextLesson,
 } from "@/lib/learn";
 import { useContentStore } from "@/stores/useContentStore";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * Apprendre — et rien ne s’apprend avant **où ranger ce qu’on apprend**.
@@ -36,7 +36,7 @@ import { useContentStore } from "@/stores/useContentStore";
  * numéros de piste — c’est une décision de parcours, pas un détail de tri.
  */
 export default function Learn() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const progress = useContentStore((s) => s.progress);
   const projects = useContentStore((s) => s.projects);
   const vaults = useContentStore((s) => s.vaults);

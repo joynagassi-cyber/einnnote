@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import {
   DEFAULT_NAV,
+  fillItems,
   moveItem,
   normalizeItems,
   placeBefore,
@@ -72,7 +73,10 @@ export const useNavStore = create<NavState>()(
         return {
           ...current,
           mobile: sanitizeItems("mobile", normalizeItems(saved.mobile)),
-          desktop: sanitizeItems("desktop", normalizeItems(saved.desktop)),
+          /* Les pages desktop sans interrupteur ne doivent pas disparaître lors
+             de l’ajout de nouvelles entrées au catalogue. On conserve l’ordre
+             personnel, puis on complète les nouvelles pages à la fin. */
+          desktop: fillItems("desktop", sanitizeItems("desktop", normalizeItems(saved.desktop))),
         };
       },
     },

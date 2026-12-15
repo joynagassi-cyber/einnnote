@@ -129,7 +129,7 @@ export function DisplayMenu({
             aria-label="Fermer le menu d’affichage"
             className="display-icon"
           >
-            <X size={17} />
+            <X size={16} />
           </button>
         </div>
       </header>
@@ -163,7 +163,7 @@ export function DisplayMenu({
                   aria-pressed={active}
                   className={cn("display-tile", active && "display-tile-active")}
                 >
-                  <Icon size={19} aria-hidden />
+                  <Icon size={20} aria-hidden />
                   <span className="min-w-0 flex-1 text-left">
                     <span className="block text-[13.5px] font-semibold">
                       {view.label}
@@ -294,7 +294,7 @@ export function DisplayMenu({
                       className={cn("display-row", active && "display-row-active")}
                     >
                       <span className="display-radio" aria-hidden>
-                        {active && <Check size={11} />}
+                        {active && <Check size={12} />}
                       </span>
                       {option.label}
                     </button>
@@ -370,7 +370,7 @@ export function DisplayMenu({
         onClick={() => setOpen((value) => !value)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="notion-btn shrink-0 gap-1.5 text-[12.5px]"
+        className="display-trigger notion-btn shrink-0 gap-1.5 text-[12.5px]"
       >
         <SlidersHorizontal size={14} aria-hidden />
         {label}
@@ -383,8 +383,7 @@ export function DisplayMenu({
             ref={panel}
             role="dialog"
             aria-label="Affichage et tri"
-            className="display-panel animate-sheet-up"
-            style={{ right: 0, top: "calc(100% + 8px)" }}
+            className="display-panel"
           >
             {panelBody}
           </div>
@@ -400,7 +399,7 @@ export function DisplayMenu({
               role="dialog"
               aria-modal="true"
               aria-label="Affichage et tri"
-              className="display-sheet animate-sheet-up"
+              className="display-sheet"
             >
               <div className="display-grabber" aria-hidden />
               {panelBody}

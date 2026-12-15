@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import {
   FolderPlus,
   SquarePen,
@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { fabFor, type FabAction, type FabKind } from "@/lib/fab";
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "@/components/BrandLogo";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * Le bouton de création — **flottant**, contextuel, et unique par page.
@@ -36,7 +38,7 @@ const ICONS: Record<FabKind, LucideIcon> = {
 
 export function Fab({ className }: { className?: string }) {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const actions = fabFor(pathname);
   const [open, setOpen] = useState(false);
 
@@ -144,6 +146,10 @@ export function NavMoreMenu({
     <>
       <div className="fixed inset-0 z-40" onClick={onClose} aria-hidden="true" />
       <ul className="nav-more-menu" role="menu" aria-label="Autres pages">
+        <li className="nav-more-brand" role="presentation">
+          <BrandLogo className="h-9 w-9 shrink-0 rounded-[9px]" />
+          <span><strong>Einnote</strong><small>Un carnet pour faire apprendre vos notes</small></span>
+        </li>
         {items.map((item) => {
           const LucideIcon = item.icon;
           return (
@@ -158,7 +164,7 @@ export function NavMoreMenu({
                 aria-current={active(item.to) ? "page" : undefined}
                 className={cn("nav-more-item", active(item.to) && "text-accent")}
               >
-                <LucideIcon size={19} aria-hidden />
+                <LucideIcon size={20} aria-hidden />
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
               </button>
             </li>

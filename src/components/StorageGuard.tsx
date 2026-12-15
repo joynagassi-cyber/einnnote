@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   CloudOff,
@@ -19,6 +18,7 @@ import { useContentStore } from "@/stores/useContentStore";
 import { useSessionStore } from "@/stores/useSessionStore";
 import { useStorageUsage } from "@/lib/useStorage";
 import { cn } from "@/lib/utils";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /* ------------------------------------------------------------------ */
 /* Compteur (écran Données)                                            */
@@ -100,7 +100,7 @@ export function BackupReminder({
   compact?: boolean;
   refreshKey?: unknown;
 }) {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const lastBackupAt = useAppStore((s) => s.settings.lastBackupAt);
   const savedStamp = useAppStore((s) => s.settings.backupStamp);
   const notes = useContentStore((s) => s.notes);

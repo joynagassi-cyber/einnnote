@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   Bell,
   X,
@@ -8,6 +7,7 @@ import { useAppStore } from "@/stores/useAppStore";
 import { useContentStore } from "@/stores/useContentStore";
 import { reminderDue, reviewSettings } from "@/lib/scheduler";
 import { dueReviewCount } from "@/lib/review";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * Rappel quotidien, **dans** l’application.
@@ -22,7 +22,7 @@ import { dueReviewCount } from "@/lib/review";
  * pas programmer de notification. Le rappel part donc à l’ouverture.
  */
 export function ReviewReminder() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const settings = reviewSettings(useAppStore((s) => s.settings.review));
   const notes = useContentStore((s) => s.notes);
   const questions = useContentStore((s) => s.questions);
@@ -73,7 +73,7 @@ export function ReviewReminder() {
       className="mt-3 flex items-start gap-3 rounded-card border border-line bg-surface p-3.5"
     >
       <span className="tile h-9 w-9 shrink-0" aria-hidden>
-        <Bell size={17} className="text-accent" />
+        <Bell size={16} className="text-accent" />
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-[14px] font-semibold">

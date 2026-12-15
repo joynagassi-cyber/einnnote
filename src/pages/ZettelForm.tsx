@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import {
   Image as ImageIcon,
   Link,
@@ -15,12 +15,13 @@ import { ZETTEL_TEMPLATES } from "@/lib/templates/notes";
 import { titleFromTemplate } from "@/lib/templates/apply";
 import { LinkTextarea } from "@/components/zettel/LinkTextarea";
 import { nextZettelCode } from "@/lib/zettel/wikilink";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 export default function ZettelForm() {
   const { id = "" } = useParams();
   const [params] = useSearchParams();
   const editId = params.get("edit");
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const toast = useToast((s) => s.show);
 
   const vault = useContentStore((s) => s.vaults.find((v) => v.id === id));
