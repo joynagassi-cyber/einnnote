@@ -1,3 +1,4 @@
+import { ArrowDownWideNarrow } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowUpDown,
@@ -61,7 +62,8 @@ export function DisplayMenu({
   defaults,
 }: DisplayMenuProps) {
   const desktop = useIsDesktop();
-  const { prefs, set, reset } = useSurfacePrefs(surface, defaults);
+  const { prefs: saved, set, reset } = useSurfacePrefs(surface, defaults);
+  const prefs=surface==='library' && saved.sortBy==='recent'?{...saved,sortBy:'updated'}:saved;
   const [open, setOpen] = useState(false);
   const [groupOpen, setGroupOpen] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
@@ -372,7 +374,7 @@ export function DisplayMenu({
         aria-expanded={open}
         className="notion-btn shrink-0 gap-1.5 text-[12.5px]"
       >
-        <SlidersHorizontal size={14} aria-hidden />
+        {label==="Tri"?<ArrowDownWideNarrow size={16}/>:<SlidersHorizontal size={14} aria-hidden />}
         {label}
         <span className="text-[11.5px] text-muted">{groupLabel === "Aucun" ? sortLabel : groupLabel}</span>
       </button>

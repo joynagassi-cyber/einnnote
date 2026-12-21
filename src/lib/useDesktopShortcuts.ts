@@ -67,6 +67,7 @@ export function useDesktopShortcuts(enabled: boolean, actions: ShortcutActions) 
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase()==='k' && !/^\/(note|journals|mindmap|vault)\//.test(location.pathname)) {event.preventDefault(); actionsRef.current.onSearch();return;}
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (isTypingTarget(event.target)) return;
 

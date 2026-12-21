@@ -121,8 +121,8 @@ export default function MindMap() {
   /* Replié au départ : sur un canevas, le premier regard doit aller au dessin. */
   const [dockOpen, setDockOpen] = useState(false);
   const [planSheetOpen, setPlanSheetOpen] = useState(false);
-  const [planOpen, setPlanOpen] = useState(true);
-  const [minimapOpen, setMinimapOpen] = useState(true);
+  const [planOpen, setPlanOpen] = useState(()=>localStorage.getItem("mm-plan")!=="no");
+  const [minimapOpen, setMinimapOpen] = useState(()=>localStorage.getItem("mm-mini")!=="no");
   const [zoomPct, setZoomPct] = useState(100);
   const [searchQuery, setSearchQuery] = useState("");
   const collapsedIds = useMemo(() => map?.nodes.filter((node) => node.collapsed).map((node) => node.id) ?? [], [map?.nodes]);
@@ -722,7 +722,7 @@ export default function MindMap() {
           <ZoomOut size={14} aria-hidden />
         </button>
         <span className="min-w-[40px] text-center text-[12.5px] tabular-nums text-muted">
-          {zoomPct} %
+          <button title="Revenir à 100 %" onClick={()=>flow?.zoomTo(1,{duration:200})}>{zoomPct} %</button>
         </span>
         <button
           type="button"
@@ -738,6 +738,7 @@ export default function MindMap() {
         >
           <Maximize size={14} aria-hidden />
         </button>
+        {selectedId && <button onClick={()=>flow?.fitView({nodes:[{id:selectedId}],maxZoom:1.4,duration:240})}>Centrer la sélection</button>}
 
         <span className="v10-sep" aria-hidden />
 
@@ -802,14 +803,14 @@ export default function MindMap() {
             <button
               type="button"
               aria-pressed={planOpen}
-              onClick={() => setPlanOpen((v) => !v)}
+              onClick={() => {localStorage.setItem("mm-plan",planOpen?"no":"yes");setPlanOpen(!planOpen)}}
             >
               Plan
             </button>
             <button
               type="button"
               aria-pressed={minimapOpen}
-              onClick={() => setMinimapOpen((v) => !v)}
+              onClick={() => {localStorage.setItem("mm-mini",minimapOpen?"no":"yes");setMinimapOpen(!minimapOpen)}}
             >
               Mini-carte
             </button>

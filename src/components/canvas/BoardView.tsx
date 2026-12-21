@@ -110,10 +110,11 @@ export function BoardView({ elements, onChange, readOnly = false, viewMode = "bo
   const [editing, setEditing] = useState<string | null>(null);
   const [view, setView] = useState({ x: 30, y: 40, z: 1 });
   const [snap, setSnap] = useState(true);
-  const [list, setList] = useState(true);
+  const [list, setList] = useState(false);
   const [lasso, setLasso] = useState<Box | null>(null);
   const [status, setStatus] = useState("");
-  const [background, setBackground] = useState<"points" | "grid" | "plain">("points");
+  const [background, setBackground] = useState<"points" | "grid" | "plain">(()=>{const bg=localStorage.getItem('board-bg');return bg==='grid'||bg==='plain'?bg:'points'});
+  useEffect(()=>{localStorage.setItem('board-bg',background)},[background]);
   const [presenting, setPresenting] = useState(false);
   const [frameIndex, setFrameIndex] = useState(0);
   const picked = elements.filter((e) => selection.includes(e.id));
@@ -126,17 +127,23 @@ export function BoardView({ elements, onChange, readOnly = false, viewMode = "bo
     return { x: (e.clientX - r.left - view.x) / view.z, y: (e.clientY - r.top - view.y) / view.z };
   };
 
+  const zoomAt=(factor:number | null,px?:number,py?:number)=>{
+    const rect=board.current?.getBoundingClientRect();if(!rect)return;
+    const x=px===undefined?rect.width/2:px-rect.left,y=py===undefined?rect.height/2:py-rect.top;
+    setView(v=>{const z=factor===null?1:Math.min(3,Math.max(.2,v.z*factor));return {x:x-(x-v.x)*z/v.z,y:y-(y-v.y)*z/v.z,z}})
+  };
   /* molette : écouteur non passif, React ne permet pas preventDefault ici */
   useEffect(() => {
     const node = board.current;
     if (!node) return;
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
-      setView((v) => (e.ctrlKey || e.metaKey ? { ...v, z: Math.min(3, Math.max(0.2, v.z * (e.deltaY < 0 ? 1.1 : 1 / 1.1))) } : { ...v, x: v.x - e.deltaX, y: v.y - e.deltaY }));
+      if(e.ctrlKey || e.metaKey)zoomAt(e.deltaY<0?1.1:1/1.1,e.clientX,e.clientY);
+      else setView(v=>({...v,x:v.x-e.deltaX,y:v.y-e.deltaY}));
     };
     node.addEventListener("wheel", wheel, { passive: false });
     return () => node.removeEventListener("wheel", wheel);
-  }, []);
+  }, [viewMode]);
 
   useEffect(() => {
     if (!allowSplit && viewMode === "split") onViewModeChange?.("text");
@@ -255,6 +262,7 @@ export function BoardView({ elements, onChange, readOnly = false, viewMode = "bo
     setView({ z, x: (cw - w * z) / 2 - x * z, y: (ch - h * z) / 2 - y * z });
   };
 
+  useEffect(()=>{const id=requestAnimationFrame(fit);return ()=>cancelAnimationFrame(id)},[viewMode]);
   const addImage = async (file: File | undefined) => {
     if (!file) return;
     setStatus("Préparation de l’image…");
@@ -393,7 +401,9 @@ export function BoardView({ elements, onChange, readOnly = false, viewMode = "bo
         <button type="button" className={btn} onClick={history.undo} disabled={!history.canUndo} aria-label="Annuler"><Undo2 size={16} aria-hidden /></button>
         <button type="button" className={btn} onClick={history.redo} disabled={!history.canRedo} aria-label="Rétablir"><Redo2 size={16} aria-hidden /></button>
         <button type="button" className={btn} onClick={fit} aria-label="Ajuster à l’écran"><Maximize size={16} aria-hidden /></button>
-        <span className="w-12 text-center text-[12.5px]">{Math.round(view.z * 100)} %</span>
+        <button className={btn} aria-label="Zoom arrière" onClick={()=>zoomAt(1/1.2)}>−</button>
+        <button className={btn} title="Revenir à 100 %" onClick={()=>zoomAt(null)}>{Math.round(view.z * 100)} %</button>
+        <button className={btn} aria-label="Zoom avant" onClick={()=>zoomAt(1.2)}>+</button>
         <button type="button" className={btn} aria-pressed={snap} onClick={() => setSnap(!snap)}>Aimant 16 px</button>
         <div role="group" aria-label="Fond de la planche" className="flex items-center gap-0.5">
           <button type="button" className={btn} aria-pressed={background === "points"} onClick={() => setBackground("points")}>Points</button>

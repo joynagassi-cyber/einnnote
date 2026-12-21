@@ -156,9 +156,13 @@ export default function Zettelkasten() {
 
   const openCard = (code: string) => {
     const target = cards.findIndex((c) => c.code === code);
-    if (target >= 0) setIndex(target);
+    if (target >= 0) {setQuery('');setIndex(target);}
   };
 
+  const backlinks=(code:string)=>{
+    const incoming=cards.filter(c=>c.code!==code && c.refs.includes(code));
+    return <div className="backlinks"><b>Liens entrants · {incoming.length}</b>{incoming.map(c=><button key={c.id} onClick={()=>openCard(c.code)}>↖ {c.code} · {c.title}</button>)}</div>
+  };
   /* Grille, liste et relief partagent une seule mare de rendu : seules la
      colonne et l’inclinaison changent. */
   const renderCollection = () => {
@@ -349,7 +353,7 @@ export default function Zettelkasten() {
           (entry) =>
             entry.code.toLowerCase().includes(needle) ||
             entry.title.toLowerCase().includes(needle) ||
-            entry.body.toLowerCase().includes(needle),
+            entry.body.toLowerCase().includes(needle) || entry.source?.toLowerCase().includes(needle) || entry.refs.some(r=>r.toLowerCase().includes(needle)),
         )
       : cards;
     const current = matching.includes(card) ? card : matching[0];
@@ -428,7 +432,7 @@ export default function Zettelkasten() {
           </section>
 
           {current && (
-            <article className="flex min-h-0 flex-col overflow-hidden rounded-card border border-line bg-bg">
+            <article className="zettel-page flex min-h-0 flex-col overflow-hidden rounded-card border border-line bg-bg">
               <div className="flex min-h-0 flex-1 flex-col px-6 py-5">
                 <ZettelSheet
                   card={current}
@@ -456,6 +460,7 @@ export default function Zettelkasten() {
                     </div>
                   }
                 />
+                {backlinks(current.code)}
               </div>
             </article>
           )}
@@ -659,7 +664,7 @@ export default function Zettelkasten() {
       </>
       )}
 
-      <div className="h-28" />
+      {backlinks(card.code)}<div className="h-28" />
 
       {/* Le bouton « Nouvelle fiche » n’est plus ici : il flotte, un peu plus
           haut, sur toutes les pages qui créent quelque chose. Deux boutons

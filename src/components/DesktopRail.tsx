@@ -1,3 +1,4 @@
+import {AtelierRail} from "./AtelierRail";
 import {
   useCallback,
   useEffect,
@@ -83,6 +84,9 @@ function readExpandedIds(): string[] {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const rail = useRail();
+  const [tree, setTree] = useState(false);
+  const currentPath=useLocation().pathname;
+  useEffect(()=>setTree(false),[currentPath]);
   const widthCompact = useCompactRail();
   const railPreference = useAppStore((s) => s.settings.rail ?? "auto");
   const setRail = useAppStore((s) => s.setRail);
@@ -109,7 +113,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useDesktopShortcuts(desktop, {
     onSearch: () => {
       if (window.location.pathname !== "/") navigate("/");
-      document.dispatchEvent(new Event(FOCUS_SEARCH_EVENT));
+      setTimeout(()=>document.dispatchEvent(new Event(FOCUS_SEARCH_EVENT)),80);
     },
     onNew: () => navigate("/new"),
     onHelp: () => setHelpOpen(true),
@@ -119,7 +123,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="app-shell">
       <WallLayer />
-      {rail && (
+      {rail && !tree && <AtelierRail compact={compact} toggle={()=>setRail(compact?"expanded":"collapsed")} tree={()=>setTree(true)} />}
+      {rail && tree && (<> <button className="exit-tree" onClick={()=>setTree(false)}>Fermer l’arborescence</button>
         <DesktopRail
           compact={compact}
           onToggleWidth={() =>
@@ -134,7 +139,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             )
           }
           onShowShortcuts={() => setHelpOpen(true)}
-        />
+        /></>
       )}
       <a className="skip-link" href="#main-content">
         Passer au contenu principal
