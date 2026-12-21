@@ -1,3 +1,4 @@
+import {BookOpen as RecallIcon} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -103,11 +104,12 @@ export default function Editor() {
   );
 
   const [sheet, setSheet] = useState<"none" | "ask" | "menu" | "templates">("none");
-  const [questionsOpen, setQuestionsOpen] = useState(desktop && wide);
+  const [questionsOpen, setQuestionsOpen] = useState(desktop && wide && note?.method!=="whiteboard");
   const [questionsWidth, setQuestionsWidth] = useState<number>(readQuestionsWidth);
   const [activeQuestionId, setActiveQuestionId] = useState<string | null>(null);
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
   const [liveStatus, setLiveStatus] = useState("");
+  const [recall,setRecall]=useState(false);
   const [testMode, setTestMode] = useState(false);
   const [testRevealed, setTestRevealed] = useState(false);
   const [testMaskCount, setTestMaskCount] = useState(0);
@@ -115,7 +117,7 @@ export default function Editor() {
   const prevTestModeRef = useRef(false);
 
   const [boardMode, setBoardMode] = useState<"text" | "board" | "split">(
-    desktop && wide ? "split" : "text",
+    "board",
   );
   const [panelDrag, setPanelDrag] = useState(0);
   const swipeFrom = useRef<number | null>(null);
@@ -223,17 +225,17 @@ export default function Editor() {
   const flashBlock = useCallback((blockId: string, question?: QuestionEntry) => {
     if (!blockId) return;
     setActiveBlockId(blockId);
-    const prev = document.querySelectorAll(".einnote-block-active");
-    prev.forEach((node) => node.classList.remove("einnote-block-active"));
-    const el = document.querySelector<HTMLElement>(`[data-block-id="${blockId}"]`);
+    const el = Array.from(document.querySelectorAll<HTMLElement>('.note-prose [data-block-id]')).find(node=>node.dataset.blockId===blockId);
     if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-    el.classList.add("animate-mark-flash", "einnote-block-active");
+    const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({behavior:reduced?'instant':'smooth',block:'center'});
+    // Une classe posée sur le contenu éditable est effacée à la réconciliation ProseMirror.
+    el.animate?.([{backgroundColor:'var(--accent-soft)',outline:'2px solid var(--accent)'},{backgroundColor:'var(--accent-soft)',outline:'2px solid var(--accent)',offset:0.7},{backgroundColor:'transparent',outline:'2px solid transparent'}],{duration:2300});
     if (question) {
       lastAnnouncedQRef.current = question.id;
       setLiveStatus(`Question ${question.number} : ${question.text}`);
     }
-    window.setTimeout(() => el.classList.remove("animate-mark-flash"), 2600);
+
   }, []);
 
   const targetQuestion = searchParams.get("q");
@@ -550,7 +552,7 @@ export default function Editor() {
   return (
     <div
       className="paper screen screen-editor flex min-h-dvh flex-row items-stretch"
-      data-sheet={notePaper}
+      data-method={note.method} data-sheet={notePaper}
       data-reading={reading ? "true" : undefined}
     >
       <div className="flex min-w-0 flex-1 flex-col">
@@ -754,6 +756,12 @@ export default function Editor() {
                   onStatusChange={(status) => updateNote(note.id, { status })}
                 />
 
+                {note.method==='outline' && <details className="note-index"><summary>Sommaire · {note.blocks.length} blocs</summary>
+                  {note.blocks.filter(b=>b.html && (b.kind.startsWith('h') || !b.indent)).map(b=><button key={b.id} className={b.kind.startsWith('h')?'section-title':''} onClick={()=>flashBlock(b.id)}>{b.html.replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ')}</button>)}
+                </details>}
+                {note.method==='cornell' && <div className="recall"><RecallIcon size={16}/> <b>Rappel actif</b><span>{answeredCount} / {questions.length} réponses</span><button onClick={()=>{setRecall(!recall);if(!recall&&desktop)setQuestionsOpen(true)}}>{recall?'Afficher les notes':'Masquer les notes'}</button></div>}
+                {note.method==='cornell' && <div hidden={!recall} className="memory-sheet" key={note.id}><h2>De mémoire…</h2>{questions.map(q=><p key={q.id}>{q.number}. {q.text}</p>)}<textarea aria-label="Brouillon de rappel" placeholder="Écrivez ce que vous avez retenu, puis comparez avec vos notes. Ce brouillon est temporaire."/></div>}
+                <div hidden={recall && note.method==='cornell'}>
                 {testMode && supportsTestMode && (
                   <div
                     role="region"
@@ -856,6 +864,7 @@ export default function Editor() {
                     </div>
                   </section>
                 )}
+                </div>
               </div>
             </div>
           )}

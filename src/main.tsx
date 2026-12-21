@@ -9,3 +9,4 @@ import "./styles/editor-methods.css";
 import App from "./App.tsx";
 
 createRoot(document.getElementById("root")!).render(<App />);
+import "./styles/atelier.css";

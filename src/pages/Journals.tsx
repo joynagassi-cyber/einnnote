@@ -236,6 +236,7 @@ function JournalBookView({ book }: { book: JournalBook }) {
     () => book.entries[0]?.id ?? null,
   );
   const [query, setQuery] = useState("");
+  const [focused,focus]=useState(false);
   const [favOnly, setFavOnly] = useState(false);
   const [showBin, setShowBin] = useState(false);
 
@@ -556,7 +557,7 @@ function JournalBookView({ book }: { book: JournalBook }) {
             </div>
           ) : (
             <article
-              className="jpage"
+              className="jpage" data-focused={focused}
               data-paper={book.paper}
               style={{
                 backgroundColor: pageBg,
@@ -564,6 +565,7 @@ function JournalBookView({ book }: { book: JournalBook }) {
                 fontSize: `${fontSpec.size}px`,
               }}
             >
+              <div className="journal-line"><span>{activeEntry.blocks.flatMap(b=>'v' in b && typeof b.v==='string'?b.v.match(/\S+/g)??[]:[]).length} mots · {activeEntry.blocks.length} blocs</span><button className="notion-btn" onClick={()=>focus(!focused)}>{focused?'Quitter le mode focus':'Mode focus'}</button></div>
               {/* En-tête de la page intime */}
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-[12.5px] font-sans text-muted">
                 <div className="flex items-center gap-2">
@@ -646,8 +648,9 @@ function JournalBookView({ book }: { book: JournalBook }) {
 
               {/* Blocs du journal */}
               <div className="flex flex-col gap-4">
-                {activeEntry.blocks.map((block) => (
-                  <div key={block.id} className="group/blk relative">
+                {activeEntry.blocks.map((block,index) => (
+                  <div key={block.id} className="group/blk relative journal-block">
+                    {activeEntry.blocks.length>1 && <div className="move-block">{[-1,1].map(d=><button key={d} type="button" title={d===1?'Descendre le bloc':'Monter le bloc'} disabled={!activeEntry.blocks[index+d]} onClick={()=>{const blocks=[...activeEntry.blocks];blocks.splice(index,1);blocks.splice(index+d,0,block);updateEntry(book.id,activeEntry.id,{blocks})}}>{d===1?'↓':'↑'}</button>)}</div>}
                     <button
                       type="button"
                       onClick={() => removeBlock(block.id)}

@@ -53,7 +53,7 @@ export function Fab({ className }: { className?: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  if (actions.length === 0) return null;
+  if (pathname === "/" || actions.length === 0) return null;
 
   const run = (action: FabAction) => {
     setOpen(false);

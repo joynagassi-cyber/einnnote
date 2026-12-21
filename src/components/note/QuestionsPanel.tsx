@@ -77,6 +77,7 @@ export function QuestionsPanel({
   onEmptyAction?: () => void;
   showMenu?: boolean;
 }) {
+  const [needle,search]=useState('');
   const [filter, setFilter] = useState<QuestionFilter>("all");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingText, setEditingText] = useState("");
@@ -98,6 +99,7 @@ export function QuestionsPanel({
 
   const filteredGroups = useMemo(() => {
     const keep = (q: QuestionEntry) => {
+      if(!q.text.toLocaleLowerCase().includes(needle.trim().toLocaleLowerCase()))return false;
       if (filter === "all") return true;
       if (filter === "todo") return q.status !== "answered";
       return q.status === "answered";
@@ -105,7 +107,7 @@ export function QuestionsPanel({
     return groups
       .map((g) => ({ ...g, items: g.items.filter(keep) }))
       .filter((g) => g.items.length > 0);
-  }, [groups, filter]);
+  }, [groups, filter,needle]);
 
   const flatFiltered = useMemo(
     () => filteredGroups.flatMap((g) => g.items),
@@ -228,6 +230,7 @@ export function QuestionsPanel({
             ))}
           </div>
 
+          <input type="search" className="q-search" aria-label="Rechercher une question" placeholder="Rechercher…" value={needle} onChange={e=>search(e.target.value)}/>
           {showMenu && (
             <DisplayMenu
               surface="questions"

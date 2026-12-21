@@ -251,7 +251,7 @@ export default function ChooseMethod() {
             onClick={() => blank("outline")}
             className="notion-btn"
           >
-            Je lis simplement, sans prendre de note
+            Note vierge
           </button>
 
           <button

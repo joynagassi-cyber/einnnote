@@ -1,10 +1,23 @@
+import {
+  Star,
+  Clock3,
+  Folder,
+  Layers,
+  Sun,
+  Moon,
+  Bell,
+  Ellipsis,
+  ChevronDown,
+  Files,
+  Feather,
+} from "lucide-react";
+import { colors } from "@/components/AtelierRail";
+import { effectiveMode } from "@/stores/useAppStore";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
-  Library as LibraryIcon,
   ChevronRight,
-  Eye,
   SlidersHorizontal,
   List,
   Search,
@@ -15,13 +28,13 @@ import {
   X,
 } from "lucide-react";
 import { EmptyState, Screen, Sheet } from "@/components/Layout";
-import { TopBar } from "@/components/TopBar";
+
 import { NoteIconView } from "@/components/note/NoteIconView";
 import { useContentStore, noteText } from "@/stores/useContentStore";
 import { useLibraryFilters } from "@/stores/useLibraryFilters";
 import { useAppStore } from "@/stores/useAppStore";
 import { BackupReminder } from "@/components/StorageGuard";
-import { ReviewReminder } from "@/components/ReviewReminder";
+
 import { NotePreview } from "@/components/NotePreview";
 import { ProjectsSheet } from "@/components/ProjectSwitcher";
 import { DisplayMenu } from "@/components/DisplayMenu";
@@ -128,8 +141,29 @@ export default function Library() {
     () => scopedNotes.filter((note) => !note.deletedAt),
     [scopedNotes],
   );
-  const filtered = useMemo(() => filterNotes(source, filters), [source, filters]);
-  const resultCount = useMemo(() => countNotes(source, filters), [source, filters]);
+  const [tab, select] = useState(0);
+  const [stars, star] = useState<string[]>(() =>
+    JSON.parse(
+      localStorage.getItem("atelier-stars") || '["n-lecture","n-philo"]',
+    ),
+  );
+  const [alerts, notify] = useState(false);
+  const dark = useAppStore((s) => effectiveMode(s.settings) === "dark");
+  const filtered = useMemo(
+    () =>
+      filterNotes(source, filters).filter(
+        (n) =>
+          tab === 0 ||
+          (tab === 1
+            ? stars.includes(n.id)
+            : Date.now() - Date.parse(n.updatedAt) < 7 * 86400000),
+      ),
+    [source, filters, tab, stars],
+  );
+  const resultCount = useMemo(
+    () => countNotes(source, filters),
+    [source, filters],
+  );
 
   const statsById = useMemo(() => {
     const map = new Map<string, ReturnType<typeof noteStats>>();
@@ -138,7 +172,16 @@ export default function Library() {
   }, [live, source]);
 
   const due = useMemo(
-    () => dueReviewCount({ notes, questions, links, cards, zettel, vaults, projects }),
+    () =>
+      dueReviewCount({
+        notes,
+        questions,
+        links,
+        cards,
+        zettel,
+        vaults,
+        projects,
+      }),
     [notes, questions, links, cards, zettel, vaults, projects],
   );
   /* Affichage : le menu écrit ici, l’écran obéit (vue, colonnes, groupes, tri). */
@@ -147,8 +190,21 @@ export default function Library() {
   const fields: DisplayFields<Note> = useMemo(
     () => ({
       title: { label: "Titre", value: (note) => note.title },
-      updated: { label: "Modifié", value: (note) => note.updatedAt, type: "date" },
-      created: { label: "Créé", value: (note) => note.createdAt, type: "date" },
+      recent: {
+        label: "Modifié",
+        value: (n) => -Date.parse(n.updatedAt),
+        type: "number",
+      },
+      updated: {
+        label: "Modifié",
+        value: (n) => -Date.parse(n.updatedAt),
+        type: "number",
+      },
+      created: {
+        label: "Créé",
+        value: (n) => -Date.parse(n.createdAt),
+        type: "number",
+      },
       method: { label: "Méthode", value: (note) => METHODS[note.method].label },
       status: { label: "Statut", value: (note) => STATUS_LABELS[note.status] },
       collection: {
@@ -199,7 +255,8 @@ export default function Library() {
     const parts: string[] = [];
     if (stats && stats.due > 0) parts.push(`${stats.due} à revoir`);
     if (note.method === "mindmap") {
-      const nodes = mindmaps.find((m) => m.noteId === note.id)?.nodes.length ?? 0;
+      const nodes =
+        mindmaps.find((m) => m.noteId === note.id)?.nodes.length ?? 0;
       parts.push(`${nodes} nœud${nodes > 1 ? "s" : ""}`);
     } else if (note.method === "zettelkasten") {
       const vault = vaults.find((v) => v.id === note.vaultId);
@@ -207,7 +264,9 @@ export default function Library() {
       if (vault) parts.push(`vault ${vault.name}`);
       parts.push(`${count} carte${count > 1 ? "s" : ""}`);
     } else if (stats && stats.questions > 0) {
-      parts.push(`${stats.questions} question${stats.questions > 1 ? "s" : ""}`);
+      parts.push(
+        `${stats.questions} question${stats.questions > 1 ? "s" : ""}`,
+      );
     }
     if (note.method !== "zettelkasten") parts.push(timeAgo(note.updatedAt));
     return parts.join(" · ");
@@ -242,250 +301,170 @@ export default function Library() {
     }
   };
 
+  const active = projects.find((p) => p.id === activeProjectId);
   return (
-    <Screen withNav className="screen-wide">
-      <TopBar
-        trail={[
-          { label: "Einnote", to: "/" },
-          {
-            label: "Bibliothèque",
-            icon: <LibraryIcon size={14} className="text-muted" aria-hidden />,
-          },
-        ]}
-        right={
+    <Screen withNav className="screen-wide studio">
+      <div className="desk">
+        <div className="studio-top">
+          <Feather className="mobile-brand" />
+          <label className="find">
+            <Search size={18} />
+            <input
+              type="search"
+              ref={searchRef}
+              aria-label="Rechercher dans les notes"
+              placeholder="Rechercher une note…"
+              value={filters.query}
+              onChange={(e) =>
+                setFilters((f) => ({ ...f, query: e.target.value }))
+              }
+            />
+            <kbd>Ctrl K</kbd>
+          </label>
           <button
-            type="button"
-            onClick={() => navigate("/new")}
-            className="notion-btn-primary"
+            title="Changer de thème"
+            onClick={() => useAppStore.getState().toggleTheme()}
           >
-            <Plus size={14} aria-hidden />
-            Nouvelle
+            {dark ? <Sun /> : <Moon />}
           </button>
-        }
-      />
-
-      <div className="mx-auto flex w-full max-w-[1160px] flex-1 items-start gap-8 px-4 py-6 sm:px-8 lg:py-9">
-        <div className="min-w-0 flex-1">
-          <header className="mb-5">
-            <div className="notion-pic mb-1 text-accent">
-              <LibraryIcon size={36} strokeWidth={1.75} aria-hidden />
-            </div>
-            <h1 className="notion-h1">Bibliothèque</h1>
-            <p className="mt-1 text-[13.5px] text-muted" data-testid="library-count">
-              {constrained
-                ? `${filtered.length} sur ${live.length} note${live.length > 1 ? "s" : ""}`
-                : `${live.length} note${live.length > 1 ? "s" : ""}`}
-            </p>
-          </header>
-
-          {due > 0 ? (
-            <section
-              aria-label="Révisions du jour"
-              className="notion-callout mb-5 justify-between"
-            >
-              <div className="min-w-0">
-                <div className="text-[14.5px] font-semibold">
-                  {due} carte{due > 1 ? "s" : ""} à revoir
-                </div>
-                <div className="mt-0.5 text-[13px] text-muted">
-                  Environ {estimateMinutes(due)} minutes aujourd’hui
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => navigate("/review")}
-                className="notion-btn-primary shrink-0"
-              >
-                Commencer
-              </button>
-            </section>
-          ) : (
-            <section
-              aria-label="Révisions du jour"
-              className="notion-callout mb-5 justify-between"
-            >
-              <div>
-                <div className="text-[14.5px] font-semibold">Tout est à jour</div>
-                <div className="mt-0.5 text-[13px] text-muted">
-                  Vos prochaines cartes reviennent bientôt.
-                </div>
-              </div>
-              <ArrowRight size={17} className="shrink-0 text-muted" aria-hidden="true" />
-            </section>
-          )}
-
-          <div className="mb-4 empty:hidden">
-            <ReviewReminder />
-            <BackupReminder compact refreshKey={notes.length + zettel.length} />
+          <button
+            title="Notifications"
+            className={due ? "ringing" : ""}
+            onClick={() => notify(true)}
+          >
+            <Bell />
+          </button>
+          <i />
+          <button
+            className="profile"
+            title="Mon espace"
+            onClick={() => navigate("/settings")}
+          />
+        </div>
+        <Sheet
+          open={alerts}
+          onClose={() => notify(false)}
+          title="Notifications"
+        >
+          <button className="notion-btn" onClick={() => navigate("/review")}>
+            {due
+              ? `${due} cartes à réviser · ${estimateMinutes(due)} min`
+              : "Révisions à jour"}{" "}
+            <ArrowRight size={16} />
+          </button>
+          <BackupReminder compact refreshKey={notes.length} />
+        </Sheet>
+        <div className="landscape">
+          <h1>Bibliothèque</h1>
+          <button
+            className="a-count"
+            onClick={() => setProjectsOpen(true)}
+            data-testid="library-count"
+          >
+            {live.length} note{live.length !== 1 ? "s" : ""} <span>·</span>{" "}
+            {active?.name || `${projects.length} projets`}{" "}
+            <ChevronDown size={14} />
+          </button>
+          <div className="hero-actions">
+            <button onClick={() => navigate("/new")}>
+              <Plus size={18} />
+              Nouvelle note
+            </button>
+            <button onClick={() => navigate("/review")}>
+              <Layers size={17} />
+              Réviser {due > 0 && <b>{due}</b>}
+            </button>
           </div>
-
-          {/* Périmètre : tous les projets ou un seul */}
-          {projects.length > 1 && (
-            <div
-              className="mb-3 flex flex-wrap items-center gap-1.5"
-              role="group"
-              aria-label="Projet"
-            >
-              <button
-                type="button"
-                onClick={() => setActiveProject(null)}
-                aria-pressed={activeProjectId === null}
-                className={cn(
-                  "notion-btn text-[12.5px]",
-                  activeProjectId === null && "border-accent bg-accent-soft text-accent-ink",
-                )}
-              >
-                Tous les projets
-              </button>
-              {projects.map((project) => (
+        </div>
+        <ProjectsSheet
+          open={projectsOpen}
+          onClose={() => setProjectsOpen(false)}
+        />
+        <div className="studio-shelf">
+          <div className="folders">
+            {["Toutes les notes", "Favoris", "Récentes"].map((name, i) => {
+              const Icon = [Files, Star, Clock3][i];
+              return (
                 <button
-                  key={project.id}
-                  type="button"
-                  onClick={() => setActiveProject(project.id)}
-                  aria-pressed={activeProjectId === project.id}
-                  className={cn(
-                    "notion-btn text-[12.5px]",
-                    activeProjectId === project.id &&
-                      "border-accent bg-accent-soft text-accent-ink",
-                  )}
+                  key={name}
+                  aria-pressed={i === tab}
+                  onClick={() => select(i)}
                 >
-                  {project.name}
+                  <Icon size={16} />
+                  {name}
                 </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setProjectsOpen(true)}
-                aria-label="Gérer les projets"
-                className="notion-btn text-[12.5px] text-accent"
-              >
-                + Projet
-              </button>
-              <ProjectsSheet open={projectsOpen} onClose={() => setProjectsOpen(false)} />
-            </div>
-          )}
-
-          {/* Barre de recherche Notion + onglets de vue */}
-          <div className="mb-3 flex flex-col gap-2.5">
-            <div className="relative">
-              <Search
-                size={16}
-                aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
-              />
-              <input
-                ref={searchRef}
-                type="search"
-                value={filters.query}
-                onChange={(event) =>
-                  setFilters((current) => ({ ...current, query: event.target.value }))
-                }
-                aria-label="Rechercher dans les notes"
-                placeholder="Rechercher dans les notes"
-                className="field h-9 pl-9 pr-9 text-[13.5px]"
-              />
-              {filters.query && (
-                <button
-                  type="button"
-                  aria-label="Effacer la recherche"
-                  onClick={() => setFilters((current) => ({ ...current, query: "" }))}
-                  className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-rect text-muted hover:bg-surface-2 hover:text-ink"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-
-            <div className="notion-views justify-between">
-              <div role="tablist" aria-label="Vue de la bibliothèque" className="flex items-center gap-1">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={display.view === "grid"}
-                  onClick={() => setDisplay({ view: "grid" })}
-                  className="notion-view-tab"
-                >
-                  <LayoutGrid size={15} aria-hidden />
-                  Galerie
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={display.view === "table"}
-                  onClick={() => setDisplay({ view: "table" })}
-                  className="notion-view-tab"
-                >
-                  <Table2 size={15} aria-hidden />
-                  Tableau
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={display.view === "list"}
-                  onClick={() => setDisplay({ view: "list" })}
-                  className="notion-view-tab"
-                >
-                  <List size={15} aria-hidden />
-                  Liste
-                </button>
-              </div>
-
-              <div className="flex items-center gap-1.5 pb-1">
-                {!desktop && (
+              );
+            })}
+          </div>
+          <div className="shelf-tools">
+            <button onClick={() => setSheetOpen(true)}>
+              <SlidersHorizontal size={15} />
+              Filtres{activeCount > 0 && ` (${activeCount})`}
+            </button>
+            <div className="views">
+              {(["grid", "list", "table"] as const).map((v, i) => {
+                const Icon = [LayoutGrid, List, Table2][i];
+                return (
                   <button
-                    type="button"
-                    onClick={() => setSheetOpen(true)}
-                    data-active={activeCount > 0}
-                    aria-haspopup="dialog"
-                    className={cn(
-                      "notion-btn text-[12.5px]",
-                      activeCount > 0 && "border-accent bg-accent-soft text-accent-ink",
-                    )}
+                    key={v}
+                    aria-pressed={display.view === v}
+                    title={["Galerie", "Liste", "Tableau"][i]}
+                    onClick={() => setDisplay({ view: v })}
                   >
-                    <SlidersHorizontal size={14} aria-hidden="true" />
-                    Filtres
-                    {activeCount > 0 && (
-                      <span className="ml-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10.5px] font-bold leading-none text-on-accent">
-                        {activeCount}
-                      </span>
-                    )}
+                    <Icon size={16} />
                   </button>
-                )}
-                <DisplayMenu
-                  surface="library"
-                  views={[
-                    { value: "grid", label: "Grille", hint: "Vignettes côte à côte" },
-                    { value: "table", label: "Tableau", hint: "Base de données" },
-                    { value: "list", label: "Liste", hint: "Une ligne par note" },
-                  ]}
-                  columns={{
-                    min: 1,
-                    max: 4,
-                    fallback: 2,
-                    autoHint: "Automatique : 2 sur téléphone, 3 en bureau.",
-                  }}
-                  groupOptions={[
-                    { value: "project", label: "Projet" },
-                    { value: "method", label: "Méthode" },
-                    { value: "status", label: "Statut" },
-                    { value: "collection", label: "Collection" },
-                    { value: "due", label: "Cartes à revoir" },
-                    { value: "questions", label: "Nombre de questions" },
-                  ]}
-                  sortOptions={[
-                    { value: "updated", label: "Modifié récemment" },
-                    { value: "created", label: "Date de création" },
-                    { value: "title", label: "Titre A → Z" },
-                    { value: "due", label: "Cartes à revoir" },
-                    { value: "nextDue", label: "Prochaine échéance" },
-                    { value: "questions", label: "Nombre de questions" },
-                    { value: "method", label: "Méthode" },
-                    { value: "collection", label: "Collection" },
-                  ]}
-                />
-              </div>
+                );
+              })}
             </div>
+            <DisplayMenu
+              surface="library"
+              label="Tri"
+              views={[
+                {
+                  value: "grid",
+                  label: "Grille",
+                  hint: "Vignettes côte à côte",
+                },
+                { value: "table", label: "Tableau", hint: "Base de données" },
+                { value: "list", label: "Liste", hint: "Une ligne par note" },
+              ]}
+              columns={{
+                min: 1,
+                max: 4,
+                fallback: 2,
+                autoHint: "Automatique : 2 sur téléphone, 3 en bureau.",
+              }}
+              groupOptions={[
+                { value: "project", label: "Projet" },
+                { value: "method", label: "Méthode" },
+                { value: "status", label: "Statut" },
+                { value: "collection", label: "Collection" },
+                { value: "due", label: "Cartes à revoir" },
+                { value: "questions", label: "Nombre de questions" },
+              ]}
+              sortOptions={[
+                { value: "updated", label: "Modifié récemment" },
+                { value: "created", label: "Date de création" },
+                { value: "title", label: "Titre A → Z" },
+                { value: "due", label: "Cartes à revoir" },
+                { value: "nextDue", label: "Prochaine échéance" },
+                { value: "questions", label: "Nombre de questions" },
+                { value: "method", label: "Méthode" },
+                { value: "collection", label: "Collection" },
+              ]}
+            />
           </div>
-
+        </div>
+        <div>
+          {active && (
+            <button
+              className="notion-tag"
+              onClick={() => setActiveProject(null)}
+            >
+              {active.name}
+              <X size={13} />
+            </button>
+          )}
           {chips.length > 0 && (
             <div className="mb-3 flex flex-wrap items-center gap-1.5">
               {chips.map((chip) => (
@@ -517,11 +496,18 @@ export default function Library() {
               max: 4,
             });
             return (
-              <section key={section.key} className="mt-4" aria-label={section.label || undefined}>
+              <section
+                key={section.key}
+                className="mt-4"
+                aria-label={section.label || undefined}
+              >
                 {section.label && (
                   <h2 className="mb-2 flex items-center gap-2 text-[12px] font-semibold text-muted">
                     {section.label}
-                    <span className="notion-tag text-[11px] tabular-nums" data-tone="muted">
+                    <span
+                      className="notion-tag text-[11px] tabular-nums"
+                      data-tone="muted"
+                    >
                       {section.items.length}
                     </span>
                   </h2>
@@ -550,14 +536,22 @@ export default function Library() {
                                   aria-label={`Ouvrir « ${note.title} »`}
                                   className="flex w-full items-center gap-2 text-left font-medium text-ink hover:underline"
                                 >
-                                  <NoteIconView icon={note.icon} method={note.method} size={15} />
+                                  <NoteIconView
+                                    icon={note.icon}
+                                    method={note.method}
+                                    size={15}
+                                  />
                                   <span className="truncate">{note.title}</span>
                                 </button>
                               </td>
                               <td>
                                 <span
                                   className="notion-tag"
-                                  data-tone={note.method === "cornell" ? "accent" : "muted"}
+                                  data-tone={
+                                    note.method === "cornell"
+                                      ? "accent"
+                                      : "muted"
+                                  }
                                 >
                                   {METHODS[note.method].label}
                                 </span>
@@ -585,7 +579,7 @@ export default function Library() {
                   <ul
                     className={cn(
                       display.view === "grid"
-                        ? "notion-gal pb-4"
+                        ? "folio pb-4"
                         : "notion-list pb-4",
                     )}
                     style={
@@ -596,115 +590,143 @@ export default function Library() {
                   >
                     {section.items.map((note) => {
                       const stats = statsById.get(note.id);
-                      return (
-                        <li
-                          key={note.id}
-                          className={cn(
-                            "group/peek relative",
-                            display.view === "grid" && "h-full",
-                          )}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => openNote(note)}
-                            aria-label={`Ouvrir « ${note.title} »`}
-                            className={cn(
-                              display.view === "grid"
-                                ? "notion-gal-card h-full w-full"
-                                : "notion-list-row",
-                            )}
-                          >
-                            {display.view === "list" ? (
-                              <>
-                                <NoteIconView icon={note.icon} method={note.method} size={16} />
-                                <span className="min-w-0 flex-1 truncate font-medium text-[14px] text-ink">
-                                  {note.title}
-                                </span>
-                                <span
-                                  className="notion-tag shrink-0"
-                                  data-tone={note.method === "cornell" ? "accent" : "muted"}
-                                >
-                                  {METHODS[note.method].label}
-                                </span>
-                                <span className="hidden truncate text-[12.5px] text-muted md:inline">
-                                  {note.collection}
-                                </span>
-                                <span
-                                  className={cn(
-                                    "hidden shrink-0 text-[12px] sm:inline",
-                                    stats && stats.due > 0
-                                      ? "font-semibold text-accent-ink"
-                                      : "text-muted",
-                                  )}
-                                >
-                                  {detail(note)}
-                                </span>
-                                <ChevronRight
-                                  size={13}
-                                  className="shrink-0 text-muted"
-                                  aria-hidden
-                                />
-                              </>
-                            ) : (
-                              <>
-                                <span className="notion-gal-thumb block w-full">
-                                  <span className="line-clamp-4">{preview(note)}</span>
-                                </span>
-
-                                <span className="notion-gal-body">
-                                  <span className="flex items-start gap-2">
-                                    <span className="mt-0.5 shrink-0">
-                                      <NoteIconView
-                                        icon={note.icon}
-                                        method={note.method}
-                                        size={16}
-                                      />
-                                    </span>
-                                    <span className="line-clamp-2 font-serif text-[15px] font-semibold leading-[20px] text-ink">
-                                      {note.title}
-                                    </span>
-                                  </span>
-
-                                  <span className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
-                                    <span
-                                      className="notion-tag"
-                                      data-tone={note.method === "cornell" ? "accent" : "muted"}
-                                    >
-                                      {METHODS[note.method].label}
-                                    </span>
-                                    {note.collection && (
-                                      <span className="truncate text-[11.5px] text-muted">
-                                        {note.collection}
-                                      </span>
-                                    )}
-                                  </span>
-
-                                  <span
-                                    className={cn(
-                                      "truncate pr-16 text-[11.5px]",
-                                      stats && stats.due > 0
-                                        ? "font-semibold text-accent-ink"
-                                        : "text-muted",
-                                    )}
-                                  >
-                                    {detail(note)}
-                                  </span>
-                                </span>
-                              </>
-                            )}
-                          </button>
-
-                          {display.view === "grid" && (
+                      if (display.view === "grid") {
+                        const index = projects.findIndex(
+                          (p) => p.id === note.projectId,
+                        );
+                        const Icon = METHODS[note.method].icon;
+                        const art: Record<string, number> = {
+                          "n-lecture": 0,
+                          "n-tableau": 1,
+                          "n-contrats": 2,
+                          "n-langues": 8,
+                          "n-philo": 6,
+                          "n-quantique": 4,
+                          "n-memoire": 3,
+                          "n-systeme": 5,
+                          "n-atelier-wb": 7,
+                          "n-plan": 0,
+                          "n-algo": 7,
+                        };
+                        const pos =
+                          art[note.id] ??
+                          {
+                            cornell: 0,
+                            mindmap: 5,
+                            outline: 8,
+                            whiteboard: 1,
+                            zettelkasten: 7,
+                          }[note.method];
+                        const liked = stars.includes(note.id);
+                        return (
+                          <li key={note.id} className="folio-card">
                             <button
-                              type="button"
-                              onClick={() => setPeek(note)}
-                              aria-label={`Aperçu de « ${note.title} »`}
-                              className="notion-btn absolute bottom-2.5 right-2.5 z-10 min-h-[28px] px-2 py-0.5 text-[11.5px] transition-opacity focus-visible:opacity-100 md:opacity-0 md:group-hover/peek:opacity-100"
+                              className="folio-body"
+                              onClick={() => openNote(note)}
+                              aria-label={`Ouvrir « ${note.title} »`}
                             >
-                              <Eye size={13} aria-hidden />
-                              Aperçu
+                              <span className={"method badge-" + note.method}>
+                                <Icon size={14} />
+                                {METHODS[note.method].label}
+                              </span>
+                              <strong>{note.title || "Sans titre"}</strong>
+                              <span className="blurb">
+                                {note.summary || preview(note)}
+                              </span>
+                              <i
+                                className="study"
+                                style={{
+                                  backgroundPosition: `${(pos % 3) * 50}% ${Math.floor(pos / 3) * 50}%`,
+                                }}
+                              />
+                              <span className="folio-foot">
+                                <Folder size={14} color={colors[index % 8]} />
+                                <span>
+                                  {projects[index]?.name.replace(
+                                    "Thèse — ",
+                                    "",
+                                  ) || "Sans projet"}
+                                </span>
+                                <Clock3 size={13} />
+                                {timeAgo(note.updatedAt)}
+                              </span>
                             </button>
-                          )}
+                            <div className="quick">
+                              <button
+                                title={
+                                  liked
+                                    ? "Retirer des favoris"
+                                    : "Ajouter aux favoris"
+                                }
+                                aria-pressed={liked}
+                                onClick={() => {
+                                  const next = liked
+                                    ? stars.filter((id) => id !== note.id)
+                                    : [...stars, note.id];
+                                  star(next);
+                                  localStorage.setItem(
+                                    "atelier-stars",
+                                    JSON.stringify(next),
+                                  );
+                                }}
+                              >
+                                <Star
+                                  size={17}
+                                  fill={liked ? "#edb34d" : "none"}
+                                  color={liked ? "#e6a83c" : "currentColor"}
+                                />
+                              </button>
+                              <button
+                                title={`Aperçu de « ${note.title} »`}
+                                onClick={() => setPeek(note)}
+                              >
+                                <Ellipsis size={19} />
+                              </button>
+                            </div>
+                          </li>
+                        );
+                      }
+                      return (
+                        <li key={note.id}>
+                          <button
+                            className="notion-list-row"
+                            onClick={() => openNote(note)}
+                          >
+                            <NoteIconView
+                              icon={note.icon}
+                              method={note.method}
+                              size={16}
+                            />
+                            <span className="min-w-0 flex-1 truncate font-medium text-[14px] text-ink">
+                              {note.title}
+                            </span>
+                            <span
+                              className="notion-tag shrink-0"
+                              data-tone={
+                                note.method === "cornell" ? "accent" : "muted"
+                              }
+                            >
+                              {METHODS[note.method].label}
+                            </span>
+                            <span className="hidden truncate text-[12.5px] text-muted md:inline">
+                              {note.collection}
+                            </span>
+                            <span
+                              className={cn(
+                                "hidden shrink-0 text-[12px] sm:inline",
+                                stats && stats.due > 0
+                                  ? "font-semibold text-accent-ink"
+                                  : "text-muted",
+                              )}
+                            >
+                              {detail(note)}
+                            </span>
+                            <ChevronRight
+                              size={13}
+                              className="shrink-0 text-muted"
+                              aria-hidden
+                            />
+                          </button>
                         </li>
                       );
                     })}
@@ -717,7 +739,13 @@ export default function Library() {
           {filtered.length === 0 && (
             <EmptyState
               icon={SquarePen}
-              title={constrained ? "Aucune note ne correspond" : "Aucune note ici"}
+              title={
+                tab === 1 && !constrained
+                  ? "Aucun favori"
+                  : constrained
+                    ? "Aucune note ne correspond"
+                    : "Aucune note ici"
+              }
               description={
                 constrained
                   ? "Élargissez un critère : méthode, collection, révision ou période."
@@ -738,97 +766,64 @@ export default function Library() {
           )}
         </div>
 
-        {/* Bureau : colonne de filtres latérale discrète style Notion */}
-        {desktop && (
-          <aside
-            className="library-filters border-l border-line pl-6"
-            aria-label="Filtres"
-          >
-            <div className="flex items-baseline justify-between gap-2">
-              <h2 className="text-[13px] font-semibold text-muted">
-                Filtres
-              </h2>
-              {activeCount > 0 && (
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className="text-[12px] font-semibold text-accent hover:underline"
-                >
-                  Effacer
-                </button>
-              )}
-            </div>
-            <p className="mb-4 mt-1 text-[12px] text-muted">
-              {constrained
-                ? `${filtered.length} sur ${live.length} note${live.length > 1 ? "s" : ""}`
-                : `${live.length} note${live.length > 1 ? "s" : ""}`}
-            </p>
-            <FilterPanel
-              source={source}
-              filters={filters}
-              onChange={setFilters}
-            />
-          </aside>
-        )}
+        <BackupReminder compact refreshKey={notes.length + zettel.length} />
       </div>
-
-      {!desktop && (
-        <FilterSheet
-          open={sheetOpen}
-          onClose={() => setSheetOpen(false)}
-          source={source}
-          filters={filters}
-          onChange={setFilters}
-          resultCount={resultCount}
-        />
-      )}
-    <Sheet
-      open={peek !== null}
-      onClose={() => setPeek(null)}
-      title={peek ? peek.title : undefined}
-      size="wide"
-    >
-      {peek && (
-        <div>
-          <p className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-muted">
-            <span className="rounded-full bg-accent-soft px-2 py-0.5 font-semibold text-accent-ink">
-              {METHODS[peek.method].label}
-            </span>
-            <span>{peek.collection || "Sans collection"}</span>
-            <span aria-hidden>·</span>
-            <span>{detail(peek)}</span>
-          </p>
-          <div className="rounded-card border border-line bg-surface px-4 py-3.5">
-            <NotePreview note={peek} />
+      <FilterSheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        source={source}
+        filters={filters}
+        onChange={setFilters}
+        resultCount={resultCount}
+      />
+      <Sheet
+        open={peek !== null}
+        onClose={() => setPeek(null)}
+        title={peek ? peek.title : undefined}
+        size="wide"
+      >
+        {peek && (
+          <div>
+            <p className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-muted">
+              <span className="rounded-full bg-accent-soft px-2 py-0.5 font-semibold text-accent-ink">
+                {METHODS[peek.method].label}
+              </span>
+              <span>{peek.collection || "Sans collection"}</span>
+              <span aria-hidden>·</span>
+              <span>{detail(peek)}</span>
+            </p>
+            <div className="rounded-card border border-line bg-surface px-4 py-3.5">
+              <NotePreview note={peek} />
+            </div>
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+              <button
+                type="button"
+                className="btn-primary flex-1"
+                onClick={() => {
+                  const target = peek;
+                  setPeek(null);
+                  openNote(target);
+                }}
+              >
+                Ouvrir la note
+              </button>
+              <button
+                type="button"
+                className="btn-secondary flex-1"
+                onClick={() => {
+                  const target = peek;
+                  setPeek(null);
+                  navigate(
+                    `/review/session?scope=note&id=${target.id}&mode=all`,
+                  );
+                }}
+              >
+                Réviser cette note
+              </button>
+            </div>
           </div>
-          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-            <button
-              type="button"
-              className="btn-primary flex-1"
-              onClick={() => {
-                const target = peek;
-                setPeek(null);
-                openNote(target);
-              }}
-            >
-              Ouvrir la note
-            </button>
-            <button
-              type="button"
-              className="btn-secondary flex-1"
-              onClick={() => {
-                const target = peek;
-                setPeek(null);
-                navigate(`/review/session?scope=note&id=${target.id}&mode=all`);
-              }}
-            >
-              Réviser cette note
-            </button>
-          </div>
-        </div>
-      )}
-    </Sheet>
-
+        )}
+      </Sheet>
     </Screen>
   );
 }
@@ -876,7 +871,9 @@ function FilterPanel({
     () =>
       facetCounts(source, filters, tagList, (current, tag) => ({
         ...current,
-        tags: current.tags.includes(tag) ? current.tags : [...current.tags, tag],
+        tags: current.tags.includes(tag)
+          ? current.tags
+          : [...current.tags, tag],
       })),
     [source, filters, tagList],
   );
@@ -932,110 +929,110 @@ function FilterPanel({
 
   return (
     <div className="pb-2">
-        <Group label="Méthode">
-          {METHOD_ORDER.map((method) => (
+      <Group label="Méthode">
+        {METHOD_ORDER.map((method) => (
+          <Pill
+            key={method}
+            label={METHODS[method].label}
+            count={methodCounts[method]}
+            active={filters.methods.includes(method)}
+            onClick={() =>
+              onChange({
+                ...filters,
+                methods: toggleValue(filters.methods, method as Method),
+              })
+            }
+          />
+        ))}
+      </Group>
+
+      {collections.length > 0 && (
+        <Group label="Collection">
+          {collections.map((collection) => (
             <Pill
-              key={method}
-              label={METHODS[method].label}
-              count={methodCounts[method]}
-              active={filters.methods.includes(method)}
+              key={collection}
+              label={collection}
+              count={collectionCounts[collection]}
+              active={filters.collections.includes(collection)}
               onClick={() =>
                 onChange({
                   ...filters,
-                  methods: toggleValue(filters.methods, method as Method),
+                  collections: toggleValue(filters.collections, collection),
                 })
               }
             />
           ))}
         </Group>
+      )}
 
-        {collections.length > 0 && (
-          <Group label="Collection">
-            {collections.map((collection) => (
-              <Pill
-                key={collection}
-                label={collection}
-                count={collectionCounts[collection]}
-                active={filters.collections.includes(collection)}
-                onClick={() =>
-                  onChange({
-                    ...filters,
-                    collections: toggleValue(filters.collections, collection),
-                  })
-                }
-              />
-            ))}
-          </Group>
-        )}
-
-        {tagList.length > 0 && (
-          <Group label="Étiquettes">
-            {tagList.map((tag) => (
-              <Pill
-                key={tag}
-                label={`#${tag}`}
-                count={tagCounts[tag]}
-                active={filters.tags.includes(tag)}
-                onClick={() =>
-                  onChange({ ...filters, tags: toggleValue(filters.tags, tag) })
-                }
-              />
-            ))}
-          </Group>
-        )}
-
-        <Group label="État de la note">
-          {(Object.keys(STATUS_LABELS) as NoteStatus[]).map((status) => (
+      {tagList.length > 0 && (
+        <Group label="Étiquettes">
+          {tagList.map((tag) => (
             <Pill
-              key={status}
-              label={STATUS_LABELS[status]}
-              count={statusCounts[status]}
-              active={filters.statuses.includes(status)}
+              key={tag}
+              label={`#${tag}`}
+              count={tagCounts[tag]}
+              active={filters.tags.includes(tag)}
               onClick={() =>
-                onChange({
-                  ...filters,
-                  statuses: toggleValue(filters.statuses, status),
-                })
+                onChange({ ...filters, tags: toggleValue(filters.tags, tag) })
               }
             />
           ))}
         </Group>
+      )}
 
-        <Group label="Révision" hint="Une seule option à la fois">
-          {(Object.keys(REVIEW_LABELS) as ReviewFilter[]).map((review) => (
-            <Pill
-              key={review}
-              label={REVIEW_LABELS[review]}
-              count={reviewCounts[review]}
-              active={filters.review === review}
-              onClick={() => onChange({ ...filters, review })}
-            />
-          ))}
-        </Group>
+      <Group label="État de la note">
+        {(Object.keys(STATUS_LABELS) as NoteStatus[]).map((status) => (
+          <Pill
+            key={status}
+            label={STATUS_LABELS[status]}
+            count={statusCounts[status]}
+            active={filters.statuses.includes(status)}
+            onClick={() =>
+              onChange({
+                ...filters,
+                statuses: toggleValue(filters.statuses, status),
+              })
+            }
+          />
+        ))}
+      </Group>
 
-        <Group label="Dernière modification">
-          {(Object.keys(ACTIVITY_LABELS) as ActivityFilter[]).map((activity) => (
-            <Pill
-              key={activity}
-              label={ACTIVITY_LABELS[activity]}
-              count={activityCounts[activity]}
-              active={filters.activity === activity}
-              onClick={() => onChange({ ...filters, activity })}
-            />
-          ))}
-        </Group>
+      <Group label="Révision" hint="Une seule option à la fois">
+        {(Object.keys(REVIEW_LABELS) as ReviewFilter[]).map((review) => (
+          <Pill
+            key={review}
+            label={REVIEW_LABELS[review]}
+            count={reviewCounts[review]}
+            active={filters.review === review}
+            onClick={() => onChange({ ...filters, review })}
+          />
+        ))}
+      </Group>
 
-        <Group label="Chercher dans" hint="S’applique au texte saisi">
-          {(Object.keys(SCOPE_LABELS) as SearchScope[]).map((scope) => (
-            <Pill
-              key={scope}
-              label={SCOPE_LABELS[scope]}
-              count={scopeCounts[scope]}
-              active={filters.scope === scope}
-              onClick={() => onChange({ ...filters, scope })}
-            />
-          ))}
-        </Group>
+      <Group label="Dernière modification">
+        {(Object.keys(ACTIVITY_LABELS) as ActivityFilter[]).map((activity) => (
+          <Pill
+            key={activity}
+            label={ACTIVITY_LABELS[activity]}
+            count={activityCounts[activity]}
+            active={filters.activity === activity}
+            onClick={() => onChange({ ...filters, activity })}
+          />
+        ))}
+      </Group>
+
+      <Group label="Chercher dans" hint="S’applique au texte saisi">
+        {(Object.keys(SCOPE_LABELS) as SearchScope[]).map((scope) => (
+          <Pill
+            key={scope}
+            label={SCOPE_LABELS[scope]}
+            count={scopeCounts[scope]}
+            active={filters.scope === scope}
+            onClick={() => onChange({ ...filters, scope })}
+          />
+        ))}
+      </Group>
 
       <p className="rounded-field bg-surface-2 px-3 py-2 text-[12.5px] leading-[18px] text-muted">
         Le tri et le regroupement se règlent dans « Affichage », à côté de la
@@ -1080,7 +1077,11 @@ function FilterSheet({
         >
           Réinitialiser
         </button>
-        <button type="button" onClick={onClose} className="btn-primary h-12 flex-[1.6]">
+        <button
+          type="button"
+          onClick={onClose}
+          className="btn-primary h-12 flex-[1.6]"
+        >
           Voir {resultCount} note{resultCount > 1 ? "s" : ""}
         </button>
       </div>
@@ -1101,7 +1102,9 @@ function Group({
     <section className="mb-4">
       <h3 className="mb-2 flex items-baseline gap-2 text-[14px] font-semibold text-muted">
         {label}
-        {hint && <span className="text-[12px] font-normal text-muted">{hint}</span>}
+        {hint && (
+          <span className="text-[12px] font-normal text-muted">{hint}</span>
+        )}
       </h3>
       <div className="flex flex-wrap gap-1.5">{children}</div>
     </section>
@@ -1130,7 +1133,9 @@ function Pill({
       title={empty ? "Aucune note pour cette combinaison" : undefined}
       className={cn(
         "flex h-9 items-center gap-1.5 rounded-full border px-3 text-[13.5px] font-medium transition-colors",
-        active ? "border-transparent bg-ink text-bg" : "border-line bg-surface text-ink",
+        active
+          ? "border-transparent bg-ink text-bg"
+          : "border-line bg-surface text-ink",
         empty && "cursor-not-allowed opacity-40",
       )}
     >
