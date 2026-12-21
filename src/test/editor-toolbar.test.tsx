@@ -122,6 +122,24 @@ beforeEach(() => {
 });
 
 describe("Barre de mise en forme Domternal", () => {
+  it("Tab et Maj+Tab changent le niveau d’une puce dans l’outline", async () => {
+    open("/note/n-plan");
+    const prose = await screen.findByLabelText("Contenu de la note");
+    (prose as HTMLElement).focus();
+    const start = indexOfInNote("Introduction : ce que les auteurs veulent démontrer.");
+    selectInNote(start, start);
+
+    fireEvent.keyDown(prose, { key: "Tab" });
+    await waitFor(() => {
+      expect(blocksOf("n-plan").find((block) => block.id === "p3")?.indent).toBe(1);
+    });
+
+    fireEvent.keyDown(prose, { key: "Tab", shiftKey: true });
+    await waitFor(() => {
+      expect(blocksOf("n-plan").find((block) => block.id === "p3")?.indent).toBe(0);
+    });
+  });
+
   it("expose les gestes de base et les nouveaux outils riches", async () => {
     const user = userEvent.setup();
     open("/note/n-plan");

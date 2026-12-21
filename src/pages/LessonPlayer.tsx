@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import {
   ChevronLeft,
   CircleCheck,
@@ -13,10 +13,11 @@ import { trackOf } from "@/lib/learn";
 import { useContentStore } from "@/stores/useContentStore";
 import { useToast } from "@/stores/useToast";
 import { cn } from "@/lib/utils";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 export default function LessonPlayer() {
   const { lessonId = "" } = useParams();
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const toast = useToast((s) => s.show);
   const progress = useContentStore((s) => s.progress);
   const setLessonStep = useContentStore((s) => s.setLessonStep);
@@ -175,7 +176,7 @@ export default function LessonPlayer() {
 
           {current.check && (
             <p className="notion-callout mt-4" data-tone="accent">
-              <CircleCheck size={17} className="mt-[2px] shrink-0 text-accent" aria-hidden />
+              <CircleCheck size={16} className="mt-[2px] shrink-0 text-accent" aria-hidden />
               <span>
                 <strong className="font-semibold text-ink">C’est acquis si&nbsp;:</strong>{" "}
                 {current.check}

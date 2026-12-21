@@ -56,6 +56,22 @@
 /* Le fondu. On n’anime **que** ces sept variables : animer `--bg` ou `--ink`
    ferait clignoter toute la page à chaque frappe dans les réglages. */
 :root {
+  /* Courbes physiques (`linear()`, guide « physics based easing ») : un léger
+     dépassement puis retour au repos, plus naturel qu'un `ease-out` pour les
+     micro-gestes. Le `cubic-bezier` est déclaré avant, pour les navigateurs
+     qui ignorent `linear()` ; la surcharge l'emporte partout ailleurs. */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-spring: linear(
+    0, 0.017 0.9%, 0.063 1.9%, 0.224 3.9%, 1.116 8.8%, 1.375 10.5%,
+    1.527 12.1%, 1.565 12.8%, 1.585 13.6%, 1.581 14.4%, 1.559 15.2%,
+    1.458 16.9%, 0.937 21.6%, 0.784 23.4%, 0.693 25%, 0.67 25.8%,
+    0.657 26.7%, 0.671 28.1%, 0.729 29.7%, 1.042 34.6%, 1.13 36.2%,
+    1.182 37.7%, 1.201 39.3%, 1.192 40.8%, 1.156 42.4%, 0.977 47%,
+    0.925 48.6%, 0.894 50.2%, 0.882 51.8%, 0.887 53.3%, 0.907 54.9%,
+    1.045 60.5%, 1.069 63%, 1.059 65%, 0.979 70.4%, 0.96 73.4%,
+    0.966 75.7%, 1.013 81.1%, 1.024 84.1%, 0.986 93.6%, 1.008 98.8%,
+    0.995 99.4%, 1
+  );
   transition:
     --primary 800ms cubic-bezier(0.22, 0.61, 0.36, 1),
     --primary-foreground 800ms cubic-bezier(0.22, 0.61, 0.36, 1),
@@ -68,6 +84,31 @@
 /* Mouvement réduit : le fondu est un confort, pas une information. */
 :root[data-motion="reduced"] {
   transition: none;
+}
+
+/* --------------------------------------------------------------------------
+   Replis métriques des polices
+   Literata et Inter arrivent après le premier rendu : sans ces déclarations,
+   le texte se recompose et la page saute (CLS). Les facteurs `size-adjust`
+   / `ascent-override` reproduisent les métriques des vraies polices sur une
+   police système. Voir « Visually stable font fallbacks » (Modern Web
+   Guidance).
+   -------------------------------------------------------------------------- */
+@font-face {
+  font-family: "Literata Fallback";
+  src: local("Georgia"), local("Times New Roman");
+  size-adjust: 103%;
+  ascent-override: 92%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Segoe UI"), local("Roboto"), local("Helvetica Neue"), local("Arial");
+  size-adjust: 100%;
+  ascent-override: 90%;
+  descent-override: 22%;
+  line-gap-override: 0%;
 }
 
 @layer base {
@@ -97,10 +138,19 @@
     /* Deux faces, deux rôles. Literata porte le texte (notes, titres) ;
        l’interface garde une sans neutre et lisible, à chiffres tabulaires.
        Une seule variable par face : plus aucune famille n’est écrite en dur. */
-    --font-ui: "Inter", ui-sans-serif, system-ui, sans-serif;
-    --font-note: "Literata", Georgia, serif;
-    --note-size: 17px;
-    --note-leading: 28px;
+    --font-ui: "Inter", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
+    /* Inter et Literata sont livrées par `@fontsource` (donc toujours
+       présentes) : les métriques de repli ci-dessous ne servent qu’au tout
+       premier rendu et aux styles de journal hors ligne. */
+    --font-note: "Literata", "Literata Fallback", Georgia, serif;
+    /* Replis métriques : à taille égale, Georgia a une hauteur d’x plus
+       grande que Literata, et le texte saute au chargement de la police. */
+    --fallback-note: "Literata Fallback";
+    --fallback-ui: "Inter Fallback";
+    /* 14 px lisibles par défaut ; réglage relatif pour suivre l’échelle système.
+       La hiérarchie se porte par les titres et listes, pas par un corps surdimensionné. */
+    --note-size: 0.875rem;
+    --note-leading: 1.57;
 
     --shadow-card: none;
     --shadow-float: 0 2px 10px rgba(43, 42, 39, 0.08);
@@ -153,6 +203,15 @@
     --tint: #22201c;
     --accent-2: var(--accent);
   }
+
+  /* `light-dark()` a été évalué ici et **volontairement écarté** : la palette
+     est déjà portée par des jetons qui changent avec `data-theme`, donc
+     `light-dark()` ne ferait que dupliquer la source de vérité, et le
+     réglage « teinte du papier » écrit ces jetons en style en ligne — un
+     `light-dark()` les écraserait. Les surfaces peintes par le navigateur
+     (listbox, barres de défilement, contrôles) sont déjà accordées par
+     `color-scheme: light` / `dark`, posé sur `:root` juste en dessous.
+     Voir « Color — Light and dark color schemes » (Modern Web Guidance). */
 
   :root[data-theme="dark"] {
     color-scheme: dark;
@@ -377,6 +436,47 @@
     -webkit-backdrop-filter: none !important;
   }
 
+  /* ---------- Contraste forcé (Windows High Contrast) ----------
+     Le système remplace les couleurs par les siennes : fonds, ombres et
+     dégradés disparaissent. Ce qui portait encore du sens — la couleur
+     d’accent, l’état sélectionné, un trait de séparation — reçoit alors un
+     mot-clé système, seul moyen d’obtenir le bon contraste dans les deux
+     thèmes. Rien n’est verrouillé : on ne désactive `forced-color-adjust`
+     nulle part. Voir « Color — Forced Colors Mode » (Modern Web Guidance). */
+  @media (forced-colors: active) {
+    :root {
+      --accent: Highlight;
+      --accent-ink: Highlight;
+      --on-accent: HighlightText;
+      --line: CanvasText;
+      --line-strong: CanvasText;
+      --ink: CanvasText;
+      --muted: CanvasText;
+      --surface: Canvas;
+      --bg: Canvas;
+      --highlight: Highlight;
+    }
+
+    /* Les états ne doivent pas reposer sur la seule couleur de fond. */
+    :where(button, a, input, select, textarea, summary, [role="button"], [role="tab"]) {
+      border-color: ButtonBorder;
+    }
+    :where([aria-selected="true"], [aria-current="page"], [aria-pressed="true"], [data-state="active"]) {
+      outline: 2px solid Highlight;
+      outline-offset: 1px;
+    }
+    /* Focus toujours visible, même quand les ombres sont retirées. */
+    :focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+    /* Les traits décoratifs ne sont pas une information : on les garde
+       visibles quand ils séparent vraiment. */
+    :where(hr, .notion-tbl th, .notion-tbl td) {
+      border-color: CanvasText;
+    }
+  }
+
   * {
     -webkit-tap-highlight-color: transparent;
   }
@@ -403,12 +503,30 @@
   }
 
   h1, h2, h3, h4 {
-    font-family: "Literata", Georgia, serif;
+    font-family: "Literata", "Literata Fallback", Georgia, serif;
   }
 
+  /* Titres courts : lignes équilibrées, jamais un mot seul en bas.
+     Paragraphes et listes : `pretty` évite le mot orphelin sans coût notable.
+     Voir « Improve text layout and legibility » (Modern Web Guidance). */
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+  p, li, blockquote, figcaption {
+    text-wrap: pretty;
+  }
+
+  /* La sélection suit le thème (et l’accent choisi) comme le reste de
+     l’interface ; les contrôles natifs — cases, boutons radio, jauges — en
+     prennent la couleur. `accent-color` hérite : une seule déclaration suffit.
+     Voir « Browser UI theming » (Modern Web Guidance). */
   ::selection {
     background: var(--accent-soft);
-    color: var(--ink);
+    color: var(--accent-ink);
+  }
+
+  html {
+    accent-color: var(--accent);
   }
 
   :where(
@@ -540,6 +658,73 @@
     @apply bg-accent-soft text-accent;
   }
 
+  /* ---------- Chargement d’un écran ----------
+     Les pages sont découpées à la demande (voir App.tsx). Le repli reprend
+     leur largeur et leur rythme pour que l’arrivée du contenu ne déplace rien.
+     Le mouvement est coupé si l’utilisateur l’a demandé. */
+  .route-fallback {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    padding: clamp(20px, 5vw, 56px);
+  }
+  .route-fallback > i {
+    display: block;
+    height: 14px;
+    border-radius: 6px;
+    background: var(--line);
+    animation: route-fallback-pulse 1.4s ease-in-out infinite;
+  }
+  .route-fallback > i:nth-child(1) { width: 38%; height: 24px; }
+  .route-fallback > i:nth-child(2) { width: 86%; animation-delay: 90ms; }
+  .route-fallback > i:nth-child(3) { width: 72%; animation-delay: 180ms; }
+  @keyframes route-fallback-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+  [data-motion="reduced"] .route-fallback > i {
+    animation: none;
+  }
+
+  /* ---------- Chargement du cœur de l’éditeur ----------
+     Le cartouche de texte arrive après le premier rendu (voir
+     `NoteEditorLazy`). Le repli occupe la même place et les mêmes couleurs
+     pour que l’arrivée du vrai éditeur ne déplace rien. */
+  .editor-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 4px 0;
+  }
+  .editor-skeleton > i {
+    display: block;
+    height: 15px;
+    border-radius: 6px;
+    background: var(--line);
+    animation: route-fallback-pulse 1.4s ease-in-out infinite;
+  }
+  .editor-skeleton > i:nth-child(1) { width: 92%; }
+  .editor-skeleton > i:nth-child(2) { width: 78%; animation-delay: 90ms; }
+  .editor-skeleton > i:nth-child(3) { width: 88%; animation-delay: 180ms; }
+  .editor-skeleton > i:nth-child(4) { width: 54%; animation-delay: 270ms; }
+  [data-motion="reduced"] .editor-skeleton > i {
+    animation: none;
+  }
+
+  /* ---------- Icônes ----------
+     lucide-react dessine en `currentColor` : une icône prend la couleur du
+     texte qui l’entoure, donc l’accent, l’état actif et le contraste élevé
+     n’ont pas de cas particulier. On fixe seulement l’épaisseur et le
+     comportement flex, pour que deux icônes voisines s’alignent sur la même
+     ligne de base quel que soit leur côté. */
+  .icon-btn > svg,
+  .tile > svg,
+  .pill > svg {
+    flex-shrink: 0;
+    stroke-width: 1.8;
+  }
+
   /* ---------- Surfaces ---------- */
   .card-paper {
     @apply rounded-card border border-line bg-surface;
@@ -584,6 +769,25 @@
   }
   .field-line {
     @apply w-full border-0 border-b border-line-strong bg-transparent px-0 py-2 text-ink placeholder:text-muted focus:border-accent focus:outline-none;
+  }
+
+  /* ---------- Champs qui s’ajustent au contenu ----------
+     Modern Web Guidance, guide « form fields automatically fit contents » :
+     `field-sizing: content` remplace la taille fixe par une taille qui suit
+     la saisie. Baselines 2026-06-16 ; sans support, le champ garde sa taille
+     et défile — simple amélioration progressive, aucun script de repli. */
+  .field-grow {
+    field-sizing: content;
+    /* neutralise l’attribut `rows` (une hauteur explicite gagne sinon) */
+    height: auto;
+    /* largeur fixe : pas de saut horizontal quand le texte revient à la ligne */
+    width: 100%;
+    min-block-size: 2lh;
+    max-block-size: 18lh;
+  }
+  .field-fit {
+    field-sizing: content;
+    max-inline-size: 100%;
   }
 
   /* ---------- Segmented control ---------- */
@@ -765,26 +969,122 @@
   }
 }
 
-/* ---------- Mouvement : toujours coupé si demandé ---------- */
+/* ---------- Mouvement réduit : au cas par cas, jamais en bloc ----------
+   Modern Web Guidance, guide « motion » : **ne pas** appliquer
+   globalement une durée d’animation de 0,01 ms — certaines animations
+   deviennent alors plus brutales qu’avant, et l’on perd le retour d’état
+   des transitions de couleur. On coupe donc uniquement les mouvements
+   spatiaux (translation, échelle, rotation, largeur) et les animations
+   persistantes ; les fondus et changements de couleur restent. Les règles
+   déjà écrites près de leur composant gardent leur propre bloc ; celui-ci
+   couvre ce qui n’en avait pas. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  /* Ouvertures de panneaux : le panneau paraît directement, sans glisser. */
+  .route-fallback > i,
+  .editor-skeleton > i,
+  .editor-menu-wide,
+  .fab-menu,
+  .nav-more-menu,
+  .animate-sheet-up,
+  .flip-holo {
+    animation: none;
+  }
+  /* La carte à retourner se retourne sans rotation : la face change, c’est tout. */
+  .flip-inner {
+    transition: none;
+  }
+  /* Déplacements et largeurs animées : le changement reste net. */
+  .editor-bar,
+  .zettel-card-behind,
+  .jcard,
+  .jbook,
+  .notion-bar-fill {
+    transition: none;
+  }
+  .fab {
+    transition: box-shadow 160ms ease;
+  }
+  .fan-dot {
+    transition: background-color 220ms ease;
+  }
+  /* Popovers Radix (tailwindcss-animate) : le fondu reste, glissement et zoom partent. */
+  .animate-in,
+  .animate-out {
+    --tw-enter-translate-x: 0;
+    --tw-enter-translate-y: 0;
+    --tw-enter-scale: 1;
+    --tw-enter-rotate: 0deg;
+    --tw-exit-translate-x: 0;
+    --tw-exit-translate-y: 0;
+    --tw-exit-scale: 1;
+    --tw-exit-rotate: 0deg;
+  }
+  /* L’arête animée du graphe pose son animation en ligne : ciblé + important. */
+  .react-flow__edge-path {
+    animation: none !important;
+  }
+  /* Un indicateur d’activité reste lisible : rotation lente plutôt que figée. */
+  .animate-spin {
+    animation-duration: 3s;
   }
 }
-:root[data-motion="reduced"] *,
-:root[data-motion="reduced"] *::before,
-:root[data-motion="reduced"] *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
+:root[data-motion="reduced"] .route-fallback > i,
+:root[data-motion="reduced"] .editor-skeleton > i,
+:root[data-motion="reduced"] .editor-menu-wide,
+:root[data-motion="reduced"] .fab-menu,
+:root[data-motion="reduced"] .nav-more-menu,
+:root[data-motion="reduced"] .animate-sheet-up,
+:root[data-motion="reduced"] .flip-holo {
+  animation: none;
+}
+:root[data-motion="reduced"] .flip-inner {
+  transition: none;
+}
+:root[data-motion="reduced"] .editor-bar,
+:root[data-motion="reduced"] .zettel-card-behind,
+:root[data-motion="reduced"] .jcard,
+:root[data-motion="reduced"] .jbook,
+:root[data-motion="reduced"] .notion-bar-fill {
+  transition: none;
+}
+:root[data-motion="reduced"] .fab {
+  transition: box-shadow 160ms ease;
+}
+/* Mouvement réduit au niveau système : la même courbe, sans le rebond. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ease-spring: linear(0, 1);
+  }
+}
+:root[data-motion="reduced"] .fan-dot {
+  transition: background-color 220ms ease;
+}
+:root[data-motion="reduced"] .animate-in,
+:root[data-motion="reduced"] .animate-out {
+  --tw-enter-translate-x: 0;
+  --tw-enter-translate-y: 0;
+  --tw-enter-scale: 1;
+  --tw-enter-rotate: 0deg;
+  --tw-exit-translate-x: 0;
+  --tw-exit-translate-y: 0;
+  --tw-exit-scale: 1;
+  --tw-exit-rotate: 0deg;
+}
+:root[data-motion="reduced"] .react-flow__edge-path {
+  animation: none !important;
+}
+:root[data-motion="reduced"] .animate-spin {
+  animation-duration: 3s;
 }
 
 /* ---------- Scrollbar discrète ---------- */
+/* `scrollbar-color` couvre Firefox et, depuis 2024, Chromium : une seule
+   déclaration pour les deux moteurs, et `color-scheme` laisse le navigateur
+   choisir un pouce lisible en mode sombre. Les règles `::-webkit-*` restent
+   pour l’épaisseur, que `scrollbar-color` ne règle pas. */
+* {
+  scrollbar-color: color-mix(in srgb, var(--ink) 24%, transparent) transparent;
+}
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -793,8 +1093,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--line);
+  background: color-mix(in srgb, var(--ink) 24%, transparent);
   border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--ink) 38%, transparent);
 }
 
 /* ---------- React Flow : habillage papier ---------- */
@@ -856,6 +1159,27 @@
   width: 344px;
   max-height: min(78dvh, 640px);
   border-radius: 16px;
+  /* Repli (avant ancrage CSS) : collé en haut à droite du déclencheur. */
+  top: calc(100% + 8px);
+  right: 0;
+}
+
+/* Ancre native : le panneau reste accroché au bouton et se retourne aux
+   bords de la fenêtre (`flip-block`, `flip-inline`). Sans support, le repli
+   ci-dessus reste seul en place — rien ne bouge. */
+@supports (position-area: block-end) {
+  /* Une seule ancre à la fois : le nom n'est posé que sur le bouton ouvert. */
+  .display-trigger[aria-expanded="true"] {
+    anchor-name: --display-trigger;
+  }
+  .display-panel {
+    position-anchor: --display-trigger;
+    inset: auto;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    margin-block: 8px 0;
+    margin-inline: 0;
+  }
 }
 
 .display-sheet {
@@ -1443,7 +1767,7 @@
   border-radius: 10px;
   background: var(--accent);
   color: var(--on-accent);
-  font-family: "Literata", Georgia, serif;
+  font-family: "Literata", "Literata Fallback", Georgia, serif;
   font-size: 19px;
   font-weight: 600;
   line-height: 1;
@@ -1454,6 +1778,41 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
+}
+
+/* --------------------------------------------------------------------------
+   Cibles tactiles
+   WCAG 2.5.8 demande 24 × 24 px. Les contrôles de la feuille font déjà 32 à
+   38 px ; les icônes posées seules (fermetures, chevrons, pastilles de
+   couleur) descendent parfois à 20 px. On ne les agrandit pas au bureau — la
+   densité est voulue — mais sur un pointeur grossier, où le doigt ne vise pas
+   au pixel. `min-*` plutôt que `width/height` : le contenu peut grandir, la
+   cible ne peut plus rétrécir. Voir « Accessibility — Target sizes ».
+   -------------------------------------------------------------------------- */
+@media (pointer: coarse) {
+  :where(button, [role="button"], summary, label:has(> input[type="checkbox"])) {
+    min-block-size: 24px;
+    min-inline-size: 24px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Transitions de vue (changement d’écran, d’onglet)
+   L’ancienne image s’efface pendant que la nouvelle apparaît : un fondu
+   court, jamais un glissement latéral qui suggère une hiérarchie que la
+   navigation n’a pas. Voir « Same document transitions » (Modern Web
+   Guidance) ; `withViewTransition` gère le repli et `prefers-reduced-motion`.
+   -------------------------------------------------------------------------- */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
 }
 
 /* ============================================================
@@ -1717,7 +2076,17 @@
 }
 .editor-tool-active {
   background: var(--accent-soft);
-  color: var(--accent-ink);
+  color: var(--ink);
+}
+
+/* Les pictogrammes du compositeur gardent un trait unique, neutre et net :
+   l’accent signale l’état du contrôle, pas la couleur de l’icône. */
+.screen-editor :is(.editor-toolbar, .editor-bar, .note-head) svg.lucide {
+  color: var(--ink);
+  stroke-width: 1.8;
+}
+.screen-editor .editor-toolbar .editor-tool-active svg.lucide {
+  color: var(--ink);
 }
 
 /* ------------------------------------------------------------
@@ -1913,14 +2282,45 @@
   margin-top: 14px;
 }
 .note-prose h1 {
-  font-size: 1.35em;
+  margin-top: 1.45em;
+  padding-bottom: 0.22em;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
+  color: var(--ink);
+  font-size: 1.28em;
+  font-weight: 700;
 }
 .note-prose h2 {
-  font-size: 1.15em;
+  margin-top: 1.2em;
+  color: var(--ink);
+  font-size: 1.12em;
+  font-weight: 650;
 }
 .note-prose h3 {
-  font-size: 1.02em;
+  margin-top: 1em;
+  color: var(--muted);
+  font-size: 1em;
+  font-weight: 650;
   letter-spacing: 0.01em;
+}
+.note-prose ul,
+.note-prose ol {
+  padding-inline-start: 1.45em;
+}
+.note-prose li {
+  margin-block: 0.16em;
+  padding-inline-start: 0.18em;
+}
+.note-prose li::marker {
+  color: var(--ink);
+  font-weight: 650;
+}
+.note-prose blockquote {
+  margin-block: 0.55em 0.8em;
+  padding: 0.55em 0.8em;
+  border-inline-start: 2px solid color-mix(in srgb, var(--ink) 48%, var(--line));
+  border-radius: 0 6px 6px 0;
+  background: color-mix(in srgb, var(--surface-2) 68%, transparent);
+  color: var(--ink);
 }
 
 /* Exposant, indice : deux marks, deux lignes de base */
@@ -2692,7 +3092,9 @@
     0 1px 0 0 color-mix(in srgb, var(--on-accent) 18%, transparent) inset,
     0 14px 28px -12px color-mix(in srgb, var(--accent) 65%, transparent),
     0 3px 8px -4px rgba(0, 0, 0, 0.28);
-  transition: transform 160ms ease, box-shadow 160ms ease;
+  transition:
+    transform 260ms var(--ease-spring),
+    box-shadow 160ms ease;
 }
 .fab:active {
   transform: scale(0.96);
@@ -2820,7 +3222,15 @@
   background: rgba(20, 18, 15, 0.32);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
-  animation: overlay-fade-in 140ms ease-out;
+  /* Entrée par `@starting-style` (guide « animate element entry and exit ») :
+     l’élément est monté par React, la transition joue depuis l’état de départ. */
+  opacity: 1;
+  transition: opacity 140ms ease-out;
+}
+@starting-style {
+  .overlay-scrim {
+    opacity: 0;
+  }
 }
 :root[data-theme="dark"] .overlay-scrim {
   background: rgba(0, 0, 0, 0.5);
@@ -2852,7 +3262,19 @@
     0 0 0 1px color-mix(in srgb, var(--line) 60%, transparent),
     0 34px 80px -30px rgba(0, 0, 0, 0.55);
   outline: none;
-  animation: overlay-window-in 160ms cubic-bezier(0.2, 0.8, 0.3, 1);
+  /* `scale` est une propriété de transformation individuelle : elle se compose
+     avec le `transform: translate(-50%, -50%)` inline qui centre la fenêtre. */
+  opacity: 1;
+  scale: 1;
+  transition:
+    opacity 160ms cubic-bezier(0.2, 0.8, 0.3, 1),
+    scale 160ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@starting-style {
+  .overlay-window {
+    opacity: 0;
+    scale: 0.98;
+  }
 }
 .overlay-window[data-size="wide"] {
   width: min(900px, calc(100vw - 48px));
@@ -2922,7 +3344,17 @@
   padding-top: 12px;
   padding-bottom: var(--safe-bottom);
   outline: none;
-  animation: overlay-sheet-in 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 200ms cubic-bezier(0.2, 0.8, 0.3, 1),
+    translate 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@starting-style {
+  .overlay-sheet {
+    opacity: 0.6;
+    translate: 0 14px;
+  }
 }
 .overlay-sheet .overlay-body {
   padding-bottom: 20px;
@@ -2934,32 +3366,80 @@
   display: none;
 }
 
-@keyframes overlay-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes overlay-window-in {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.98);
-  }
-}
-@keyframes overlay-sheet-in {
-  from {
-    transform: translateY(14px);
-    opacity: 0.6;
-  }
-}
-
+/* Mouvement réduit : le fondu reste (court), le déplacement et l’échelle
+   partent — guide « animate element entry and exit ». */
 @media (prefers-reduced-motion: reduce) {
   .overlay-scrim,
   .overlay-window,
   .overlay-sheet {
-    animation: none;
+    transition-duration: 90ms;
+  }
+  @starting-style {
+    .overlay-window {
+      scale: 1;
+    }
+    .overlay-sheet {
+      translate: 0 0;
+    }
+  }
+}
+
+/* Palette de commandes et panneau « Affichage et tri » : même recette
+   d’entrée que les couches, par `@starting-style`. */
+.palette-scrim {
+  opacity: 1;
+  transition: opacity 140ms ease-out;
+}
+.palette-panel {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  transition:
+    opacity 160ms ease-out,
+    translate 160ms ease-out,
+    scale 160ms ease-out;
+}
+@starting-style {
+  .palette-scrim {
+    opacity: 0;
+  }
+  .palette-panel {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.98;
+  }
+}
+.display-panel,
+.display-sheet {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 180ms cubic-bezier(0.2, 0.8, 0.3, 1),
+    translate 180ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@starting-style {
+  .display-panel,
+  .display-sheet {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .palette-scrim,
+  .palette-panel,
+  .display-panel,
+  .display-sheet {
+    transition-duration: 90ms;
+  }
+  @starting-style {
+    .palette-panel {
+      translate: 0 0;
+      scale: 1;
+    }
+    .display-panel,
+    .display-sheet {
+      translate: 0 0;
+    }
   }
 }
 
@@ -3367,6 +3847,49 @@
   gap: 2px;
   border-bottom: 1px solid var(--line);
   overflow-x: auto;
+  /* Le fondu suit le défilement sans écouteur JS : une animation dont la
+     progression est la position de défilement. Les deux masques sont fixes,
+     seule `-webkit-mask-position` (moteur de l’animation) bouge. */
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 18px, #000 calc(100% - 18px), transparent),
+    linear-gradient(#000, #000);
+  mask-image:
+    linear-gradient(to right, transparent, #000 18px, #000 calc(100% - 18px), transparent),
+    linear-gradient(#000, #000);
+  -webkit-mask-size: 100% 100%, 100% 100%;
+  mask-size: 100% 100%, 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  animation: views-edge-fade linear both;
+  animation-timeline: scroll(self inline);
+}
+@keyframes views-edge-fade {
+  from {
+    -webkit-mask-position: 0 0, 0 0;
+    mask-position: 0 0, 0 0;
+  }
+  to {
+    -webkit-mask-position: 100% 0, 0 0;
+    mask-position: 100% 0, 0 0;
+  }
+}
+/* Sans animation de défilement (ou si le mouvement est réduit), pas de
+   masque : les onglets restent entièrement lisibles. */
+@supports not (animation-timeline: scroll()) {
+  .notion-views {
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notion-views {
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: none;
+  }
 }
 
 .notion-view-tab {
@@ -3419,10 +3942,106 @@
   background: var(--surface-2);
 }
 
+/* Cadre de tableau : la région se parcourt au clavier et garde ses en-têtes
+   en vue (voir `ui/data-table.tsx`). `border-collapse: separate` est requis
+   pour que `position: sticky` tienne sur `th` — avec `collapse`, le
+   navigateur ignore le décalage et l’en-tête défile avec le reste. */
+.notion-tbl--stack {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.notion-tbl--stack thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+}
+[data-table-scroll]:focus-visible {
+  outline-offset: 3px;
+}
+
+/* Sous 640 px, une ligne par fiche : l’en-tête de chaque colonne revient
+   au-dessus de sa valeur, à partir de `data-label`. La première colonne sert
+   de titre et n’est pas répétée dans les suivantes. */
+@media (max-width: 639.98px) {
+  .notion-tbl--stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  .notion-tbl--stack tbody,
+  .notion-tbl--stack tr,
+  .notion-tbl--stack td {
+    display: block;
+    width: 100%;
+  }
+  .notion-tbl--stack tr {
+    margin-block-end: 10px;
+    padding: 6px 0;
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+  }
+  .notion-tbl--stack tr:hover {
+    background: var(--surface);
+  }
+  .notion-tbl--stack td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    max-width: none;
+    padding: 5px 12px;
+    border: 0;
+    text-align: right;
+  }
+  .notion-tbl--stack td[data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    text-align: left;
+  }
+  /* La cellule de titre : pleine largeur, au-dessus de ses valeurs. */
+  .notion-tbl--stack td[data-cell="row"] {
+    display: block;
+    padding-block: 4px 7px;
+    border-bottom: 1px solid var(--line);
+    font-weight: 600;
+    text-align: left;
+  }
+  .notion-tbl--stack td[data-cell="row"]::before {
+    display: none;
+  }
+}
+
 .notion-gal {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
   gap: 14px;
+}
+
+/* --------------------------------------------------------------------------
+   Rendu différé des listes longues
+   Une bibliothèque de plusieurs centaines de notes dessine toutes ses fiches
+   avant le premier écran. `content-visibility: auto` laisse le navigateur
+   sauter la mise en page de ce qui est hors champ, et `contain-intrinsic-size`
+   réserve une hauteur plausible pour que la barre de défilement ne saute pas.
+   Le repli est nul : un navigateur sans la propriété l’ignore simplement.
+   Voir « Defer rendering heavy content » et « content-visibility fallback »
+   (Modern Web Guidance).
+   -------------------------------------------------------------------------- */
+.notion-gal-card,
+.notion-list-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 96px;
 }
 
 .notion-gal-card {
@@ -3449,6 +4068,73 @@
   line-height: 18px;
   color: var(--muted);
   overflow: hidden;
+}
+
+/* Aperçu de note : les niveaux et les types de bloc du modèle sont visibles
+   dès la galerie, à la même échelle calme que le corps (14 px dans la note). */
+.note-template-preview {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 3px;
+}
+.note-template-preview__heading {
+  display: flex;
+  height: 7px;
+  align-items: center;
+}
+.note-template-preview__heading span {
+  display: block;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--ink);
+}
+.note-template-preview__heading[data-level="1"] span {
+  width: 68%;
+  height: 6px;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.note-template-preview__heading[data-level="2"] span {
+  width: 48%;
+  height: 4px;
+  background: color-mix(in srgb, var(--ink) 72%, var(--muted));
+}
+.note-template-preview__line {
+  display: block;
+  position: relative;
+  height: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 34%, var(--line));
+}
+.note-template-preview__line--bullet::before {
+  position: absolute;
+  left: -6px;
+  top: 1px;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: var(--ink);
+  content: "";
+}
+.note-template-preview__line--marked {
+  height: 5px;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 58%, transparent);
+  background: color-mix(in srgb, var(--highlight) 52%, transparent);
+}
+.note-template-preview__quote {
+  display: block;
+  height: 8px;
+  padding-inline-start: 5px;
+  border-inline-start: 2px solid color-mix(in srgb, var(--ink) 55%, var(--line));
+  background: color-mix(in srgb, var(--surface-2) 76%, transparent);
+}
+.note-template-preview__quote span {
+  display: block;
+  width: 74%;
+  height: 3px;
+  margin-top: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 34%, var(--line));
 }
 
 .notion-gal-body {
@@ -3751,7 +4437,7 @@
   flex-direction: column;
   text-align: left;
   border-radius: 10px;
-  transition: transform 160ms ease;
+  transition: transform 240ms var(--ease-spring);
 }
 .jcard:hover .jbook {
   transform: translateY(-3px);
@@ -3791,6 +4477,527 @@
   .jpage {
     padding: 24px 18px 40px;
   }
+}
+.journal-layout {
+  align-items: flex-start;
+}
+.journal-create-popover {
+  z-index: 80;
+  width: min(92vw, 390px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 18px 54px rgba(24, 20, 15, .18);
+}
+@media (min-width: 1024px) {
+  .journal-layout { grid-template-columns: 270px minmax(0, 1fr); }
+  .journal-layout > .journal-rail { grid-column: 1; grid-row: 1; }
+  .journal-layout > .journal-editor-column { grid-column: 2; grid-row: 1; }
+}
+.journal-disclosure {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.journal-disclosure-summary {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 13px;
+  cursor: pointer;
+  list-style: none;
+}
+.journal-disclosure-summary::-webkit-details-marker { display: none; }
+.journal-disclosure-summary:focus-visible,
+.journal-touch-target:focus-visible,
+.journal-layout input:focus-visible,
+.journal-layout textarea:focus-visible,
+.journal-layout select:focus-visible,
+.journal-habit-days button:focus-visible,
+.journal-rail-add:focus-visible,
+.journal-decoration-picker-trigger:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.journal-disclosure-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+.journal-disclosure-detail {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.journal-disclosure-chevron {
+  flex: 0 0 auto;
+  color: var(--muted);
+  transition: transform 150ms ease;
+}
+.journal-disclosure[open] .journal-disclosure-chevron { transform: rotate(180deg); }
+.journal-settings-content,
+.journal-insert-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 12px;
+  border-top: 1px solid var(--line);
+}
+.journal-touch-target { min-height: 44px; }
+.journal-insert-content .journal-decoration-button { min-height: 44px; }
+.journal-empty-pages {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 16px 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.journal-entry-heading { margin-top: 0; }
+.journal-habit-block {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  font-family: var(--font-sans);
+}
+.journal-habit-heading,
+.journal-habit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.journal-habit-heading { margin-bottom: 12px; }
+.journal-habit-heading h3 { margin: 0; color: var(--ink); font-size: 14px; font-weight: 650; }
+.journal-habit-heading p,
+.journal-habit-empty { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+.journal-habit-row { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); }
+.journal-habit-row-head { display: flex; align-items: center; gap: 6px; }
+.journal-habit-name {
+  width: 100%;
+  max-width: 220px;
+  min-width: 90px;
+  padding: 6px 4px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+}
+.journal-habit-days { display: flex; flex: 1; gap: 4px; }
+.journal-habit-remove {
+  display: grid;
+  width: 44px;
+  flex: 0 0 44px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--muted);
+}
+.journal-habit-remove:hover { border-color: var(--danger); color: var(--danger); }
+.journal-habit-days button {
+  display: grid;
+  width: 36px;
+  height: 40px;
+  flex: 1 1 0;
+  min-width: 30px;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.journal-habit-days button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.journal-habit-days button:hover { border-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+  .journal-disclosure-chevron,
+  .journal-rail-add,
+  .journal-decoration-picker-trigger,
+  .journal-page-item,
+  .journal-page-toggle svg,
+  .journal-sticker-option { transition: none; }
+  .journal-sticker-option:hover { transform: none; }
+}
+@media (max-width: 520px) {
+  .journal-layout { gap: 14px; padding: 12px; }
+  .journal-disclosure-summary { gap: 7px; padding-inline: 10px; }
+  .journal-entry-heading input { font-size: clamp(22px, 6vw, 28px); }
+  .journal-page-index-popover { width: min(88vw, 340px); }
+  .journal-disclosure-title { font-size: 12.5px; }
+  .journal-disclosure-detail { font-size: 12px; }
+  .journal-settings-content { align-items: stretch; }
+  .journal-habit-block { padding: 11px; }
+  .journal-habit-row { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .journal-habit-days { width: 100%; justify-content: space-between; }
+}
+
+.journal-rail-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 2px 13px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.journal-rail-book-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface-2);
+  color: var(--accent);
+}
+.journal-rail-add {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+.journal-rail-add:hover {
+  background: var(--surface-2);
+  transform: translateY(-1px);
+}
+.journal-mobile-page-index { color: var(--accent-ink); }
+.journal-page-index-popover {
+  z-index: 90;
+  width: min(88vw, 340px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 14px 42px rgba(24, 20, 15, .18);
+}
+.journal-page-index-list {
+  display: flex;
+  max-height: min(60dvh, 420px);
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+}
+.journal-page-index-item {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  color: var(--ink);
+  text-align: left;
+  font-size: 13px;
+}
+.journal-page-index-item:hover,
+.journal-page-index-item[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.journal-page-index-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.journal-page-index-date {
+  flex: 0 0 48px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.journal-page-item {
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.journal-page-item:hover { background: var(--surface-2); }
+.journal-page-item-active {
+  border-color: color-mix(in srgb, var(--accent) 65%, var(--line));
+  background: var(--surface);
+  box-shadow: inset 2px 0 0 var(--accent), 0 1px 3px rgba(20, 18, 14, 0.035);
+}
+.journal-page-title-row { display: flex; align-items: center; gap: 2px; }
+.journal-page-title {
+  display: flex;
+  min-width: 0;
+  min-height: 40px;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px 7px 11px;
+  color: var(--ink);
+  text-align: left;
+  font-size: 13px;
+  font-weight: 560;
+}
+.journal-page-title:focus-visible,
+.journal-page-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+.journal-page-toggle {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  place-items: center;
+  margin-right: 3px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+.journal-page-toggle:hover { background: var(--surface-2); color: var(--ink); }
+.journal-page-toggle svg { transition: transform 140ms ease; }
+.journal-page-preview {
+  padding: 1px 11px 10px 12px;
+  border-top: 1px solid var(--line);
+}
+.journal-page-preview p { margin-bottom: 0; }
+.journal-name-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.journal-decoration-sticker {
+  position: relative;
+  display: flex;
+  min-height: 88px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+.journal-decoration-picker-trigger {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  flex: 0 0 76px;
+  place-items: center;
+  align-content: center;
+  gap: 4px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 15px;
+  background: var(--surface);
+  color: var(--muted);
+  transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+}
+.journal-decoration-picker-trigger:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.journal-decoration-picker-trigger span { font-size: 12px; font-weight: 600; }
+.journal-decoration-caption {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  flex: 1;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  outline: none;
+}
+.journal-decoration-caption::placeholder { color: var(--muted); opacity: .8; }
+.journal-decoration-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.journal-decoration-label {
+  margin-right: 3px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+.journal-decoration-button svg { color: var(--accent); }
+.journal-decoration-hint {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 12px;
+}
+.journal-sticker-options {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.journal-sticker-option {
+  display: flex;
+  min-width: 76px;
+  min-height: 72px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.2;
+  transition: transform 130ms ease, border-color 130ms ease, background-color 130ms ease;
+}
+.journal-sticker-option:hover {
+  transform: translateY(-2px) rotate(-1deg);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.journal-sticker-option:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.journal-sticker-option svg { width: 40px; height: 40px; }
+.journal-sticker-card {
+  border-color: color-mix(in srgb, #f59e0b 22%, var(--line));
+  background: linear-gradient(115deg, color-mix(in srgb, #fef3c7 34%, var(--surface-2)), var(--surface-2) 58%);
+}
+.journal-decoration-sticker[data-card-style="translucent"] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--surface) 48%, transparent);
+  box-shadow: none;
+  backdrop-filter: blur(14px);
+}
+.journal-decoration-sticker[data-card-style="outlined"] {
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--line));
+  background: color-mix(in srgb, var(--surface) 64%, transparent);
+  box-shadow: 0 5px 18px color-mix(in srgb, var(--accent) 8%, transparent);
+  backdrop-filter: blur(10px);
+}
+.journal-card-style-switcher {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  color: var(--muted);
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(.92);
+  transition: opacity 140ms ease, transform 140ms ease, color 140ms ease, background-color 140ms ease;
+  backdrop-filter: blur(8px);
+}
+.journal-decoration-sticker:hover .journal-card-style-switcher,
+.journal-decoration-sticker:focus-within .journal-card-style-switcher {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+}
+.journal-card-style-switcher:hover {
+  background: var(--surface);
+  color: var(--accent-ink);
+}
+.journal-card-style-switcher:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  pointer-events: auto;
+}
+@media (hover: none), (pointer: coarse) {
+  .journal-card-style-switcher {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journal-card-style-switcher { transition: none; }
+}
+.journal-sticker-art-wrap {
+  display: flex;
+  min-width: 86px;
+  flex: 0 0 86px;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+}
+.journal-sticker-art {
+  width: 68px;
+  height: 68px;
+  overflow: visible;
+  filter: drop-shadow(0 4px 3px rgba(45, 32, 14, .12));
+}
+@media (min-width: 1024px) {
+  .journal-rail {
+    position: sticky;
+    top: 58px;
+    display: flex;
+    height: calc(100dvh - 82px);
+    flex-direction: column;
+    align-self: flex-start;
+    overflow: hidden;
+    padding-right: 16px;
+    border-right: 1px solid var(--line);
+  }
+  .journal-page-list {
+    min-height: 0;
+    max-height: none;
+    flex: 1;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 0 3px 8px 0;
+    scrollbar-gutter: stable;
+  }
+  .journal-page-list > .journal-page-item { flex: 0 0 auto; }
+}
+@media (max-width: 1023px) {
+  .journal-page-list {
+    max-height: none;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 5px;
+    scroll-snap-type: x proximity;
+  }
+  .journal-page-list > .journal-page-item {
+    width: min(76vw, 245px);
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+  }
+  .journal-name-control { width: 100%; justify-content: space-between; }
+  .journal-name-control input { flex: 1; }
 }
 .jpage[data-paper="ligne"] {
   background-image: repeating-linear-gradient(
@@ -3997,6 +5204,72 @@
   color: var(--ink);
 }
 
+/* ============================================================
+   Selects natifs accordés au thème — `appearance: base-select`
+   ============================================================
+   Modern Web Guidance, guide « branded select styling » : `appearance:
+   base-select` ouvre le DOM interne du <select> (bouton, liste, icône,
+   coche) au CSS, sans reconstruire le contrôle en JavaScript — le
+   navigateur garde le focus, le clavier et l’accessibilité.
 
+   Disponibilité limitée (Chrome/Edge 135+, Safari 27, pas Firefox) :
+   tout est dans `@supports`, les autres navigateurs gardent leur select
+   natif tel quel — aucune régression, amélioration progressive. */
 
-
+@supports (appearance: base-select) {
+  select.field-fit,
+  select.field-fit::picker(select) {
+    appearance: base-select;
+  }
+  select.field-fit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  select.field-fit::picker-icon {
+    margin-left: auto;
+    color: var(--muted);
+    transition: transform 140ms ease;
+  }
+  select.field-fit:open::picker-icon {
+    transform: rotate(180deg);
+  }
+  select.field-fit::picker(select) {
+    margin-block: 6px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-field);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-lift);
+  }
+  select.field-fit option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 6px 10px;
+    border-radius: var(--r-rect);
+    font-size: 13px;
+    color: var(--ink);
+  }
+  select.field-fit option:hover,
+  select.field-fit option:focus-visible {
+    background: var(--surface-2);
+  }
+  select.field-fit option:checked {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  select.field-fit option::checkmark {
+    margin-left: auto;
+    color: var(--accent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    select.field-fit::picker-icon {
+      transition: none;
+    }
+  }
+}

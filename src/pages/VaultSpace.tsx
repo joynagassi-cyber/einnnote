@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import {
   RefreshCw,
   ArrowRight,
@@ -16,6 +16,7 @@ import { useContentStore } from "@/stores/useContentStore";
 import { METHODS } from "@/lib/methods";
 import { timeAgo } from "@/lib/time";
 import type { Note } from "@/types";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * Un vault ouvert — **une catégorie du projet, et ses notes**.
@@ -32,7 +33,7 @@ import type { Note } from "@/types";
  */
 export default function VaultSpace() {
   const { id = "" } = useParams();
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const [editOpen, setEditOpen] = useState(false);
 
   const vault = useContentStore((s) => s.vaults.find((v) => v.id === id));

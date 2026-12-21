@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import {
   BookOpen,
   ChevronsRight,
@@ -15,7 +15,8 @@ import {
 } from "lucide-react";
 import { AppBar, EmptyState, Screen, Sheet } from "@/components/Layout";
 import { TopBar } from "@/components/TopBar";
-import { NoteEditor, type NoteEditorHandle } from "@/components/editor/NoteEditor";
+import type { NoteEditorHandle } from "@/components/editor/NoteEditor";
+import { NoteEditorLazy as NoteEditor } from "@/components/editor/NoteEditorLazy";
 import { Fiche } from "@/components/note/Fiche";
 import { BoardView } from "@/components/canvas/BoardView";
 import { FicheWindow } from "@/components/note/FicheWindow";
@@ -42,6 +43,8 @@ import { buildTagIndex } from "@/lib/editor/tags";
 import { noteTemplatesFor, type NoteTemplate } from "@/lib/templates/notes";
 import { blocksFromTemplate } from "@/lib/templates/apply";
 import type { Block } from "@/types";
+import { useViewNavigate } from "@/lib/useViewNavigate";
+import { smoothScrollBlock } from "@/lib/motion";
 
 const QUESTIONS_WIDTH_KEY = "engram.questions.width";
 
@@ -57,7 +60,7 @@ function readQuestionsWidth(): number {
 export default function Editor() {
   const { id = "" } = useParams();
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const note = useContentStore((s) => s.notes.find((n) => n.id === id));
   const allQuestions = useContentStore((s) => s.questions);
   const allLinks = useContentStore((s) => s.links);
@@ -227,7 +230,7 @@ export default function Editor() {
     prev.forEach((node) => node.classList.remove("einnote-block-active"));
     const el = document.querySelector<HTMLElement>(`[data-block-id="${blockId}"]`);
     if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.scrollIntoView({ behavior: smoothScrollBlock(), block: "center" });
     el.classList.add("animate-mark-flash", "einnote-block-active");
     if (question) {
       lastAnnouncedQRef.current = question.id;
@@ -851,7 +854,7 @@ export default function Editor() {
                         value={note.summary ?? ""}
                         onChange={(e) => updateNote(note.id, { summary: e.target.value })}
                         placeholder="Résumez l’essentiel de cette page en deux phrases avec vos propres mots…"
-                        className="min-h-[44px] w-full flex-1 resize-y border-0 bg-transparent p-0 text-[15px] leading-[1.6] text-ink outline-none placeholder:text-muted"
+                        className="field-grow min-h-[44px] w-full flex-1 resize-y border-0 bg-transparent p-0 text-[14px] leading-[1.6] text-ink outline-none placeholder:text-muted"
                       />
                     </div>
                   </section>
@@ -1073,7 +1076,7 @@ export default function Editor() {
               rows={3}
               autoFocus
               placeholder="Ex. Quelles sont les trois conditions de validité ?"
-              className="field resize-none py-3 leading-[24px]"
+              className="field field-grow resize-none py-3 leading-[24px]"
             />
             <p className="mt-2 text-[13px] leading-[19px] text-muted">
               Cette liaison crée une carte de révision : question au recto,

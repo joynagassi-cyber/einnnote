@@ -264,27 +264,43 @@ export function MindmapPreview({ template }: { template: MindmapTemplate }) {
 
 /** Vignette d’une note : la silhouette réelle des blocs du modèle. */
 function NotePreview({ template }: { template: NoteTemplate }) {
-  const rows = template.blocks.slice(0, 7);
+  const rows = template.blocks.slice(0, 9);
   return (
-    <span className="flex w-full flex-col gap-1.5" aria-hidden="true">
+    <span className="note-template-preview" aria-hidden="true">
       {rows.map((block, index) => {
-        if (block.kind === "h1" || block.kind === "h2") {
+        if (block.kind === "h1") {
           return (
-            <span
-              key={index}
-              className="block h-[6px] rounded-full bg-accent/70"
-              style={{ width: block.kind === "h1" ? "64%" : "46%" }}
-            />
+            <span key={index} className="note-template-preview__heading" data-level="1">
+              <span />
+            </span>
+          );
+        }
+        if (block.kind === "h2") {
+          return (
+            <span key={index} className="note-template-preview__heading" data-level="2">
+              <span />
+            </span>
+          );
+        }
+        if (block.kind === "quote") {
+          return (
+            <span key={index} className="note-template-preview__quote">
+              <span />
+            </span>
           );
         }
         return (
           <span
             key={index}
             className={cn(
-              "block h-[3px] rounded-full bg-line-strong",
-              block.bullet && "ml-2",
+              "note-template-preview__line",
+              block.bullet && "note-template-preview__line--bullet",
+              block.marked && "note-template-preview__line--marked",
             )}
-            style={{ width: `${72 - (index % 3) * 12}%` }}
+            style={{
+              width: `${72 - (index % 3) * 12}%`,
+              marginInlineStart: block.bullet ? `${Math.min(block.indent ?? 0, 2) * 5 + 7}px` : 0,
+            }}
           />
         );
       })}

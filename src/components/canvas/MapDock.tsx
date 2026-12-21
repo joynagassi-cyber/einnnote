@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -74,6 +74,40 @@ export function MapDock({
   styleLabel?: string;
 }) {
   const [tab, setTab] = useState<"node" | "edge">("node");
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // Un seul contrôle du pupitre reste dans l’ordre Tab, même si son contenu varie.
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    const items = Array.from(panel.querySelectorAll<HTMLElement>(
+      "button:not(:disabled), input:not(:disabled), select:not(:disabled)",
+    ));
+    const focused = items.includes(document.activeElement as HTMLElement)
+      ? document.activeElement
+      : null;
+    items.forEach((item, index) => {
+      item.tabIndex = item === focused || (!focused && index === 0) ? 0 : -1;
+    });
+  });
+
+  const onPanelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const target = event.target;
+    if (!(target instanceof HTMLButtonElement)) return;
+    const keys = ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft", "Home", "End"];
+    if (!keys.includes(event.key)) return;
+    const items = Array.from(panelRef.current?.querySelectorAll<HTMLElement>(
+      "button:not(:disabled), input:not(:disabled), select:not(:disabled)",
+    ) ?? []);
+    const index = items.indexOf(target);
+    if (index < 0 || !items.length) return;
+    event.preventDefault();
+    const next = event.key === "Home" ? 0
+      : event.key === "End" ? items.length - 1
+      : (index + (["ArrowDown", "ArrowRight"].includes(event.key) ? 1 : -1) + items.length) % items.length;
+    items.forEach((item, itemIndex) => { item.tabIndex = itemIndex === next ? 0 : -1; });
+    items[next].focus();
+  };
   /* Le panneau suit ce qui est sélectionné : toucher un trait montre ses
      réglages, toucher une forme montre les siens — sans geste de plus. */
   const showing = edge ? "edge" : "node";
@@ -111,6 +145,11 @@ export function MapDock({
       </button>
 
       <div
+        ref={panelRef}
+        role="toolbar"
+        aria-label="Réglages et outils du canevas"
+        aria-orientation="vertical"
+        onKeyDown={onPanelKeyDown}
         className={cn(
           "flex w-[min(84vw,308px)] flex-col overflow-hidden border border-l-0 border-line bg-surface shadow-float transition-[margin,opacity] duration-200",
           "rounded-r-big",
@@ -135,22 +174,22 @@ export function MapDock({
           </p>
           <div className="grid grid-cols-6 gap-0.5">
             <ToolTile label="Cercle" active={selected?.shape === "circle"} onClick={() => onShape("circle")}>
-              <Circle size={19} />
+              <Circle size={20} />
             </ToolTile>
             <ToolTile label="Rectangle" active={selected?.shape === "rect"} onClick={() => onShape("rect")}>
-              <RectangleHorizontal size={19} />
+              <RectangleHorizontal size={20} />
             </ToolTile>
             <ToolTile label="Carré" active={selected?.shape === "square"} onClick={() => onShape("square")}>
-              <Square size={19} />
+              <Square size={20} />
             </ToolTile>
             <ToolTile label="Losange" active={selected?.shape === "diamond"} onClick={() => onShape("diamond")}>
-              <Diamond size={19} />
+              <Diamond size={20} />
             </ToolTile>
             <ToolTile label="Pilule" active={selected?.shape === "pill"} onClick={() => onShape("pill")}>
               <span className="h-[11px] w-[22px] rounded-full border-2 border-current" aria-hidden />
             </ToolTile>
             <ToolTile label="Hexagone" active={selected?.shape === "hex"} onClick={() => onShape("hex")}>
-              <Hexagon size={19} />
+              <Hexagon size={20} />
             </ToolTile>
           </div>
 

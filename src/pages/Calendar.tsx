@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   Calendar as CalendarIcon,
@@ -27,6 +26,7 @@ import {
 import { useProjects } from "@/lib/useProjects";
 import { dayKey } from "@/lib/stats";
 import { cn } from "@/lib/utils";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * **Calendrier** — tout ce qui s’est passé, tout ce qui arrive.
@@ -56,7 +56,7 @@ const KIND_META: Record<EventKind, { label: string; icon: typeof SquarePen }> = 
 };
 
 export default function Calendar() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const notes = useContentStore((s) => s.notes);
   const logs = useContentStore((s) => s.logs);
   const cards = useContentStore((s) => s.cards);

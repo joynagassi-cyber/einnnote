@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import {
   ReactFlow,
   Background,
@@ -80,10 +80,12 @@ import { MapDock } from "@/components/canvas/MapDock";
 import { EinnoteNode } from "@/components/canvas/mindFlow";
 import { toFlow, type FlowNode, type FlowNodeData } from "@/components/canvas/flowData";
 import { depthOf as treeDepth, neighbour, type ArrowKey } from "@/lib/mindmap/tree";
+import { submitsOnEnter } from "@/lib/keyboard";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 export default function MindMap() {
   const { id = "" } = useParams();
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const map = useContentStore((s) => s.mindmaps.find((m) => m.id === id));
   const graphStyle = graphStyleById(map?.styleId);
   /* **Un seul fond.** La page ne peint rien ; c’est le canevas qui dessine sa
@@ -664,7 +666,7 @@ export default function MindMap() {
           }}
         >
           <Plus size={14} aria-hidden />
-          Frère (Entrée)
+          Frère (Maj+Entrée)
         </button>
         <button type="button" onClick={() => createShape(defaultShape)}>
           <Plus size={14} aria-hidden />
@@ -780,7 +782,7 @@ export default function MindMap() {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && searchMatches.size > 0) {
+            if (submitsOnEnter(e) && searchMatches.size > 0) {
               const firstId = Array.from(searchMatches)[0];
               const target = map.nodes.find((n) => n.id === firstId);
               if (target) {
@@ -1003,6 +1005,11 @@ export default function MindMap() {
           }
           if (mod && event.key.toLowerCase() === "y") { event.preventDefault(); redoMap(); return; }
           if (!selectedId) return;
+          if (event.key === "Tab" && !event.shiftKey) {
+            event.preventDefault();
+            addChild(selectedId, "right");
+            return;
+          }
           if (event.key === "Enter") {
             event.preventDefault();
             if (event.shiftKey) addSibling(selectedId); else addChild(selectedId, "right");
@@ -1302,6 +1309,15 @@ export default function MindMap() {
             <input
               id="node-text"
               value={draftText}
+              onKeyDown={(event) => {
+                if (!event.defaultPrevented && submitsOnEnter(event)) {
+                  event.preventDefault();
+                  if (draftText.trim()) {
+                    updateMindNode(map.id, editing.id, { text: draftText.trim() });
+                  }
+                  setEditingId(null);
+                }
+              }}
               onChange={(event) => {
                 setDraftText(event.target.value);
                 updateMindNode(map.id, editing.id, { text: event.target.value });

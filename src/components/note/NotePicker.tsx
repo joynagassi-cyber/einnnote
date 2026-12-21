@@ -7,6 +7,7 @@ import {
 import { Sheet } from "@/components/Layout";
 import { normalizeTitle, type NoteRef } from "@/lib/links/notes";
 import { cn } from "@/lib/utils";
+import { submitsOnEnter } from "@/lib/keyboard";
 
 /**
  * **Lier une note.**
@@ -114,7 +115,7 @@ export function NotePicker({
             } else if (event.key === "ArrowUp") {
               event.preventDefault();
               setIndex((value) => (rows === 0 ? 0 : (value - 1 + rows) % rows));
-            } else if (event.key === "Enter") {
+            } else if (submitsOnEnter(event)) {
               event.preventDefault();
               choose(index);
             }
@@ -139,7 +140,7 @@ export function NotePicker({
                 at === index && "bg-surface-2",
               )}
             >
-              <FileText size={17} className="shrink-0 text-muted" aria-hidden />
+              <FileText size={16} className="shrink-0 text-muted" aria-hidden />
               <span className="min-w-0 flex-1 truncate">{note.title}</span>
               {at === index && (
                 <CornerDownLeft size={15} className="shrink-0 text-muted" aria-hidden />
@@ -161,7 +162,7 @@ export function NotePicker({
                 index === matches.length && "bg-surface-2",
               )}
             >
-              <Plus size={17} className="shrink-0 text-accent" aria-hidden />
+              <Plus size={16} className="shrink-0 text-accent" aria-hidden />
               <span className="min-w-0 flex-1 truncate">
                 Créer « {typed} »
               </span>

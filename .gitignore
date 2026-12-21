@@ -61,3 +61,11 @@ tsbuildinfo
 
 # Sorties incrémentales de TypeScript
 *.tsbuildinfo
+
+# Skill Modern Web Guidance (Google Chrome) — réinstallé par
+#   npx -y modern-web-guidance@latest install --agent '*' -y
+# 2,6 Mo de guides générés : on ne les versionne pas.
+.agents/
+agent/
+.claude/
+skills-lock.json

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { Sheet } from "@/components/Layout";
 import { useContentStore } from "@/stores/useContentStore";
 import { useToast } from "@/stores/useToast";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * Créer — ou renommer — un vault, c’est-à-dire **une catégorie du projet**.
@@ -29,7 +29,7 @@ export function VaultSheet({
   /** renseigné : on modifie cette catégorie au lieu d’en créer une */
   vaultId?: string;
 }) {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const toast = useToast((s) => s.show);
   const project = useContentStore((s) => s.projects.find((p) => p.id === projectId));
   const vault = useContentStore((s) => s.vaults.find((v) => v.id === vaultId));

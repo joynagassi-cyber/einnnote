@@ -5,6 +5,7 @@ import { bounds, boxFrom, inside, move, snapTo, type Box } from "@/lib/whiteboar
 import { processImageFile } from "@/lib/imageStore";
 import { cn } from "@/lib/utils";
 import type { WhiteboardElement as El, WhiteboardElementKind as Kind } from "@/types";
+import { isImeComposing, submitsOnEnter } from "@/lib/keyboard";
 
 type Tool = "select" | "hand" | "eraser" | Kind;
 
@@ -55,7 +56,7 @@ function Shape({ el, editing, onText }: { el: El; editing: boolean; onText: (tex
           onKeyDown={(e) => {
             e.stopPropagation();
             if (e.key === "Escape") cancelled.current = true;
-            if (e.key === "Escape" || (e.key === "Enter" && !e.shiftKey)) { e.preventDefault(); e.currentTarget.blur(); }
+            if (e.key === "Escape" || submitsOnEnter(e, { shift: false })) { e.preventDefault(); e.currentTarget.blur(); }
           }}
           onBlur={(e) => { onText(cancelled.current ? null : e.target.value); cancelled.current = false; }}
         />
@@ -105,6 +106,8 @@ export function BoardView({ elements, onChange, readOnly = false, viewMode = "bo
   const board = useRef<HTMLDivElement>(null);
   const imageInput = useRef<HTMLInputElement>(null);
   const drag = useRef<Drag | null>(null);
+  // Une rafale fléchée crée un seul point d’annulation ; keyup/blur ferme la rafale.
+  const arrowMoveStarted = useRef(false);
   const [tool, setTool] = useState<Tool>("select");
   const [selection, setSelection] = useState<string[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
@@ -348,8 +351,11 @@ export function BoardView({ elements, onChange, readOnly = false, viewMode = "bo
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (readOnly || (e.target as HTMLElement).closest("textarea,input")) return;
+    const target = e.target;
+    if (readOnly || (target instanceof HTMLElement && target.closest("textarea,input,select,[contenteditable='true']"))) return;
+    if (isImeComposing(e)) return;
     const k = e.key.toLowerCase();
+    if (!k.startsWith("arrow")) arrowMoveStarted.current = false;
     const mod = e.ctrlKey || e.metaKey;
     const byKey = TOOLS.find((t) => t[3] === k);
     let handled = true;
@@ -359,14 +365,28 @@ export function BoardView({ elements, onChange, readOnly = false, viewMode = "bo
     else if (mod) handled = false;
     else if (byKey?.[0] === "image") imageInput.current?.click();
     else if (byKey) setTool(byKey[0]);
-    else if (k === "escape") { setTool("select"); setSelection([]); }
+    else if (k === "escape") { setPresenting(false); setTool("select"); setSelection([]); }
+    else if (k === "+" || k === "=") setView((v) => ({ ...v, z: Math.min(3, v.z * 1.1) }));
+    else if (k === "-") setView((v) => ({ ...v, z: Math.max(0.2, v.z / 1.1) }));
+    else if (k === "0") setView((v) => ({ ...v, z: 1 }));
     else if (k === "delete" || k === "backspace") remove();
     else if (k === "enter" && single && !single.locked && hasText(single.kind)) setEditing(single.id);
     else if (k.startsWith("arrow") && picked.length) {
       const d = e.shiftKey ? 16 : 1;
-      history.commit(elements.map((el) => selection.includes(el.id) ? move(el, k === "arrowleft" ? -d : k === "arrowright" ? d : 0, k === "arrowup" ? -d : k === "arrowdown" ? d : 0) : el));
-    } else handled = false;
+      const next = elements.map((el) => selection.includes(el.id) ? move(el, k === "arrowleft" ? -d : k === "arrowright" ? d : 0, k === "arrowup" ? -d : k === "arrowdown" ? d : 0) : el);
+      if (arrowMoveStarted.current) onChange(next);
+      else {
+        history.commit(next);
+        arrowMoveStarted.current = true;
+      }
+    } else {
+      arrowMoveStarted.current = false;
+      handled = false;
+    }
     if (handled) e.preventDefault();
+  };
+  const onKeyUp = (e: KeyboardEvent) => {
+    if (e.key.startsWith("Arrow")) arrowMoveStarted.current = false;
   };
 
   const ordered = [...elements].sort((a, b) => Number(a.kind !== "frame") - Number(b.kind !== "frame"));
@@ -446,7 +466,7 @@ export function BoardView({ elements, onChange, readOnly = false, viewMode = "bo
             <button key={id} type="button" aria-label={label} aria-keyshortcuts={key.toUpperCase()} title={`${label} (${key.toUpperCase()})`} aria-pressed={tool === id} onClick={() => { if (id === "image") imageInput.current?.click(); else setTool(id); }} className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[6px] hover:bg-surface-2 aria-pressed:bg-accent-soft"><Icon size={16} aria-hidden /></button>
           ))}
         </div>
-        <div ref={board} tabIndex={0} role="group" aria-label={`Planche de la note — ${elements.length} objets`} onKeyDown={onKeyDown} className="relative min-w-0 flex-1 overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
+        <div ref={board} tabIndex={0} role="group" aria-label={`Planche de la note — ${elements.length} objets`} onKeyDown={onKeyDown} onKeyUp={onKeyUp} onBlur={() => { arrowMoveStarted.current = false; }} className="relative min-w-0 flex-1 overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
           <svg
             ref={svg} className="absolute inset-0 h-full w-full touch-none select-none"
             style={{ backgroundImage: background === "points" ? "radial-gradient(var(--canvas-dot) 1px, transparent 1.2px)" : background === "grid" ? "linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px)" : "none", backgroundSize: `${24 * view.z}px ${24 * view.z}px`, backgroundPosition: `${view.x}px ${view.y}px`, cursor: tool === "hand" ? "grab" : tool === "select" ? "default" : "crosshair" }}

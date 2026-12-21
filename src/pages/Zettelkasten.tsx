@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import {
   Layers,
   ChevronRight,
@@ -27,10 +27,11 @@ import {
 import { useSurfacePrefs } from "@/stores/useDisplayStore";
 import { useIsDesktop } from "@/lib/useMediaQuery";
 import type { ZettelCard } from "@/types";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 export default function Zettelkasten() {
   const { id = "" } = useParams();
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const [params] = useSearchParams();
   const vault = useContentStore((s) => s.vaults.find((v) => v.id === id));
   const allCards = useContentStore((s) => s.zettel);
@@ -264,7 +265,7 @@ export default function Zettelkasten() {
                 className="icon-btn h-10 w-10 border border-line"
                 onClick={() => navigate(`/vault/${id}/graph`)}
               >
-                <Waypoints size={17} aria-hidden />
+                <Waypoints size={16} aria-hidden />
               </button>
             </div>
           }
@@ -506,7 +507,7 @@ export default function Zettelkasten() {
               className="icon-btn h-10 w-10 border border-line"
               onClick={() => navigate(`/review/session?scope=vault&id=${id}&mode=all`)}
             >
-              <Layers size={17} aria-hidden />
+              <Layers size={16} aria-hidden />
             </button>
           </div>
         }

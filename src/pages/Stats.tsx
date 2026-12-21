@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   ChartColumn,
@@ -34,6 +33,8 @@ import {
 } from "@/components/stats/Charts";
 import { dueCards } from "@/lib/scheduler";
 import { cn } from "@/lib/utils";
+import { DataTable } from "@/components/ui/data-table";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * **Statistiques** — quatre chiffres, cinq lectures, aucune décoration.
@@ -44,7 +45,7 @@ import { cn } from "@/lib/utils";
  * c’est une absence assumée, pas un oubli.
  */
 export default function Stats() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const notes = useContentStore((s) => s.notes);
   const questions = useContentStore((s) => s.questions);
   const links = useContentStore((s) => s.links);
@@ -233,8 +234,7 @@ export default function Stats() {
             {rows.length === 0 ? (
               <Empty>Un projet range vos coffres. Il n’y en a pas encore.</Empty>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="notion-tbl">
+              <DataTable label="Tableau des projets">
                 <thead>
                   <tr>
                     <th>Projet</th>
@@ -246,9 +246,14 @@ export default function Stats() {
                 <tbody>
                   {rows.map((row) => (
                     <tr key={row.id}>
-                      <td className="max-w-[180px] truncate font-medium">{row.name}</td>
-                      <td className="text-right tabular-nums text-muted">{row.notes}</td>
+                      <td data-cell="row" className="max-w-[180px] truncate font-medium">
+                        {row.name}
+                      </td>
+                      <td data-label="Notes" className="text-right tabular-nums text-muted">
+                        {row.notes}
+                      </td>
                       <td
+                        data-label="À revoir"
                         className={cn(
                           "text-right tabular-nums",
                           row.due > 0 ? "font-semibold text-accent" : "text-muted",
@@ -256,7 +261,7 @@ export default function Stats() {
                       >
                         {row.due}
                       </td>
-                      <td className="text-right tabular-nums text-muted">
+                      <td data-label="Rétention" className="text-right tabular-nums text-muted">
                         {row.retention ? (
                           <span className="inline-flex items-center justify-end gap-1.5">
                             <span className="notion-bar w-12" aria-hidden>
@@ -274,8 +279,7 @@ export default function Stats() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
-              </div>
+              </DataTable>
             )}
           </Panel>
         </div>

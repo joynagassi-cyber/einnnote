@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   FolderPlus,
@@ -20,6 +20,8 @@ import { useContentStore } from "@/stores/useContentStore";
 import { allReviewItems, itemsInTarget, summarize } from "@/lib/review";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { DataTable } from "@/components/ui/data-table";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * Espaces — **la seule page de la hiérarchie**.
@@ -36,7 +38,7 @@ import { cn } from "@/lib/utils";
  * où l'on est dit toujours dans quoi on est.
  */
 export default function Spaces() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const projects = useContentStore((s) => s.projects);
   const vaults = useContentStore((s) => s.vaults);
   const zettel = useContentStore((s) => s.zettel);
@@ -228,7 +230,7 @@ export default function Spaces() {
                 id="spaces-sort"
                 value={sort}
                 onChange={(event) => setSort(event.target.value as typeof sort)}
-                className="field h-9 w-auto min-w-[162px] pr-7 text-[12.5px]"
+                className="field field-fit h-9 w-auto min-w-[162px] pr-7 text-[12.5px]"
               >
                 <option value="recent">Modifié récemment</option>
                 <option value="name">Nom A → Z</option>
@@ -279,8 +281,8 @@ export default function Spaces() {
                 Aucun projet ne correspond à ces filtres.
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="notion-tbl">
+              <div>
+                <DataTable label="Tableau des espaces">
                   <thead>
                     <tr>
                       <th>Nom</th>
@@ -294,14 +296,14 @@ export default function Spaces() {
                   <tbody>
                     {visibleRows.map((row) => (
                       <tr key={row.project.id}>
-                        <td>
+                        <td data-cell="row">
                           <button
                             type="button"
                             onClick={() => navigate(`/spaces/${row.project.id}`)}
                             aria-label={`Ouvrir le projet ${row.project.name}`}
                             className="flex w-full items-center gap-2.5 text-left"
                           >
-                            <Folder size={17} className="shrink-0 text-accent" aria-hidden />
+                            <Folder size={16} className="shrink-0 text-accent" aria-hidden />
                             <span className="min-w-0">
                               <span className="block truncate font-medium text-ink hover:underline">
                                 {row.project.name}
@@ -312,7 +314,7 @@ export default function Spaces() {
                             </span>
                           </button>
                         </td>
-                        <td>
+                        <td data-label="Coffres">
                           <span
                             className="notion-tag"
                             data-tone={row.vaultCount > 0 ? "accent" : "muted"}
@@ -320,13 +322,13 @@ export default function Spaces() {
                             {row.vaultCount} vault{row.vaultCount > 1 ? "s" : ""}
                           </span>
                         </td>
-                        <td className="tabular-nums text-muted">
+                        <td data-label="Notes" className="tabular-nums text-muted">
                           {row.noteCount} note{row.noteCount > 1 ? "s" : ""}
                         </td>
-                        <td className="tabular-nums text-muted">
+                        <td data-label="Fiches" className="tabular-nums text-muted">
                           {row.ficheCount} fiche{row.ficheCount > 1 ? "s" : ""}
                         </td>
-                        <td>
+                        <td data-label="À revoir">
                           {row.due > 0 ? (
                             <span className="notion-tag font-semibold" data-tone="accent">
                               {row.due} à revoir
@@ -335,7 +337,7 @@ export default function Spaces() {
                             <span className="text-[12.5px] text-muted">À jour</span>
                           )}
                         </td>
-                        <td className="text-right">
+                        <td data-label="Actions" className="text-right">
                           <div className="inline-flex items-center gap-1">
                             <button
                               type="button"
@@ -359,7 +361,7 @@ export default function Spaces() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </DataTable>
               </div>
             )}
           </>

@@ -151,7 +151,7 @@ export function GraphExchange({ input, style, display, onDisplay, onImport }: Pr
             className="btn-secondary h-11 gap-1.5 rounded-field text-[14px]"
             onClick={() => downloadSvg(`${name}-clair`, graphToSvg(input, { ...display, mode: "light" }))}
           >
-            <FileDown size={17} aria-hidden />
+            <FileDown size={16} aria-hidden />
             SVG clair
           </button>
           <button
@@ -159,7 +159,7 @@ export function GraphExchange({ input, style, display, onDisplay, onImport }: Pr
             className="btn-secondary h-11 gap-1.5 rounded-field text-[14px]"
             onClick={() => downloadSvg(`${name}-sombre`, graphToSvg(input, { ...display, mode: "dark" }))}
           >
-            <FileDown size={17} aria-hidden />
+            <FileDown size={16} aria-hidden />
             SVG sombre
           </button>
         </div>
@@ -168,7 +168,7 @@ export function GraphExchange({ input, style, display, onDisplay, onImport }: Pr
           className="btn-secondary mt-2 h-11 w-full gap-1.5 rounded-field text-[14px]"
           onClick={() => downloadJson(name, graphToDocument(input))}
         >
-          <FileDown size={17} aria-hidden />
+          <FileDown size={16} aria-hidden />
           JSON du graphe · {input.cards.length} fiches · style {style.label}
         </button>
       </section>
@@ -197,7 +197,7 @@ export function GraphExchange({ input, style, display, onDisplay, onImport }: Pr
           className="btn-secondary h-11 w-full gap-1.5 rounded-field text-[14px]"
           onClick={() => fileRef.current?.click()}
         >
-          <FileUp size={17} aria-hidden />
+          <FileUp size={16} aria-hidden />
           Choisir un fichier JSON
         </button>
 

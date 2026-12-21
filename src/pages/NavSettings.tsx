@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import {
   RotateCw,
   ArrowDown,
@@ -26,6 +26,7 @@ import {
   splitMobile,
   type NavSurface,
 } from "@/lib/navigation";
+import { useViewNavigate } from "@/lib/useViewNavigate";
 
 /**
  * Navigation — **l’appareil que vous utilisez**, et lui seul.
@@ -39,10 +40,9 @@ import {
  * barre basse), jamais choisie à la main.
  *
  * Deuxième règle : on ne propose d’afficher ou masquer des pages que là où il y
- * a un arbitrage à faire. Huit pages dans cinq places, oui (téléphone) ; huit
- * pages dans un rail qui en tient douze, non (bureau). Là où le masquage est
- * retiré, la liste est complétée automatiquement : aucune page ne peut rester
- * invisible sans moyen de la faire revenir. Le réordonnancement, lui, reste
+ * a un arbitrage à faire. Sur téléphone, les destinations au-delà de la barre
+ * restent activables ici puis rejoignent « Plus » ; sur bureau, les pages sans
+ * place fixe tiennent toutes dans le rail. Le réordonnancement reste disponible
  * partout — c’est un goût, pas un arbitrage de place.
  */
 /**
@@ -58,7 +58,7 @@ export default function NavSettingsPage() {
 }
 
 function MobileNavSettings() {
-  const navigate = useNavigate();
+  const navigate = useViewNavigate();
   const showToast = useToast((s) => s.show);
 
   /* Cet écran ne s’ouvre que sans rail : la surface est donc toujours la barre
@@ -335,7 +335,7 @@ function PreviewItem({
   return (
     <span className="flex min-w-0 flex-1 flex-col items-center gap-0.5 py-1 text-muted">
       {Icon ? (
-        <Icon size={19} className="text-accent" />
+        <Icon size={20} className="text-accent" />
       ) : (
         <span className="text-[17px] leading-[19px] font-bold">···</span>
       )}

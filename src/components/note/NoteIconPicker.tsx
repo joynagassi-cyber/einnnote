@@ -92,8 +92,10 @@ export function NoteIconPicker({
   onOpenChange,
   onChange,
   trigger,
+  initialTab,
 }: {
   icon?: NoteIcon;
+  initialTab?: "lucide" | "emoji" | "image";
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onChange: (icon: NoteIcon | undefined) => void;
@@ -103,6 +105,7 @@ export function NoteIconPicker({
   const content = (
     <NoteIconPickerBody
       icon={icon}
+      initialTab={initialTab}
       onSelect={(next) => {
         onChange(next);
         onOpenChange(false);
@@ -148,20 +151,23 @@ const EMOJI_GRID_COLS = 9;
 
 function NoteIconPickerBody({
   icon,
+  initialTab,
   onSelect,
   onRemove,
 }: {
   icon?: NoteIcon;
+  initialTab?: "lucide" | "emoji" | "image";
   onSelect: (icon: NoteIcon) => void;
   onRemove: () => void;
 }) {
-  const [tab, setTab] = useState<"lucide" | "emoji" | "image">(
+  const tabForIcon = initialTab ?? (
     icon?.kind === "lucide" || icon?.kind === "phosphor"
       ? "lucide"
       : icon?.kind === "image"
         ? "image"
-        : "emoji",
+        : "emoji"
   );
+  const [tab, setTab] = useState<"lucide" | "emoji" | "image">(tabForIcon);
   const [iconColor, setIconColor] = useState<string>(icon?.color ?? "");
   const [query, setQuery] = useState("");
   const [tone, setTone] = useState("");
@@ -503,8 +509,9 @@ function NoteIconPickerBody({
 
         <TabsContent value="image" className="mt-2.5 flex flex-col gap-2.5">
           <p className="text-[12.5px] leading-[18px] text-muted">
-            Importez une image carrée. Elle est recadrée localement en 128 × 128 px
-            et ne quitte pas cet appareil.
+            Importez une image carrée. Elle est recadrée dans le navigateur en 128 × 128 px
+            et ajoutée à cet élément. Si la synchronisation cloud est activée, elle suit la
+            synchronisation de vos données.
           </p>
           <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-surface-2/50 p-5 text-center transition-colors hover:border-accent">
             <Upload size={22} strokeWidth={1.75} className="text-accent-ink" aria-hidden />

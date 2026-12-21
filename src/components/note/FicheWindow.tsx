@@ -54,7 +54,7 @@ export function FicheWindow({
           aria-label="Fermer la fiche"
           className="grid h-9 w-9 place-items-center rounded-field text-muted hover:bg-surface-2 hover:text-ink"
         >
-          <X size={17} />
+          <X size={16} />
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">{children}</div>

@@ -115,7 +115,7 @@ export function IconGridShared({
               >
                 {columns === 4 && isSelected && (
                   <Check
-                    size={11}
+                    size={12}
                     strokeWidth={2.2}
                     aria-hidden
                     className="absolute right-1.5 top-1.5 text-accent-ink"

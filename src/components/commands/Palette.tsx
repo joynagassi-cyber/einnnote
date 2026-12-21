@@ -21,6 +21,8 @@ import { readRecent, pushRecent } from "@/lib/commands/recent";
 import type { EditorSnapshot } from "@/lib/editor/snapshot";
 import { modalKeys } from "@/lib/surfaceKeys";
 import { cn } from "@/lib/utils";
+import { submitsOnEnter } from "@/lib/keyboard";
+import { useScrollLock } from "@/lib/useScrollLock";
 
 /**
  * **La palette** — tout le registre, au clavier, au même endroit.
@@ -151,6 +153,9 @@ export function Palette({
     return () => document.removeEventListener("keydown", onEscape);
   }, [open]);
 
+  /* Avant la sortie anticipée : l’ordre des hooks ne dépend pas de `open`. */
+  useScrollLock(open);
+
   if (!open) return null;
 
   const run = (command: Command) => {
@@ -179,7 +184,7 @@ export function Palette({
       );
       return;
     }
-    if (event.key === "Enter") {
+    if (submitsOnEnter(event)) {
       event.preventDefault();
       const command = ordered[index];
       if (command) run(command);
@@ -198,17 +203,17 @@ export function Palette({
         aria-label="Fermer la palette"
         tabIndex={-1}
         onClick={cancel}
-        className="absolute inset-0 bg-ink/35 backdrop-blur-[2px]"
+        className="palette-scrim absolute inset-0 bg-ink/35 backdrop-blur-[2px]"
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title ?? (mode === "add" ? "Ajouter un geste" : "Palette de commandes")}
         onKeyDown={onKeyDown}
-        className="relative flex max-h-[76vh] w-full flex-col overflow-hidden rounded-t-big border border-line bg-surface shadow-lift sm:max-w-[560px] sm:rounded-big"
+        className="palette-panel relative flex max-h-[76vh] w-full flex-col overflow-hidden rounded-t-big border border-line bg-surface shadow-lift sm:max-w-[560px] sm:rounded-big"
       >
         <div className="flex items-center gap-2 border-b border-line px-3 py-2.5">
-          <Search size={17} className="shrink-0 text-muted" aria-hidden />
+          <Search size={16} className="shrink-0 text-muted" aria-hidden />
           <input
             ref={inputRef}
             value={query}
@@ -272,7 +277,7 @@ export function Palette({
                     !enabled && "opacity-55",
                   )}
                 >
-                  <Icon size={17} className="shrink-0 text-muted" aria-hidden />
+                  <Icon size={16} className="shrink-0 text-muted" aria-hidden />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13.5px] font-medium">{command.label}</span>
                     {!enabled && command.unavailable && (
